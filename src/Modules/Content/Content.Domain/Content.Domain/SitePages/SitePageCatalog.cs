@@ -24,7 +24,6 @@ public static class SitePageCatalog
         new("ourWork", "Наші роботи", "/our-work"),
         new("certificates", "Сертифікати", "/certificates"),
         new("articles", "Статті (список)", "/articles"),
-        new("regions", "Регіони доставки", "/regions"),
         new("deliveryAndPayment", "Доставка та оплата", "/delivery-and-payment"),
         new("returnsExchanges", "Повернення та обмін", "/returns-exchanges"),
         new("sizeChart", "Таблиця розмірів", "/size-chart"),
