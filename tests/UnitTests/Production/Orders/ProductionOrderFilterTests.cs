@@ -25,7 +25,7 @@ public sealed class ProductionOrderFilterTests
     public async Task List_filters_by_client_period_model_fabric_colour_and_season()
     {
         using var workshop = await Seeded();
-        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Time);
+        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time);
 
         async Task<int[]> Numbers(ProductionOrderFilters filters) =>
             (await handler.Handle(new(null, null, null, null, Filters: filters), CancellationToken.None)).Value
@@ -57,7 +57,7 @@ public sealed class ProductionOrderFilterTests
     public async Task List_keeps_only_the_orders_of_one_manager_for_the_manager_desk()
     {
         using var workshop = await Seeded();
-        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Time);
+        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time);
 
         async Task<int> Count(int managerUserId) =>
             (await handler.Handle(new(null, "New", null, null, ManagerUserId: managerUserId), CancellationToken.None))
@@ -105,7 +105,7 @@ public sealed class ProductionOrderFilterTests
             workshop.Time.GetUtcNow());
         order.Ship(item.Id, 1, new DateOnly(2026, 11, 3), null, "Начальник", workshop.Time.GetUtcNow());
         await workshop.Db.SaveChangesAsync();
-        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Time);
+        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time);
 
         var byDue = (await handler.Handle(new(null, null, null, null, Sort: "due"), CancellationToken.None)).Value;
         var cutting = (await handler.Handle(new(null, null, null, null, Stage: "Cutting"), CancellationToken.None))
@@ -118,10 +118,14 @@ public sealed class ProductionOrderFilterTests
             Assert.That(byDue.Items.Select(x => x.Number), Is.EqualTo(new[] { 2, 1, 3 }));
             var row = byDue.Items[0];
             Assert.That(row.ShippedQuantity, Is.EqualTo(1));
-            Assert.That(row.Items, Is.EqualTo(new[]
+            Assert.That(byDue.TotalQuantity, Is.GreaterThanOrEqualTo(row.Items.Sum(x => x.Quantity)));
+            Assert.That(row.Items.Select(x => (x.ModelName, x.Quantity, x.Stage)), Is.EqualTo(new[]
             {
-                new ProductionOrderSummaryItem("Костюм «Літо» куртка + брюки", 4, "Cutting"),
+                ("Костюм «Літо» куртка + брюки", 4, "Cutting"),
             }));
+            Assert.That(row.Items[0].MainColor, Is.Not.Empty);
+            Assert.That(row.Items[0].AdditionalColors, Is.Not.Null);
+            Assert.That(row.Items[0].Applications, Is.Not.Null);
             Assert.That(cutting.Items.Select(x => x.Number), Is.EqualTo(new[] { 2 }));
             Assert.That(cutting.Stages.Select(x => (x.Stage, x.Count, x.Overdue)).Where(x => x.Count > 0),
                 Is.EqualTo(new[] { ("New", 1, 0), ("Cutting", 1, 1) }), "the stage filter does not narrow the conveyor; cancelled orders are left out");

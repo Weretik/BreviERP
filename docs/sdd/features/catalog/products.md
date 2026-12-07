@@ -2,6 +2,8 @@
 
 **Static code review:** 2026-10-16. **Module:** catalog.
 
+Supplier card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/v1/products?supplierId=` lists PPE and sewing products whose supplier is that supplier.
+
 Create, read, full replacement, and deletion of Sewing and PPE products.
 
 The «Товари» page ([CAT-006](../../specs/catalog/006-products-page/README.md)) lists products per type with their working fields kept in the product catalog profile: code (model ID or PPE site article), section from Reference «Типи і розділи», season, active, the director's check and date, the link to the current public site (quotes take photos from it, temporary) and the short description for a quote. Site texts, SEO and photos stay in the database for the planned [Content module](../../specs/content/001-site-content/README.md).
@@ -12,7 +14,7 @@ The one-time sheet import ([CAT-010](../../specs/catalog/010-sheet-product-impor
 
 The «Товари» list is one server request per page ([CAT-013](../../specs/catalog/013-product-list-page/README.md)): `GET /api/v1/products/overview` searches, filters, sorts and pages the rows and returns them with their published prices, fabric variants (with fabric names) and, only when a price is missing, the reasons; `GET /api/v1/products/{id}/overview` returns one row for the card. Nothing is recalculated for the list; PPE rows get the live rule price. Sewing prices are published automatically after every change of their inputs ([CAT-012](../../specs/catalog/012-sewing-price-auto-publication/README.md), see [Sewing pricing](sewing-pricing.md)).
 
-Product photos ([CAT-018](../../specs/catalog/018-product-photos-and-old-site-import/README.md)): `GET/PUT /api/v1/products/{id}/photos` list and save the card tab «Фото» (order, main photo; saving is Admin only); the «Товари» row carries `mainPhotoUrl`, and `active=true|false` filters active or switched-off rows. `POST /api/v1/products/old-site-photo-import` brings old-site photos into the Media folder «Старий сайт» by source key and creates missing sewing models switched off; a dry run first, then parts of 20.
+Product photos ([CAT-018](../../specs/catalog/018-product-photos-and-old-site-import/README.md)): `GET/PUT /api/v1/products/{id}/photos` list and save the card tab «Фото» (order, main photo; saving needs the edit action of «Товари», ACC-002); the «Товари» row carries `mainPhotoUrl`, and `active=true|false` filters active or switched-off rows. `POST /api/v1/products/old-site-photo-import` brings old-site photos into the Media folder «Старий сайт» by source key and creates missing sewing models switched off; a dry run first, then parts of 20.
 
 Products and composition lines have no review, «required» or check marks ([CAT-014](../../specs/catalog/014-remove-review-marks/README.md)): nothing blocks a price on review.
 
@@ -31,6 +33,7 @@ src/
 └── Modules/Catalog/
     ├── Catalog.Api/Catalog.Api/Endpoints/Product/ProductsEndpoints.cs  # HTTP entry point (Minimal API group, one <UseCase>/ folder per use case)
     ├── Catalog.Api/Catalog.Api/Endpoints/Overview/ProductOverviewEndpoints.cs  # «Товари» page API
+    ├── Catalog.Api/Catalog.Api/Endpoints/Shared/PagedInfoResponse.cs  # page numbers of the product list response
     ├── Catalog.Application/Catalog.Application/Features/Product/
     │   ├── Commands/CreateProduct/CreateProductHandler.cs  # use case handler
     │   ├── Commands/DeleteProduct/DeleteProductHandler.cs  # use case handler

@@ -9,6 +9,13 @@ public sealed class ModuleCompositionTests
 {
     private static readonly string[] Modules = ["Accounting", "ActivityLog", "Ai", "Catalog", "Content", "Crm", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Scheduling", "Warehouse"];
 
+    [Test]
+    public void Module_list_names_every_folder_under_src_modules()
+    {
+        var onDisk = Directory.GetDirectories(Path.Combine(Root(), "src", "Modules")).Select(Path.GetFileName).Order(StringComparer.Ordinal);
+        Assert.That(Modules.Order(StringComparer.Ordinal), Is.EqualTo(onDisk));
+    }
+
     [TestCaseSource(nameof(Modules))]
     public void Api_registers_the_module_with_one_entry_point(string module)
     {
@@ -62,6 +69,19 @@ public sealed class ModuleCompositionTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"^using\s+[A-Za-z]+\.Infrastructure\b", RegexOptions.Multiline))
             .Select(f => Path.GetRelativePath(host, f))
+            .ToArray();
+        Assert.That(offending, Is.Empty);
+    }
+
+    // Database rules 5.1: every migrated context keeps its history in its own schema, never in public.
+    [Test]
+    public void Every_migrated_context_keeps_its_history_in_its_own_schema()
+    {
+        var offending = Directory.GetFiles(Path.Combine(Root(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"AddDbContext<(\w+)>[^;]*?UseNpgsql\([^;]*?;", RegexOptions.Singleline)
+                .Where(m => !m.Value.Contains("MigrationsHistoryTable(\"__EFMigrationsHistory\""))
+                .Select(m => $"{Path.GetRelativePath(Root(), f)}: {m.Groups[1].Value}"))
             .ToArray();
         Assert.That(offending, Is.Empty);
     }

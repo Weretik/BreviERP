@@ -1,3 +1,7 @@
+using Purchasing.Domain.Messages.Identifiers;
+using Purchasing.Domain.Files;
+using Purchasing.Domain.Documents.Identifiers;
+using BuildingBlocks.Domain.Entity;
 using System.Globalization;
 
 namespace Purchasing.Domain.Documents;
@@ -6,13 +10,13 @@ namespace Purchasing.Domain.Documents;
 /// Checked facts of one original file (one per file id): read by AI and passed the arithmetic check, or uploaded by hand.
 /// A different version replaces it only on explicit request; the old one goes to <see cref="PurchaseCheckedDocumentHistory"/>.
 /// </summary>
-public sealed class PurchaseCheckedDocument
+public sealed class PurchaseCheckedDocument : IAggregateRoot
 {
     public const int ByMaxLength = 256;
 
     private PurchaseCheckedDocument() { }
 
-    public PurchaseCheckedDocument(string fileId, string messageId, PurchaseDocument document, PurchaseDocumentOrigin origin,
+    private PurchaseCheckedDocument(PurchaseMessageFileId fileId, PurchaseMessageId messageId, PurchaseDocument document, PurchaseDocumentOrigin origin,
         string? model, decimal? costUsd, string checkedBy, DateTimeOffset checkedAt)
     {
         Id = fileId;
@@ -20,10 +24,14 @@ public sealed class PurchaseCheckedDocument
         Set(document, origin, model, costUsd, checkedBy, checkedAt);
     }
 
-    /// <summary>The file id (SHA-256 of messageId:url).</summary>
-    public string Id { get; private set; } = null!;
+    public static PurchaseCheckedDocument Create(PurchaseMessageFileId fileId, PurchaseMessageId messageId, PurchaseDocument document, PurchaseDocumentOrigin origin,
+        string? model, decimal? costUsd, string checkedBy, DateTimeOffset checkedAt) =>
+        new(fileId, messageId, document, origin, model, costUsd, checkedBy, checkedAt);
 
-    public string MessageId { get; private set; } = null!;
+    /// <summary>The file id (SHA-256 of messageId:url).</summary>
+    public PurchaseMessageFileId Id { get; private set; }
+
+    public PurchaseMessageId MessageId { get; private set; }
     public string SourceUid { get; private set; } = null!;
     public string OriginalUrl { get; private set; } = null!;
 
@@ -85,11 +93,11 @@ public enum PurchaseDocumentOrigin
 }
 
 /// <summary>A replaced version of a checked document; append-only.</summary>
-public sealed class PurchaseCheckedDocumentHistory
+public sealed class PurchaseCheckedDocumentHistory : IAggregateRoot
 {
     private PurchaseCheckedDocumentHistory() { }
 
-    internal PurchaseCheckedDocumentHistory(string fileId, string payloadJson, string payloadHash, PurchaseDocumentOrigin origin,
+    internal PurchaseCheckedDocumentHistory(PurchaseMessageFileId fileId, string payloadJson, string payloadHash, PurchaseDocumentOrigin origin,
         string checkedBy, DateTimeOffset checkedAt, string replacedBy, DateTimeOffset replacedAt)
     {
         FileId = fileId;
@@ -102,8 +110,8 @@ public sealed class PurchaseCheckedDocumentHistory
         ReplacedAt = replacedAt;
     }
 
-    public long Id { get; private set; }
-    public string FileId { get; private set; } = null!;
+    public PurchaseCheckedDocumentHistoryId Id { get; private set; }
+    public PurchaseMessageFileId FileId { get; private set; }
     public string PayloadJson { get; private set; } = null!;
     public string PayloadHash { get; private set; } = null!;
     public PurchaseDocumentOrigin Origin { get; private set; }

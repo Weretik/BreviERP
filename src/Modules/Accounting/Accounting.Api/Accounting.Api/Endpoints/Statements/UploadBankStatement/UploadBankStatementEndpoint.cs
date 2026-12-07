@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Accounting.Application.Features.Statements.Shared.Responses;
 using Accounting.Api.Access;
 using Accounting.Application.Features.Statements.Commands.UploadBankStatement;
@@ -11,7 +12,7 @@ internal static class UploadBankStatementEndpoint
     private const long MaxRequestBytes = 13 * 1024 * 1024;
 
     public static void Map(RouteGroupBuilder group) =>
-        group.MapPost("", HandleAsync).WithName("uploadBankStatement")
+        group.MapPost("", HandleAsync).WithName("uploadBankStatement").RequireRateLimiting("Upload")
             .WithSummary("Upload bank statement")
             .WithDescription("«Завантажити виписку» (stage 6): a statement of one account as the bank gave it — XLSX, XLS or CSV, at most 12 MiB and 10 000 rows. It becomes a preview with recognised lines (duplicates, transfers between own accounts, counterparties by ЄДРПОУ, IBAN or name, auto categories); nothing reaches the books until book. The same file of the same account returns the statement uploaded before with existing=true.")
             .DisableAntiforgery()
@@ -24,7 +25,7 @@ internal static class UploadBankStatementEndpoint
     private static async Task<IResult> HandleAsync([FromForm] Guid accountId, IFormFile? file, ClaimsPrincipal user,
         [FromServices] ISender sender, CancellationToken cancellationToken)
     {
-        if (file is null || file.Length == 0) return Results.BadRequest(new { error = "Оберіть файл виписки." });
+        if (file is null || file.Length == 0) return ApiProblems.BadRequest("Оберіть файл виписки.");
         await using var content = file.OpenReadStream();
         return (await sender.Send(new UploadBankStatementCommand(accountId, content, file.FileName,
             AccountingAccess.By(user)), cancellationToken)).ToHttpResult();

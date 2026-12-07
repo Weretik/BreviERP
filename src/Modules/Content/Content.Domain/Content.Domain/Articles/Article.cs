@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
 using Content.Domain.ProductPages;
 
@@ -7,7 +9,7 @@ namespace Content.Domain.Articles;
 /// An article of the public site (CNT-004): its address, the date shown to readers, the cover photo of the «Фото»
 /// library and the texts by language. The site shows it only while <see cref="ShowOnSite"/> is on.
 /// </summary>
-public sealed class Article
+public sealed class Article : IAggregateRoot
 {
     private readonly List<ArticleText> _texts = [];
 
@@ -26,7 +28,7 @@ public sealed class Article
         return new Article(slug, publishedOn, updatedBy, now);
     }
 
-    public int Id { get; private set; }
+    public ArticleId Id { get; private set; }
 
     public bool ShowOnSite { get; private set; }
 
@@ -36,7 +38,7 @@ public sealed class Article
     public DateOnly PublishedOn { get; private set; }
 
     /// <summary>The cover in the «Фото» library; the id of another module, no FK.</summary>
-    public int? CoverPhotoId { get; private set; }
+    public MediaFileId? CoverPhotoId { get; private set; }
 
     public int Revision { get; private set; }
 
@@ -50,7 +52,7 @@ public sealed class Article
 
     /// <summary>The cover and every photo of the bodies, each once.</summary>
     public IReadOnlyList<int> PhotoIds() =>
-        (CoverPhotoId is { } cover ? new[] { cover } : [])
+        (CoverPhotoId is { } cover ? new[] { cover.Value } : [])
         .Concat(ArticleBlocks.PhotoIds(_texts.SelectMany(x => x.Body))).Distinct().ToArray();
 
     public void SetVisibility(bool showOnSite, string updatedBy, DateTimeOffset now)
@@ -61,8 +63,8 @@ public sealed class Article
     }
 
     /// <summary>Replaces the article as a whole; a language without any text loses its row.</summary>
-    public DomainResult Replace(string slug, DateOnly publishedOn, bool showOnSite, int? coverPhotoId,
-        IReadOnlyDictionary<string, ArticleTextInput> texts, string updatedBy, DateTimeOffset now)
+    public DomainResult Replace(string slug, DateOnly publishedOn, bool showOnSite, MediaFileId? coverPhotoId,
+        IReadOnlyDictionary<string, ArticleTextValues> texts, string updatedBy, DateTimeOffset now)
     {
         if (!ProductPageRules.IsValidSlug(slug)) return ProductPageErrors.InvalidSlug();
         Slug = slug;

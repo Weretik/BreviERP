@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.People;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Domain.Events;
 using Crm.Application.Features.Activity.EventHandlers;
@@ -11,15 +12,15 @@ namespace UnitTests.Crm.Activity;
 public sealed class TaskActivityTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 16, 10, 0, 0, TimeSpan.Zero);
-    private static readonly ManagerTaskPerson Director = new(1, "Директор");
+    private static readonly ManagerTaskPerson Director = new(new UserId(1), "Директор");
     private readonly TaskActivity _describer = new();
 
     private static ManagerTaskDraft Draft(string title = "Передзвонити", int assignee = 17, string name = "Ольга") =>
-        new(title, null, new ManagerTaskPerson(assignee, name), Now.AddDays(1), false, null, null, []);
+        new(title, null, new ManagerTaskPerson(new UserId(assignee), name), Now.AddDays(1), false, null, null, []);
 
     private static ManagerTask CleanTask()
     {
-        var task = new ManagerTask(Draft(), Director, Now);
+        var task = ManagerTask.Create(Draft(), Director, Now);
         ((IHasDomainEvents)task).ClearDomainEvents();
         return task;
     }
@@ -30,7 +31,7 @@ public sealed class TaskActivityTests
     [Test]
     public void Creating_names_the_assignee()
     {
-        var task = new ManagerTask(Draft(), Director, Now);
+        var task = ManagerTask.Create(Draft(), Director, Now);
 
         var entry = Last(task);
         Assert.That(entry!.Action, Is.EqualTo(ActivityActions.Created));

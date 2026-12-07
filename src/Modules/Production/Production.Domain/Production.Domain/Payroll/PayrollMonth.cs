@@ -1,3 +1,5 @@
+using Production.Domain.Staff;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
 using Production.Domain.Orders;
 using Production.Domain.Orders.Rules;
@@ -9,20 +11,23 @@ namespace Production.Domain.Payroll;
 /// closed month keeps the calculation as it was (<see cref="Snapshot"/>) and refuses any change of work, hours or pay
 /// in it. <see cref="Month"/> is the first day of the month.
 /// </summary>
-public sealed class PayrollMonth
+public sealed class PayrollMonth : IAggregateRoot
 {
     public const int MaxStitches = 1_000_000_000;
 
     private PayrollMonth() { }
 
-    public PayrollMonth(DateOnly month) => Month = new DateOnly(month.Year, month.Month, 1);
+    private PayrollMonth(DateOnly month) => Month = new DateOnly(month.Year, month.Month, 1);
+
+    public static PayrollMonth Create(DateOnly month) =>
+        new(month);
 
     public DateOnly Month { get; private set; }
 
     /// <summary>Stitches embroidered in the month; paid to <see cref="EmbroideryEmployeeId"/>.</summary>
     public int Stitches { get; private set; }
 
-    public int? EmbroideryEmployeeId { get; private set; }
+    public WorkshopEmployeeId? EmbroideryEmployeeId { get; private set; }
 
     public DateTimeOffset? ClosedAt { get; private set; }
     public string? ClosedByName { get; private set; }
@@ -39,7 +44,7 @@ public sealed class PayrollMonth
 
     public bool IsClosed => ClosedAt is not null;
 
-    public DomainResult SetEmbroidery(int stitches, int? employeeId, string actorName, DateTimeOffset now)
+    public DomainResult SetEmbroidery(int stitches, WorkshopEmployeeId? employeeId, string actorName, DateTimeOffset now)
     {
         if (IsClosed) return PayrollErrors.MonthClosed();
         if (stitches is < 0 or > MaxStitches) return PayrollErrors.StitchesOutOfRange();

@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
 using System.Text.RegularExpressions;
 
@@ -8,21 +10,24 @@ namespace Content.Domain.SiteSettings;
 /// the search consoles and the picture shown when a page without its own picture is shared. One row; staff connect
 /// the services themselves, the site only places the codes.
 /// </summary>
-public sealed partial class SiteSeoSettings
+public sealed partial class SiteSeoSettings : IAggregateRoot
 {
     public const int SingletonId = 1;
     public const int VerificationMaxLength = 100;
 
     private SiteSeoSettings() { }
 
-    public SiteSeoSettings(string updatedBy, DateTimeOffset now)
+    private SiteSeoSettings(string updatedBy, DateTimeOffset now)
     {
-        Id = SingletonId;
+        Id = new SiteSeoSettingsId(SingletonId);
         UpdatedBy = updatedBy;
         UpdatedAtUtc = now;
     }
 
-    public int Id { get; private set; }
+    public static SiteSeoSettings Create(string updatedBy, DateTimeOffset now) =>
+        new(updatedBy, now);
+
+    public SiteSeoSettingsId Id { get; private set; }
 
     /// <summary>Google Analytics 4 measurement id, <c>G-XXXXXXX</c>.</summary>
     public string? GoogleAnalyticsId { get; private set; }
@@ -37,7 +42,7 @@ public sealed partial class SiteSeoSettings
     public string? BingSiteVerification { get; private set; }
 
     /// <summary>The picture of the «Фото» library for sharing; the id of another module, no FK.</summary>
-    public int? DefaultOgPhotoId { get; private set; }
+    public MediaFileId? DefaultOgPhotoId { get; private set; }
 
     public int Revision { get; private set; }
 
@@ -46,7 +51,7 @@ public sealed partial class SiteSeoSettings
     public string UpdatedBy { get; private set; } = null!;
 
     public DomainResult Replace(string? googleAnalyticsId, string? googleTagManagerId, string? googleSiteVerification,
-        string? bingSiteVerification, int? defaultOgPhotoId, string updatedBy, DateTimeOffset now)
+        string? bingSiteVerification, MediaFileId? defaultOgPhotoId, string updatedBy, DateTimeOffset now)
     {
         var analyticsId = Clean(googleAnalyticsId)?.ToUpperInvariant();
         var tagManagerId = Clean(googleTagManagerId)?.ToUpperInvariant();

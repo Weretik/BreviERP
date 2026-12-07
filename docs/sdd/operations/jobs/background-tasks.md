@@ -28,8 +28,10 @@ The task list is code: `ScheduledTaskCatalog` (keys, Ukrainian names and descrip
 | `purchase-invoices` | Рахунки на закупку | Mon–Fri 09:00, **off** | 30 min | none (sheet shared with the runtime account) |
 | `leads` | Ліди | Mon–Fri 09:00, **off** | 30 min | none (sheet shared with the runtime account) |
 | `ppe-supplier-prices` | Ціни постачальників ЗІЗ («Імпорт цін» decides which supplier is due) | Mon–Fri 09:00, **off** | 60 min | `trele-login`, `trele-password` (optional) |
+| `purchase-recognition` | Розпізнавання оригіналів закупки: reads the new originals of «Рахунки на закупку» with the AI in batches of 5 until none are left (50-minute budget); started by «Розпізнати всі нові» | Mon–Fri 09:00, **off** | 60 min | none (the OpenAI key is in «Налаштування ШІ») |
+| `activity-log-cleanup` | Очищення журналу дій: deletes «Журнал дій» entries older than one year | every day 03:00, on | 10 min | none |
 
-The tasks start **off** so that they never run both from the old jobs and from the tick (R-12); step 3 below turns them on. Tasks claimed in the same tick run one after another in one execution; a run that has not started within 240 minutes is failed («Задача не почалася…»), and the job itself stops after 4 hours.
+The tasks of the old jobs start **off** so that they never run both from the old jobs and from the tick (R-12); `activity-log-cleanup` never ran in an old job and starts on; `purchase-recognition` stays off and runs when the accountant presses «Розпізнати всі нові» (another module starts a task through `Scheduling.Contracts` `IBackgroundTaskRequests`, the same «Запустити зараз»); step 3 below turns them on. Tasks claimed in the same tick run one after another in one execution; a run that has not started within 240 minutes is failed («Задача не почалася…»), and the job itself stops after 4 hours.
 
 ## Configuration
 
@@ -53,7 +55,7 @@ Rollback: pause `brevierp-tick`, resume the two old schedulers, switch the tasks
 ## Diagnose
 
 - Tick 404: step 2 is missing on the revision. 401: wrong audience or account, or an OAuth instead of an OIDC token.
-- «Не вдалося запустити задачу: …» on a task: the API cannot start the job (step 1, or the `Scheduler__Job__*` values). The task gets its next time as usual.
+- «Не вдалося запустити задачу: …» on a task: the API cannot start the job (step 1, or the `Scheduler__Job__*` values). The task gets its next time as usual. «Your default credentials were not found» means the API did not get a token from the Cloud Run metadata server (the launcher asks it directly and falls back to Application Default Credentials): check that `brevierp-api` runs on Cloud Run with its service account and look at the revision's logs («Scheduler: the tasks job did not start»).
 - «Задача не завершилася за N хв.»: the job crashed or hangs; see the execution's logs (`Tasks.<key> started/OK/FAILED`).
 - Logs of the job: `Tasks started: <keys>`, per task `<key> OK: <summary>` or `<key> FAILED: <reason>`, and `<key> skipped: run … is no longer current` when the tick already gave up on that run.
 

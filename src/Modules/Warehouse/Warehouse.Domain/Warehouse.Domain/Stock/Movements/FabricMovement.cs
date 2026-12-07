@@ -1,3 +1,8 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
+using Warehouse.Domain.Stock;
+using Warehouse.Domain.Stock.Movements.Identifiers;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Events;
 namespace Warehouse.Domain.Stock.Movements;
 
@@ -24,22 +29,22 @@ public enum FabricMovementKind
 public sealed record FabricMovementDetails(
     DateOnly OperationDate,
     string? Note,
-    int? SupplierId = null,
+    SupplierId? SupplierId = null,
     string? SupplierName = null,
     string? Document = null,
     FabricMovementTarget? Target = null,
     string? Destination = null,
-    Guid? OperationId = null);
+    StockOperationId? OperationId = null);
 
 /// <summary>The order item a movement went to.</summary>
-public sealed record FabricMovementTarget(int OrderId, int ItemId, int OrderNumber, string ModelName);
+public sealed record FabricMovementTarget(ProductionOrderId OrderId, ProductionItemId ItemId, int OrderNumber, string ModelName);
 
 /// <summary>
 /// One change of a stock line: before, change and after in metres. The chain of a line runs by operation date, then
 /// record time, then id, so a back-dated movement restates the ones after it. A wrong one is taken back by a «Сторно»
 /// movement that points to it.
 /// </summary>
-public sealed class FabricMovement : DomainEventSource
+public sealed class FabricMovement : DomainEventSource, IAggregateRoot
 {
     public const int NoteMaxLength = 1000;
     public const int DocumentMaxLength = 200;
@@ -58,7 +63,7 @@ public sealed class FabricMovement : DomainEventSource
     private FabricMovement() { }
 
     internal FabricMovement(FabricStock stock, FabricMovementKind kind, decimal before, decimal delta,
-        FabricMovementDetails details, string actorName, DateTimeOffset now, int? reversesMovementId, string? legacyId)
+        FabricMovementDetails details, string actorName, DateTimeOffset now, FabricMovementId? reversesMovementId, string? legacyId)
     {
         Stock = stock;
         Kind = kind;
@@ -83,8 +88,8 @@ public sealed class FabricMovement : DomainEventSource
         if (LegacyId is null) Raise(new FabricMovementRecorded(this));
     }
 
-    public int Id { get; private set; }
-    public int StockId { get; private set; }
+    public FabricMovementId Id { get; private set; }
+    public FabricStockId StockId { get; private set; }
     public FabricStock Stock { get; private set; } = null!;
     public FabricMovementKind Kind { get; private set; }
     public decimal MetersBefore { get; private set; }
@@ -97,15 +102,15 @@ public sealed class FabricMovement : DomainEventSource
     public string? Note { get; private set; }
 
     /// <summary>«Постачальники» (Reference) of a receipt; null for the old app's typed names.</summary>
-    public int? SupplierId { get; private set; }
+    public SupplierId? SupplierId { get; private set; }
 
     public string? SupplierName { get; private set; }
 
     /// <summary>Invoice or delivery note of a receipt.</summary>
     public string? Document { get; private set; }
 
-    public int? OrderId { get; private set; }
-    public int? ItemId { get; private set; }
+    public ProductionOrderId? OrderId { get; private set; }
+    public ProductionItemId? ItemId { get; private set; }
     public int? OrderNumber { get; private set; }
     public string? ModelName { get; private set; }
 
@@ -113,10 +118,10 @@ public sealed class FabricMovement : DomainEventSource
     public string? Destination { get; private set; }
 
     /// <summary>The form submission that made this movement; one submission may move several lines of a pair.</summary>
-    public Guid? OperationId { get; private set; }
+    public StockOperationId? OperationId { get; private set; }
 
     /// <summary>The movement a «Сторно» takes back.</summary>
-    public int? ReversesMovementId { get; private set; }
+    public FabricMovementId? ReversesMovementId { get; private set; }
 
     /// <summary>Taken back by a «Сторно»; it cannot be taken back twice.</summary>
     public bool IsReversed { get; private set; }
@@ -148,7 +153,7 @@ public sealed class FabricMovement : DomainEventSource
 
     /// <summary>Applies a new state with a revision; the chains of the lines it left and joined are restated after.</summary>
     internal FabricMovementRevision Revise(FabricStock line, FabricMovementState state,
-        FabricMovementRevisionAction action, string? reason, string actorName, DateTimeOffset now, Guid operationId,
+        FabricMovementRevisionAction action, string? reason, string actorName, DateTimeOffset now, StockOperationId operationId,
         FabricMovementRevision? restores)
     {
         var before = State;

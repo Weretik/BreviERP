@@ -9,12 +9,12 @@ For a local internal fix that restores already documented behavior without chang
 Keep a feature's current scope and navigation in its `README.md`, requirements in the current specification, evidence in technical tasks, and traceability as brief links and statuses. Preserve earlier revisions as history; do not copy current status into them or open them without a specific need.
 
 1. Define the goal, scope, business rules, and acceptance scenarios with stable `R-*` and `SC-*` IDs.
-2. Resolve ambiguous examples, then agree on design, data model, risks, and contracts only where they add value.
+2. Resolve ambiguous examples, then agree on design, data model, risks, and contracts only where they add value. For every new endpoint, record the [rate limit decision](rate-limit-rules.md#the-decision-for-every-new-endpoint) (global is enough, or the named policy and why).
 3. Map each scenario to technical tasks and a test level in the traceability matrix. Use `TS-*` for implementation tasks and `EN-*` for shared technical prerequisites.
 4. Implement ready tasks scenario by scenario. Apply Red → Green → Refactor within each testable technical slice.
 5. Verify each completed scenario, then run the relevant regression checks.
 6. Update the specification with evidence, deviations, and residual risks.
-7. After implementing a new feature, add its current structure to the [feature map](../features/README.md) and its index; when changing an existing feature, review and update the description in the same change where needed.
+7. After implementing a new feature, add its current structure to the [feature map](../features/README.md) and its index; when changing an existing feature, review and update the description in the same change where needed. A new or renamed module, host, `Api/Endpoints/<Feature>` folder or feature card updates the [system map](../architecture/overview/system-map.md), the [module map](../architecture/overview/modules.md) (`Layers:`, `Uses` and `offers` lines), the C4 component diagram and the feature map in the same pull request; `python3 tools/docs/check_module_maps.py` runs in CI and fails otherwise. The maps are how a person or an agent finds a module or feature without searching the whole code.
 
 ## Documentation granularity
 
@@ -37,7 +37,7 @@ Implement a feature in stages (one scenario, task slice, or layer at a time) and
 
 ## Closing checklist
 
-Before reporting a feature complete, check each item that applies: the feature card and [feature map](../features/README.md) row are created or updated; the [specification index](../specs/README.md) row and traceability are current; the card's "Tests" section is current; the contract is updated and the consumer handoff is noted; every client input has a FluentValidation validator; a new admin page or action is on «Права доступу» (catalogue entry, `access:<page>` on every endpoint, defaults decided; see the [checklist](../architecture/security/authorization/roles-and-policies.md#new-feature-or-page-права-доступу-checklist)); architecture documentation is updated when a module is added or its boundaries change; the full feature audit against the architecture rules is done and its findings are fixed.
+Before reporting a feature complete, check each item that applies: the feature card and [feature map](../features/README.md) row are created or updated, and `python3 tools/docs/check_module_maps.py` passes; the [specification index](../specs/README.md) row and traceability are current; the card's "Tests" section is current; the contract is updated and the consumer handoff is noted; every client input has a FluentValidation validator; every new endpoint has its rate limit decision and, where it names a policy, the policy is in the [table](rate-limit-rules.md#the-limits); a new admin page or action is on «Права доступу» (catalogue entry, `access:<page>` on every endpoint, defaults decided; see the [checklist](../architecture/security/authorization/roles-and-policies.md#new-feature-or-page-права-доступу-checklist)); architecture documentation is updated when a module is added or its boundaries change; the full feature audit against the architecture rules is done and its findings are fixed.
 
 When changing an existing feature, open its card and the code and tests it lists before editing.
 
@@ -46,3 +46,16 @@ When changing an existing feature, open its card and the code and tests it lists
 Every scenario in scope is implemented or explicitly deferred, all required technical tasks are complete, and automated or documented manual evidence passed. Contracts and implementation are aligned. Focused tests for the changed feature and related components are run, or the reason they could not be run is recorded; general tests and a full suite run only at the user's explicit request under the [testing rules](testing-rules.md). The delivery report lists changed files, verification evidence, unrun checks, and residual risks.
 
 Before marking a task complete, perform a self-check: compare the scope with the specification, file responsibilities with `backend-rules.md`, style with adjacent code, and the exact verification commands. Do not report a phase or task as complete while dependent work remains unfinished.
+
+## Branch names
+
+Every feature or fix is a new branch from the default branch (`master`), named in the Conventional Branch format `<type>/<short-description-in-kebab-case>`.
+
+- **Types:** `feat` (new feature), `fix` (bug), `hotfix` (urgent production fix), `refactor`, `perf`, `docs`, `test`, `chore` (infrastructure, dependencies, CI).
+- **Description:** English, lowercase letters, digits and hyphens, 3–6 words. Examples: `feat/site-order-1c-link`, `fix/model-category-save-button`, `chore/ci-contract-drift`.
+- **Forbidden:** the word `claude`, random suffixes, hashes and dates.
+- **Several repositories:** a feature that touches more than one repository uses the same branch name in all of them.
+- **Bots:** `dependabot/*` and `renovate/*` are allowed as they are. The automatic `chore/sync-backend-contract` branch is valid (three words).
+- **Check:** the `Branch name` workflow (`.github/workflows/branch-name.yml`) runs on every pull request, with no path filter, and fails with an explanation when the name breaks these rules. To make it block merging, mark the `branch name` check as required for `master` in GitHub Settings → Branches (or Rulesets).
+- **No AI attribution:** commits, merge and squash commits, and pull request descriptions carry no `Co-Authored-By`, no `Claude-Session`, and no "Generated with Claude Code" line; the author and committer is the repository owner only (Weretik).
+- **Commit and PR titles:** every commit, pull request title and squash commit follows Conventional Commits `<type>(<scope>): <description>`: English, an optional lowercase scope (module or app), the description starting with a lowercase letter, no trailing period, at most 72 characters; types `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `ci`, `build`; for example `fix(catalog): keep the category filter after reload`. The squash merge takes the PR title as the commit message, and the `PR title` workflow checks it on every pull request.

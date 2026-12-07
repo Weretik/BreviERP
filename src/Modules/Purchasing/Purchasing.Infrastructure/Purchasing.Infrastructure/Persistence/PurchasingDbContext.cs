@@ -25,7 +25,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
     public DbSet<PurchaseCheckedDocument> CheckedDocuments => Set<PurchaseCheckedDocument>();
     public DbSet<PurchaseCheckedDocumentHistory> CheckedDocumentHistory => Set<PurchaseCheckedDocumentHistory>();
     public DbSet<PurchaseRecognitionAttempt> RecognitionAttempts => Set<PurchaseRecognitionAttempt>();
-    public DbSet<PurchasePayment> Payments => Set<PurchasePayment>();
+    public IQueryable<PurchasePayment> Payments => Set<PurchasePayment>().AsNoTracking();
 
     public async Task<IPurchaseWriteScope?> TryBeginWriteAsync(CancellationToken cancellationToken)
     {
@@ -37,6 +37,9 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
         await transaction.DisposeAsync();
         return null;
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.AddTypedIds(typeof(PurchaseMessage).Assembly);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

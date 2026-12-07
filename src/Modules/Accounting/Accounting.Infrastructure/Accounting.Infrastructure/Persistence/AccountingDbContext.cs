@@ -24,12 +24,15 @@ public sealed class AccountingDbContext(DbContextOptions<AccountingDbContext> op
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<FinanceAttachment> Attachments => Set<FinanceAttachment>();
     public DbSet<BankStatement> BankStatements => Set<BankStatement>();
-    public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
+    public IQueryable<BankStatementLine> BankStatementLines => Set<BankStatementLine>().AsNoTracking();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         Database.BeginTransactionAsync(cancellationToken);
 
     public void ClearTracked() => ChangeTracker.Clear();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.AddTypedIds(typeof(AuditEntry).Assembly);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

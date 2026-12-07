@@ -613,6 +613,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid?>("RequestId")
                         .HasColumnType("uuid");
 
@@ -1176,6 +1180,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("CreateRequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid?>("CreateRequestId")
                         .HasColumnType("uuid");
 
@@ -1184,6 +1192,9 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("CustomerId")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid?>("CustomerPublicId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("InternalName")
                         .IsRequired()
@@ -1285,6 +1296,8 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UpdatedAt");
 
+                    b.HasIndex("CustomerPublicId", "CreatedAt");
+
                     b.HasIndex("ResponsibleUserId", "UpdatedAt");
 
                     b.HasIndex("NumberYear", "NumberMonth", "NumberSequence")
@@ -1360,6 +1373,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("QuoteVersion")
                         .HasColumnType("integer");
+
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid?>("RequestId")
                         .HasColumnType("uuid");
@@ -1533,6 +1550,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid?>("RequestId")
                         .HasColumnType("uuid");
 
@@ -1648,6 +1669,8 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("CustomerPublicId", "CreatedAt");
 
                     b.HasIndex("LeadId", "Status");
 
@@ -1864,7 +1887,7 @@ namespace Crm.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Crm.Domain.Quotes.QuoteEvent", b =>
                 {
                     b.HasOne("Crm.Domain.Quotes.Quote", null)
-                        .WithMany("Events")
+                        .WithMany("NewEvents")
                         .HasForeignKey("QuoteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1882,7 +1905,7 @@ namespace Crm.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Crm.Domain.Tasks.ManagerTaskEvent", b =>
                 {
                     b.HasOne("Crm.Domain.Tasks.ManagerTask", null)
-                        .WithMany("Events")
+                        .WithMany("NewEvents")
                         .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1928,14 +1951,14 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Crm.Domain.Quotes.Quote", b =>
                 {
-                    b.Navigation("Events");
-
                     b.Navigation("Items");
+
+                    b.Navigation("NewEvents");
                 });
 
             modelBuilder.Entity("Crm.Domain.Tasks.ManagerTask", b =>
                 {
-                    b.Navigation("Events");
+                    b.Navigation("NewEvents");
 
                     b.Navigation("Steps");
                 });

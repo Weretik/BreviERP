@@ -1,10 +1,14 @@
+using Purchasing.Domain.Messages.Identifiers;
+using Purchasing.Domain.Files;
+using Purchasing.Domain.Documents.Identifiers;
+using BuildingBlocks.Domain.Entity;
 namespace Purchasing.Domain.Documents;
 
 /// <summary>
 /// One press of «Розпізнати» for a file (fast model, then the strong one if needed). Its problems show on the card until a
 /// checked document exists. Append-only.
 /// </summary>
-public sealed class PurchaseRecognitionAttempt
+public sealed class PurchaseRecognitionAttempt : IAggregateRoot
 {
     public const int ProblemMaxLength = 500;
     public const int MaxProblems = 20;
@@ -12,7 +16,7 @@ public sealed class PurchaseRecognitionAttempt
 
     private PurchaseRecognitionAttempt() { }
 
-    public PurchaseRecognitionAttempt(string fileId, string messageId, PurchaseRecognitionOutcome outcome,
+    private PurchaseRecognitionAttempt(PurchaseMessageFileId fileId, PurchaseMessageId messageId, PurchaseRecognitionOutcome outcome,
         IEnumerable<string> problems, string? model, decimal costUsd, string? outputJson, string by, DateTimeOffset at)
     {
         FileId = fileId;
@@ -26,9 +30,13 @@ public sealed class PurchaseRecognitionAttempt
         At = at;
     }
 
-    public long Id { get; private set; }
-    public string FileId { get; private set; } = null!;
-    public string MessageId { get; private set; } = null!;
+    public static PurchaseRecognitionAttempt Create(PurchaseMessageFileId fileId, PurchaseMessageId messageId, PurchaseRecognitionOutcome outcome,
+        IEnumerable<string> problems, string? model, decimal costUsd, string? outputJson, string by, DateTimeOffset at) =>
+        new(fileId, messageId, outcome, problems, model, costUsd, outputJson, by, at);
+
+    public PurchaseRecognitionAttemptId Id { get; private set; }
+    public PurchaseMessageFileId FileId { get; private set; }
+    public PurchaseMessageId MessageId { get; private set; }
     public PurchaseRecognitionOutcome Outcome { get; private set; }
     public string[] Problems { get; private set; } = [];
 

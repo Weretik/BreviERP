@@ -1,10 +1,12 @@
+using ActivityLog.Domain.Filters;
+using BuildingBlocks.Domain.Entity;
 namespace ActivityLog.Domain.Entries;
 
 /// <summary>
 /// One action of a staff member in «Журнал дій» (ACT-001 R-02): who, what, with which object and when. Entries are
 /// written once and never changed.
 /// </summary>
-public sealed class ActivityEntry
+public sealed class ActivityEntry : IAggregateRoot
 {
     public const int ActorNameMaxLength = 200;
     public const int RolesMaxLength = 500;
@@ -22,9 +24,9 @@ public sealed class ActivityEntry
 
     private ActivityEntry() { }
 
-    public Guid Id { get; private set; }
+    public ActivityEntryId Id { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
-    public int ActorId { get; private set; }
+    public ActivityActorId ActorId { get; private set; }
     public string ActorName { get; private set; } = null!;
     public string ActorRoles { get; private set; } = null!;
     public string Action { get; private set; } = null!;
@@ -47,9 +49,9 @@ public sealed class ActivityEntry
         if (id == Guid.Empty) throw new ArgumentException("An entry needs the event id.", nameof(id));
         return new ActivityEntry
         {
-            Id = id,
+            Id = new ActivityEntryId(id),
             OccurredAt = occurredAt,
-            ActorId = actorId,
+            ActorId = new ActivityActorId(actorId),
             ActorName = ActivityText.Cut(actorName, ActorNameMaxLength),
             ActorRoles = JoinRoles(roles),
             Action = ActivityText.Cut(action, ActionMaxLength),

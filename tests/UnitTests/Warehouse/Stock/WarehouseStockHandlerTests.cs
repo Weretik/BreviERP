@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using UnitTests.Production;
@@ -258,7 +259,7 @@ public sealed class WarehouseStockHandlerTests
 
     internal static async Task<FabricMovementPageResponse> Movements(WarehouseTestHarness workshop,
         WarehouseActor actor, FabricMovementFilter kind, int page = 1, string? code = null, string? color = null) =>
-        (await new GetFabricMovementsHandler(workshop.Db)
+        (await new GetFabricMovementsHandler(workshop.Db, workshop.Reference)
             .Handle(new(actor, page, kind, code, color, null), CancellationToken.None)).Value;
 
     internal static Task<Result<FabricStockOperationResponse>> Reverse(WarehouseTestHarness workshop,
@@ -284,7 +285,7 @@ public sealed class WarehouseStockHandlerTests
         WarehouseActor actor, int orderId, int itemId, int version, int cut, FabricIssueLineInput[] lines,
         Guid? operationId = null, int? planVersion = null)
     {
-        var saved = planVersion ?? await workshop.Db.FabricItemPlans.AsNoTracking().Where(x => x.ItemId == itemId)
+        var saved = planVersion ?? await workshop.Db.FabricItemPlans.AsNoTracking().Where(x => x.ItemId == new ProductionItemId(itemId))
             .Select(x => x.Version).SingleOrDefaultAsync();
         return await new CreateFabricIssueHandler(workshop.Production, workshop.Db, workshop.StockChanges(),
                 workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.ItemFabric(), workshop.History())

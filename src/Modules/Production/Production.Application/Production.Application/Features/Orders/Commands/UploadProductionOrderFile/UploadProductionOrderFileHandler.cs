@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using Production.Domain.Orders.ValueObjects;
 using Production.Application.Abstractions;
 using Production.Domain.Orders;
 using Production.Application.Features.Orders.Shared;
@@ -13,11 +15,11 @@ public sealed class UploadProductionOrderFileHandler(
     public async ValueTask<Result<ProductionOrderResponse>> Handle(UploadProductionOrderFileCommand command,
         CancellationToken cancellationToken)
     {
-        var order = await cards.Orders.SingleOrDefaultAsync(x => x.Id == command.OrderId, cancellationToken);
+        var order = await cards.Orders.SingleOrDefaultAsync(x => x.Id == new ProductionOrderId(command.OrderId), cancellationToken);
         if (order is null) return Result<ProductionOrderResponse>.NotFound(OrderMessages.NotFound);
         if (!command.Actor.CanEdit(order)) return Result<ProductionOrderResponse>.Forbidden(OrderMessages.CannotEdit);
-        if (command.ItemId is { } itemId && order.Items.All(x => x.Id != itemId))
-            return Result<ProductionOrderResponse>.NotFound(OrderMessages.ItemNotInOrder);
+        var allowed = order.CanAddFile(ProductionItemId.FromNullable(command.ItemId));
+        if (allowed.IsFailure) return allowed.ToResult<ProductionOrderResponse>();
         var actorName = await OrderActors.NameAsync(staff, command.Actor.UserId, cancellationToken);
         if (actorName is null) return Result<ProductionOrderResponse>.Forbidden(OrderMessages.ActorUnknown);
 
@@ -25,11 +27,9 @@ public sealed class UploadProductionOrderFileHandler(
         var key = $"/production/orders/{order.Number}/{Guid.NewGuid():N}{SafeExtension(name)}";
         var url = await storage.UploadAsync(command.Content, key, command.ContentType, cancellationToken);
         var now = clock.GetUtcNow();
-        var file = new ProductionOrderFile(order.Id, command.ItemId,
-            Enum.Parse<ProductionFileKind>(command.Kind, ignoreCase: true), name, command.ContentType,
-            command.SizeInBytes, url, key, actorName, now);
-        db.OrderFiles.Add(file);
-        order.RecordAbout(command.ItemId, "Файл додано", null, name, actorName, now);
+        // CanAddFile was checked before the upload, so adding cannot fail here.
+        _ = order.AddFile(ProductionItemId.FromNullable(command.ItemId), Enum.Parse<ProductionFileKind>(command.Kind, ignoreCase: true), name,
+            command.ContentType, command.SizeInBytes, url, key, actorName, now).Value;
         try
         {
             await db.SaveChangesAsync(cancellationToken);

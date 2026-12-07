@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using Production.Domain.Orders.ValueObjects;
 using Production.Domain.Orders.Enums;
 using Production.Domain.Orders.Rules;
 
@@ -17,7 +19,7 @@ public sealed class ProductionOrderFile
 
     private ProductionOrderFile() { }
 
-    public ProductionOrderFile(int orderId, int? itemId, ProductionFileKind kind, string name, string contentType,
+    internal ProductionOrderFile(ProductionOrderId orderId, ProductionItemId? itemId, ProductionFileKind kind, string name, string contentType,
         long bytes, string url, string? storageKey, string actorName, DateTimeOffset createdAt)
     {
         OrderId = orderId;
@@ -33,10 +35,10 @@ public sealed class ProductionOrderFile
     }
 
     public int Id { get; private set; }
-    public int OrderId { get; private set; }
+    public ProductionOrderId OrderId { get; private set; }
 
     /// <summary>Null for a file of the whole order.</summary>
-    public int? ItemId { get; private set; }
+    public ProductionItemId? ItemId { get; private set; }
 
     public ProductionFileKind Kind { get; private set; }
     public string Name { get; private set; } = null!;
@@ -51,5 +53,5 @@ public sealed class ProductionOrderFile
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? DeletedAt { get; private set; }
 
-    public void Delete(DateTimeOffset now) => DeletedAt ??= now;
+    internal void Delete(DateTimeOffset now) => DeletedAt ??= now;
 }

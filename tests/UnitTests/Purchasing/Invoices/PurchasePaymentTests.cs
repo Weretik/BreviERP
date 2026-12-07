@@ -1,3 +1,4 @@
+using Purchasing.Domain.Messages;
 using System.Text.Json;
 using Ardalis.Result;
 using Purchasing.Application.Abstractions;
@@ -28,7 +29,7 @@ public sealed class PurchasePaymentTests
         harness = new PurchasingTestHarness();
         harness.Sheet.Rows = [SheetRow.Of("100", messageId: "1")];
         await harness.Sync().RunAsync(CancellationToken.None);
-        messageId = harness.Fresh().Messages.Single().Id;
+        messageId = harness.Fresh().Messages.Single().Id.Value;
         harness.Payments.Operations.AddRange(
         [
             Operation(Paid, 156_000, new DateOnly(2026, 11, 6), "Оплата рахунку 15"),
@@ -68,7 +69,7 @@ public sealed class PurchasePaymentTests
             """);
         using var parsed = JsonDocument.Parse(json);
         var saved = await new SaveCheckedPurchaseDocumentHandler(harness.Db, harness.Time)
-            .Handle(new SaveCheckedPurchaseDocumentCommand(fileId, parsed.RootElement.Clone(), false, By),
+            .Handle(new SaveCheckedPurchaseDocumentCommand(fileId.Value, parsed.RootElement.Clone(), false, By),
                 CancellationToken.None);
         Assert.That(saved.IsSuccess, Is.True, string.Join("; ", saved.ValidationErrors.Select(x => x.ErrorMessage)));
     }
@@ -118,7 +119,7 @@ public sealed class PurchasePaymentTests
         Assert.That(stale.Status, Is.EqualTo(ResultStatus.Conflict));
         Assert.That(stale.Errors.Single(), Is.EqualTo(ReviewPurchaseInvoiceHandler.Stale));
         var twice = await LinkAsync(Paid, 1);
-        Assert.That(twice.Errors.Single(), Is.EqualTo(LinkPurchasePaymentHandler.AlreadyLinked));
+        Assert.That(twice.Errors.Single(), Is.EqualTo(PurchaseMessageErrors.PaymentAlreadyLinked().Message));
     }
 
     [Test]
@@ -130,7 +131,7 @@ public sealed class PurchasePaymentTests
 
         Assert.That(removed.IsSuccess, Is.True);
         Assert.That(removed.Value.Payments, Is.Empty);
-        Assert.That((await UnlinkAsync(Paid, 2)).Errors.Single(), Is.EqualTo(UnlinkPurchasePaymentHandler.NotLinked));
+        Assert.That((await UnlinkAsync(Paid, 2)).Errors.Single(), Is.EqualTo(PurchaseMessageErrors.PaymentNotLinked().Message));
         using (var db = harness.Fresh())
         {
             var history = db.Payments.Single();

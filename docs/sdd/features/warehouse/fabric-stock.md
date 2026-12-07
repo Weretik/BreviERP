@@ -2,6 +2,8 @@
 
 Metres of each fabric of «Тканини» (by FAB- code) in each colour. A pair is a fabric (canonical code; FAB-067 is FAB-023 and FAB-077 is FAB-078) in a normalised colour; its lines keep their own codes. Balances change only through movements: opening (once per pair, zero allowed), receipt of the offer picked, issue without an order (may go below zero), issue to an order item, «Уточнити» to a counted total with a reason, and reversal. Openings, receipts, corrections and issues without an order can be edited (date, metres, supplier/document or purpose, the offer and colour of a receipt, the pair of an issue), voided («Скасувати», kept with no effect) and restored to the state before the last change; each change is a revision with values before and after. Each movement keeps before / change / after, the operation date apart from the record time, and the person; a line's chain runs by operation date. Every form sends an operation id, so a repeat never moves the fabric twice. Open orders of «Швейний цех» reserve their plan until issues cover it. Fabric goes to an item by actual cutting («Видача на завдання» in «Рух тканини» or the «Тканина» tab): the products cut and the real pairs; each planned part is compared with P × n / N, lines are «планова», «заміна» or «додаткова»; the item plan is saved at the first issue and changes by «Оновити план»; order-issue movements can be edited and voided too; «Рух тканини» shows «На 1 виріб»; it searches every text of a movement, filters by operation-date period and by kind chips with counts (receipts, to items, one-off, adjustments, openings, cancelled) and shows «Залишок пари» after each movement; «Залишки» shows per pair what open plans book («У броні»), «Вільно» (may go below zero), what to order, the tasks behind the booking and the latest movement. Four read-only reports, each its own page of «Права доступу»: «План і факт» (main fabric of fully issued items by model, weighted per product, by the period of the last issue), «Бронь і що замовити» (stock handed to open plans by order date, what to order, the fabric supplier and «Потрібно до»), «Вартість складу» (positive balances at the lowest group price, owner only) and «Фурнітура до замовлення» (accessory need of open orders by model composition, with the nearest due date). Everyone with access reads «Залишки», «Рух тканини» and «Початкові залишки»; the head of the workshop and Admin write. «Перенесення з v133» replaces the whole stock with the old «Цех» from its D1 export (dry run first; records entered in Brevi are removed only on confirmation; the same export again changes nothing). Own module and schema since [WH-001](../../specs/warehouse/001-warehouse-module/README.md) (first in [PRD-004](../../specs/production/004-fabric-stock/README.md)); ledger rules [WH-002](../../specs/warehouse/002-ledger-rules/README.md); edits [WH-003](../../specs/warehouse/003-movement-revisions/README.md); issue by cutting [WH-004](../../specs/warehouse/004-issue-by-cutting/README.md); reports [WH-005](../../specs/warehouse/005-reports/README.md); transfer from v133 [WH-006](../../specs/warehouse/006-v133-transfer/README.md); journal search [WH-007](../../specs/warehouse/007-movement-journal/README.md); stock booking columns [WH-008](../../specs/warehouse/008-stock-booking-columns/README.md); to-order dates [WH-009](../../specs/warehouse/009-to-order-dates/README.md); report periods and issues to tasks / one-off in «Витрата за період» [WH-010](../../specs/warehouse/010-report-periods/README.md); [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/warehouse.md).
 
+Supplier card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/warehouse/fabric-stock/movements?supplierId=` returns receipts of that supplier, matched by the stored supplier id or, for older receipts, by the supplier name typed in the form.
+
 ## Code structure
 
 ```text
@@ -43,11 +45,12 @@ src/Modules/Warehouse/
     Reports/          # /api/warehouse/reports/… (a policy per report: access:fabric-plan-fact, access:fabric-booking, access:fabric-valuation, access:hardware-order)
 src/Modules/Production/Production.Domain/Production.Domain/FabricPlans/  # FabricPlanParts, PlanColor
 src/Modules/Production/Production.Application/Production.Application/Features/FabricPlans/Shared/  # ProductionFabricPlans and ProductionAssemblies for the stock
-src/Modules/Warehouse/Warehouse.Contracts/Warehouse.Contracts/Stock/IStockFacts.cs  # issues and balances for other modules
+src/Modules/Production/Production.Contracts/Production.Contracts/FabricPlans/IStockFacts.cs  # issues and balances: port Production declares, Warehouse implements (ADR-0019)
+src/Modules/Warehouse/Warehouse.Application/Warehouse.Application/Features/Stock/Shared/Facts/StockFacts.cs  # its implementation
 src/Modules/Warehouse/Warehouse.Infrastructure/Warehouse.Infrastructure/Adapters/
   Reference/WarehouseReferenceReader.cs    # Reference.Contracts fabrics with price, suppliers, colours
   Identity/WarehouseStaffReader.cs         # Identity.Contracts IStaffDirectory
-src/Modules/Production/Production.Infrastructure/Production.Infrastructure/Adapters/Warehouse/ProductionStockReader.cs  # Warehouse.Contracts IStockFacts for «Звіти цеху»
+src/Modules/Production/Production.Infrastructure/Production.Infrastructure/Contracts/FabricPlans/ProductionStockReader.cs  # IStockFacts for «Звіти цеху»
 src/Modules/Warehouse/Warehouse.Infrastructure/Warehouse.Infrastructure/Adapters/Production/WarehouseProductionReader.cs  # Production.Contracts IOrderFabricPlans (ProductionFabricPlans, ProductionAssemblies)
 ```
 
@@ -58,9 +61,9 @@ flowchart LR
   Admin[Brevi Admin «Склад тканин» and tab «Тканина»] --> Endpoints[Warehouse endpoints]
   Endpoints --> UseCases[Stock use cases]
   UseCases --> Db[(warehouse.FabricStocks / FabricMovements / FabricIssues / FabricIssueLines / FabricItemPlans)]
-  UseCases --> Plan[IWarehouseProductionReader] -.host.-> Production[Production plans, orders, history]
+  UseCases --> Plan[IWarehouseProductionReader] -.Production.Contracts.-> Production[Production plans, orders, history]
   UseCases --> Reference[IWarehouseReferenceReader] -.Reference.Contracts.-> Ref[Reference fabrics, suppliers, colours]
-  Reports[Production «Звіти цеху»] --> Port[IProductionStockReader] -.Warehouse.Contracts.-> Facts[IStockFacts]
+  Reports[Production «Звіти цеху»] --> Port[IProductionStockReader] --> Facts[IStockFacts port] -.implemented by.-> StockFacts[Warehouse StockFacts]
 ```
 
 ## Tests

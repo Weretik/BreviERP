@@ -1,9 +1,10 @@
+using UnitTests.TestSupport;
+using BuildingBlocks.Domain.Identifiers.Products;
 using Ardalis.Result;
 using Content.Domain.Articles;
 using Content.Domain.Redirects;
 using Content.Domain.SiteCategories;
 using FluentValidation.TestHelper;
-using Microsoft.Extensions.Caching.Memory;
 using Content.Application.Features.Articles.Commands.SaveContentArticle;
 using Content.Application.Features.ProductPages.Commands.SaveContentProduct;
 using Content.Application.Features.Redirects.Commands.DeleteSiteRedirect;
@@ -13,6 +14,7 @@ using Content.Application.Features.Redirects.Queries.GetSiteRedirects;
 using Content.Application.Features.Redirects.Shared;
 using Content.Application.Features.SiteCategories.Commands.SaveSiteCategory;
 using Content.Application.Features.Redirects.Commands.ImportOldSiteRedirects.Results;
+using Content.Infrastructure.Persistence.Migrations;
 
 namespace UnitTests.Content.Seo;
 
@@ -50,6 +52,31 @@ public sealed class SiteRedirectsTests
     public void Address_is_compared_as_a_lower_case_path(string address, string? expected) =>
         Assert.That(SiteRedirectRules.Normalize(address), Is.EqualTo(expected));
 
+    [TestCase("/catalog/kurtky", "/catalog/kurtky")]
+    [TestCase("/ru/catalog/kurtky", "/ru/catalog/kurtky")]
+    [TestCase("https://brevi.com.ua/uk/Catalog/Kurtky/", "/catalog/kurtky")]
+    [TestCase("/uk", "/")]
+    [TestCase("/", "/")]
+    [TestCase("https://brevi.com.ua", "/")]
+    [TestCase("/ru", "/ru")]
+    [TestCase("/ukraina", "/ukraina")]
+    [TestCase("?utm=1", null)]
+    [TestCase("  ", null)]
+    public void Ukrainian_target_has_no_prefix(string address, string? expected)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(SiteRedirectRules.NormalizeTarget(address), Is.EqualTo(expected));
+            Assert.That(SiteRedirectRules.IsSitePath(expected), Is.EqualTo(expected is not null));
+        });
+    }
+
+    [TestCase("/uk/catalog/kurtky")]
+    [TestCase("/uk")]
+    [TestCase("/Catalog")]
+    public void Target_with_the_retired_prefix_or_not_normalized_is_not_kept(string path) =>
+        Assert.That(SiteRedirectRules.IsSitePath(path), Is.False);
+
     [Test]
     public async Task Staff_add_change_and_delete_a_redirect_typed_as_full_links()
     {
@@ -64,7 +91,7 @@ public sealed class SiteRedirectsTests
         Assert.Multiple(() =>
         {
             Assert.That(added.FromPath, Is.EqualTo("/specodyag-litnij"));
-            Assert.That(added.ToPath, Is.EqualTo("/uk/catalog/litnij"));
+            Assert.That(added.ToPath, Is.EqualTo("/catalog/litnij"));
             Assert.That(added.Source, Is.EqualTo(SiteRedirectSource.Manual));
             Assert.That(added.Note, Is.EqualTo("Літо"));
             Assert.That(changed.Value.ToPath, Is.EqualTo("/ru/catalog/litnij"));
@@ -78,11 +105,11 @@ public sealed class SiteRedirectsTests
     public async Task Taken_old_address_and_a_two_step_loop_are_refused()
     {
         using var h = new ContentTestHarness();
-        await Add(h, "/a", "/uk/b");
+        await Add(h, "/a", "/b");
 
-        var taken = await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(null, "/A/", "/uk/c", null, "x"), None);
-        await Add(h, "/uk/b", "/uk/c");
-        var loop = await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(null, "/uk/c", "/uk/b", null, "x"), None);
+        var taken = await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(null, "/A/", "/c", null, "x"), None);
+        await Add(h, "/b", "/c");
+        var loop = await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(null, "/c", "/b", null, "x"), None);
 
         Assert.Multiple(() =>
         {
@@ -98,13 +125,13 @@ public sealed class SiteRedirectsTests
     {
         var validator = new SaveSiteRedirectValidator();
 
-        validator.TestValidate(new SaveSiteRedirectCommand(null, "/a", "/catalog/x", null, "x"))
+        validator.TestValidate(new SaveSiteRedirectCommand(null, "/a", "?x", null, "x"))
             .ShouldHaveValidationErrorFor(x => x.ToPath).WithErrorMessage(RedirectMessages.ToInvalid);
-        validator.TestValidate(new SaveSiteRedirectCommand(null, "/uk/a", "/UK/a/", null, "x"))
+        validator.TestValidate(new SaveSiteRedirectCommand(null, "/a", "/UK/a/", null, "x"))
             .ShouldHaveValidationErrorFor("ToPath").WithErrorMessage(RedirectMessages.SameAddress);
         validator.TestValidate(new SaveSiteRedirectCommand(null, "/", "/uk", null, "x"))
             .ShouldHaveValidationErrorFor(x => x.FromPath).WithErrorMessage(RedirectMessages.FromInvalid);
-        validator.TestValidate(new SaveSiteRedirectCommand(null, "/a", "/uk", new string('x', 201), "x"))
+        validator.TestValidate(new SaveSiteRedirectCommand(null, "/a", "/", new string('x', 201), "x"))
             .ShouldHaveValidationErrorFor(x => x.Note);
     }
 
@@ -115,7 +142,7 @@ public sealed class SiteRedirectsTests
         h.AddSewing();
         var created = (await h.Save().Handle(new SaveContentProductCommand(1, 0, "kostyum-lider", false,
             ContentTestHarness.Text(), null, ContentTestHarness.Editor), None)).Value;
-        await Add(h, "/old-lider", "/uk/product/kostyum-lider");
+        await Add(h, "/old-lider", "/product/kostyum-lider");
 
         var renamed = (await h.Save().Handle(new SaveContentProductCommand(1, created.Revision, "kostyum-lider-2", false,
             ContentTestHarness.Text(), null, ContentTestHarness.Editor), None)).Value;
@@ -128,17 +155,17 @@ public sealed class SiteRedirectsTests
         {
             Assert.That(afterRename.Items.Select(x => $"{x.FromPath}>{x.ToPath}"), Is.EquivalentTo(new[]
             {
-                "/old-lider>/uk/product/kostyum-lider-2",
-                "/uk/product/kostyum-lider>/uk/product/kostyum-lider-2",
+                "/old-lider>/product/kostyum-lider-2",
+                "/product/kostyum-lider>/product/kostyum-lider-2",
                 "/ru/product/kostyum-lider>/ru/product/kostyum-lider-2",
             }));
-            Assert.That(afterRename.Items.Single(x => x.FromPath == "/uk/product/kostyum-lider").Source,
+            Assert.That(afterRename.Items.Single(x => x.FromPath == "/product/kostyum-lider").Source,
                 Is.EqualTo(SiteRedirectSource.SlugChange));
             // The first address is live again; nothing redirects away from it.
             Assert.That(back.Items.Select(x => $"{x.FromPath}>{x.ToPath}"), Is.EquivalentTo(new[]
             {
-                "/old-lider>/uk/product/kostyum-lider",
-                "/uk/product/kostyum-lider-2>/uk/product/kostyum-lider",
+                "/old-lider>/product/kostyum-lider",
+                "/product/kostyum-lider-2>/product/kostyum-lider",
                 "/ru/product/kostyum-lider-2>/ru/product/kostyum-lider",
             }));
         });
@@ -164,9 +191,9 @@ public sealed class SiteRedirectsTests
 
         Assert.That(paths, Is.EquivalentTo(new[]
         {
-            "/uk/catalog/kostyumy>/uk/catalog/robochi-kostyumy",
+            "/catalog/kostyumy>/catalog/robochi-kostyumy",
             "/ru/catalog/kostyumy>/ru/catalog/robochi-kostyumy",
-            "/uk/articles/yak-obraty>/uk/articles/yak-obraty-specodyag",
+            "/articles/yak-obraty>/articles/yak-obraty-specodyag",
             "/ru/articles/yak-obraty>/ru/articles/yak-obraty-specodyag",
         }));
     }
@@ -184,7 +211,7 @@ public sealed class SiteRedirectsTests
         using (var db = h.Open())
         {
             // A product in a site category without a page of its own.
-            db.SiteCategoryProducts.Add(new SiteCategoryProduct(summer, 2, 1));
+            db.SiteCategoryProducts.Add(SiteCategoryProduct.Create(new SiteCategoryId(summer), new ProductId(2), 1));
             await db.SaveChangesAsync(None);
         }
 
@@ -201,7 +228,7 @@ public sealed class SiteRedirectsTests
             new("/kostyumy/nevidomyj-tovar", null),
             new("/dostavka-ta-oplata", "/uk/delivery-and-payment"),
             new("/nevidomo", null),
-            new("/bad", "/catalog"),
+            new("/bad", "?utm=1"),
             new("/KOSTYUM-LIDER", null),
         ];
         var dry = (await h.ImportRedirects().Handle(new ImportOldSiteRedirectsCommand(true, false, items, "x"), None)).Value;
@@ -214,13 +241,13 @@ public sealed class SiteRedirectsTests
         {
             Assert.That(dry.Rows.Select(x => $"{x.FromPath}>{x.ToPath}:{x.Result}"), Is.EqualTo(new[]
             {
-                "/kostyum-lider>/uk/product/kostyum-lider:Created",
+                "/kostyum-lider>/product/kostyum-lider:Created",
                 "/ru/kostyum-lider>/ru/product/kostyum-lider:Created",
-                "/statti/yak-obraty>/uk/articles/yak-obraty:Created",
-                "/litnij-specodyag>/uk/catalog/litnij-specodyag:Created",
-                "/specodyag/kurtka-zyma>/uk/catalog/litnij-specodyag:Created",
-                "/kostyumy/nevidomyj-tovar>/uk/catalog/kostyumy:Created",
-                "/dostavka-ta-oplata>/uk/delivery-and-payment:Created",
+                "/statti/yak-obraty>/articles/yak-obraty:Created",
+                "/litnij-specodyag>/catalog/litnij-specodyag:Created",
+                "/specodyag/kurtka-zyma>/catalog/litnij-specodyag:Created",
+                "/kostyumy/nevidomyj-tovar>/catalog/kostyumy:Created",
+                "/dostavka-ta-oplata>/delivery-and-payment:Created",
                 "/nevidomo>:Unresolved",
                 "/bad>:Unresolved",
             }));
@@ -239,12 +266,12 @@ public sealed class SiteRedirectsTests
     {
         using var h = new ContentTestHarness();
         await AddCategory(h, "Костюми", "kostyumy");
-        OldSiteRedirectItem[] first = [new("/a", "/uk/one"), new("/b", "/uk/one")];
+        OldSiteRedirectItem[] first = [new("/a", "/one"), new("/b", "/one")];
         await h.ImportRedirects().Handle(new ImportOldSiteRedirectsCommand(false, false, first, "x"), None);
         var byHand = (await List(h)).Items.Single(x => x.FromPath == "/b");
-        await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(byHand.Id, "/b", "/uk/mine", null, "x"), None);
+        await h.SaveRedirect().Handle(new SaveSiteRedirectCommand(byHand.Id, "/b", "/mine", null, "x"), None);
 
-        OldSiteRedirectItem[] second = [new("/a", "/uk/two"), new("/b", "/uk/two")];
+        OldSiteRedirectItem[] second = [new("/a", "/two"), new("/b", "/two")];
         var kept = (await h.ImportRedirects().Handle(new ImportOldSiteRedirectsCommand(false, false, second, "x"), None)).Value;
         var overwritten = (await h.ImportRedirects().Handle(new ImportOldSiteRedirectsCommand(false, true, second, "x"), None)).Value;
         var rows = (await List(h)).Items.ToDictionary(x => x.FromPath, x => x.ToPath);
@@ -254,8 +281,8 @@ public sealed class SiteRedirectsTests
             Assert.That((kept.Kept, kept.Updated), Is.EqualTo((2, 0)));
             Assert.That((overwritten.Kept, overwritten.Updated), Is.EqualTo((1, 1)));
             Assert.That(overwritten.Rows.Single(x => x.FromPath == "/b").Note, Is.EqualTo(ImportOldSiteRedirectsHandler.ManualKept));
-            Assert.That(rows["/a"], Is.EqualTo("/uk/two"));
-            Assert.That(rows["/b"], Is.EqualTo("/uk/mine"));
+            Assert.That(rows["/a"], Is.EqualTo("/two"));
+            Assert.That(rows["/b"], Is.EqualTo("/mine"));
         });
     }
 
@@ -276,22 +303,22 @@ public sealed class SiteRedirectsTests
     public async Task Public_list_follows_chains_to_the_final_page_and_leaves_loops_out()
     {
         using var h = new ContentTestHarness();
-        await Add(h, "/a", "/uk/b");
-        await Add(h, "/uk/b", "/uk/c");
-        await Add(h, "/uk/x", "/uk/y");
+        await Add(h, "/a", "/b");
+        await Add(h, "/b", "/c");
+        await Add(h, "/x", "/y");
         using var db = h.Open();
         // A loop that can only come from data written before the checks.
-        db.SiteRedirects.Add(SiteRedirect.Create("/uk/y", "/uk/x", SiteRedirectSource.Manual, null, "x", h.Time.GetUtcNow()).Value);
+        db.SiteRedirects.Add(SiteRedirect.Create("/y", "/x", SiteRedirectSource.Manual, null, "x", h.Time.GetUtcNow()).Value);
         await db.SaveChangesAsync(None);
-        var cache = new MemoryCache(new MemoryCacheOptions());
+        var cache = TestReadCache.Create();
 
         var items = await h.PublicRedirects(cache).GetAsync(None);
-        await Add(h, "/later", "/uk/c");
+        await Add(h, "/later", "/c");
         var cached = await h.PublicRedirects(cache).GetAsync(None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(items.Select(x => $"{x.From}>{x.To}"), Is.EqualTo(new[] { "/a>/uk/c", "/uk/b>/uk/c" }));
+            Assert.That(items.Select(x => $"{x.From}>{x.To}"), Is.EqualTo(new[] { "/a>/c", "/b>/c" }));
             Assert.That(cached, Has.Count.EqualTo(2), "kept for a minute");
         });
     }
@@ -299,12 +326,36 @@ public sealed class SiteRedirectsTests
     [Test]
     public void Chain_longer_than_five_steps_is_left_out()
     {
-        var next = Enumerable.Range(0, 6).ToDictionary(i => $"/uk/{i}", i => $"/uk/{i + 1}");
+        var next = Enumerable.Range(0, 6).ToDictionary(i => $"/{i}", i => $"/{i + 1}");
 
         Assert.Multiple(() =>
         {
-            Assert.That(PublicRedirectsSource.Final("/uk/1", next), Is.EqualTo("/uk/6"));
-            Assert.That(PublicRedirectsSource.Final("/uk/0", next), Is.Null);
+            Assert.That(PublicRedirectsSource.Final("/1", next), Is.EqualTo("/6"));
+            Assert.That(PublicRedirectsSource.Final("/0", next), Is.Null);
+        });
+    }
+
+    [Test]
+    public void City_page_redirects_lead_each_old_address_to_its_new_city_page_once()
+    {
+        var rows = AddCityPageRedirects.Rows;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows, Has.Count.EqualTo(26));
+            Assert.That(rows.Select(x => x.From).Distinct().Count(), Is.EqualTo(26));
+            foreach (var row in rows)
+            {
+                Assert.That(SiteRedirectRules.Normalize(row.From), Is.EqualTo(row.From), row.From);
+                Assert.That(SiteRedirectRules.Normalize(row.To), Is.EqualTo(row.To), row.To);
+                Assert.That(row.To, Does.Match("^/uk/(sewing|workwear)/[a-z-]+$"), "written before the prefix was dropped");
+                Assert.That(SiteRedirectRules.IsSitePath(SiteRedirectRules.NormalizeTarget(row.To)), Is.True, row.To);
+                Assert.That(row.Note.Length, Is.LessThanOrEqualTo(SiteRedirectRules.NoteMaxLength), row.Note);
+                Assert.That(row.From + row.Note, Does.Not.Contain("'"), "the rows go into SQL as they are");
+            }
+            Assert.That(rows.Count(x => x.To.StartsWith("/uk/sewing/", StringComparison.Ordinal)), Is.EqualTo(13));
+            Assert.That(rows.Single(x => x.From == "/robochyj-odyag/specodyag-harkiv").To,
+                Is.EqualTo("/uk/workwear/kharkiv"));
         });
     }
 }

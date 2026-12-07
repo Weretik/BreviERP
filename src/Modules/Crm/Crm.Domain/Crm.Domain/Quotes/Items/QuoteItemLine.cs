@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using Crm.Domain.Quotes.Enums;
 
 namespace Crm.Domain.Quotes.Items;
@@ -10,7 +11,7 @@ public sealed class QuoteItemLine
 {
     private QuoteItemLine() { }
 
-    public QuoteItemLine(
+    private QuoteItemLine(
         int position, QuoteItemLineKind kind, int referenceId, string name, string unit, decimal quantity,
         decimal? manualMinutes, string? costCode = null)
     {
@@ -25,8 +26,13 @@ public sealed class QuoteItemLine
         if (kind == QuoteItemLineKind.Service) ReferenceId = 0;
     }
 
+    public static QuoteItemLine Create(
+        int position, QuoteItemLineKind kind, int referenceId, string name, string unit, decimal quantity,
+        decimal? manualMinutes, string? costCode = null) =>
+        new(position, kind, referenceId, name, unit, quantity, manualMinutes, costCode);
+
     public long Id { get; private set; }
-    public long ItemId { get; private set; }
+    public QuoteItemId ItemId { get; private set; }
     public int Position { get; private set; }
     public QuoteItemLineKind Kind { get; private set; }
 

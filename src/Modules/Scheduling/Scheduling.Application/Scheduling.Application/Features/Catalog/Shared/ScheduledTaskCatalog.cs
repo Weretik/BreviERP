@@ -30,9 +30,14 @@ public static class ScheduledTaskCatalog
             WeekdaysAtNine, 30, EnabledByDefault: false),
         new(K.Leads, "Ліди", "Переносить ліди з таблиці «Лиды Brevi».",
             WeekdaysAtNine, 30, EnabledByDefault: false),
+        new(K.PurchaseRecognition, "Розпізнавання оригіналів закупки",
+            "Розпізнає ШІ нові оригінали рахунків на закупку. Запускається кнопкою «Розпізнати всі нові».",
+            WeekdaysAtNine, 60, EnabledByDefault: false),
         new(K.PpeSupplierPrices, "Ціни постачальників ЗІЗ",
             "Оновлює ціни постачальників за розкладом «Імпорт цін»: який день для якого постачальника, вирішує «Імпорт цін».",
             WeekdaysAtNine, 60, EnabledByDefault: false),
+        new(K.ActivityLogCleanup, "Очищення журналу дій", "Видаляє записи «Журналу дій», старші за рік.",
+            TaskSchedule.DailyAt(TaskSchedule.EveryDay, new TimeOnly(3, 0)), 10),
     ];
 
     private static readonly Dictionary<string, ScheduledTaskDefinition> ByKey =

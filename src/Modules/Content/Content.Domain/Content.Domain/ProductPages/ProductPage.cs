@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
 
 namespace Content.Domain.ProductPages;
@@ -6,13 +8,13 @@ namespace Content.Domain.ProductPages;
 /// The public site page of one Catalog product (CNT-002): whether the site shows it, its address and its texts in
 /// Ukrainian and Russian. The product itself, its fabrics, prices and photos stay in other modules.
 /// </summary>
-public sealed class ProductPage
+public sealed class ProductPage : IAggregateRoot
 {
     private readonly List<ProductPageText> _texts = [];
 
     private ProductPage() { }
 
-    private ProductPage(int productId, string slug, string updatedBy, DateTimeOffset now)
+    private ProductPage(ProductId productId, string slug, string updatedBy, DateTimeOffset now)
     {
         ProductId = productId;
         Slug = slug;
@@ -20,15 +22,15 @@ public sealed class ProductPage
     }
 
     /// <summary>A new page, hidden from the site until someone switches it on.</summary>
-    public static DomainResult<ProductPage> Create(int productId, string slug, string updatedBy, DateTimeOffset now)
+    public static DomainResult<ProductPage> Create(ProductId productId, string slug, string updatedBy, DateTimeOffset now)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(productId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(productId.Value);
         if (!ProductPageRules.IsValidSlug(slug)) return ProductPageErrors.InvalidSlug();
         return new ProductPage(productId, slug, updatedBy, now);
     }
 
     /// <summary>Catalog product id; no database link across modules.</summary>
-    public int ProductId { get; private set; }
+    public ProductId ProductId { get; private set; }
 
     public bool ShowOnSite { get; private set; }
 
@@ -55,7 +57,7 @@ public sealed class ProductPage
     }
 
     /// <summary>Replaces the address, the mark and all texts. A language without any text is not kept.</summary>
-    public DomainResult Replace(string slug, bool showOnSite, IReadOnlyDictionary<string, ProductPageTextInput> texts,
+    public DomainResult Replace(string slug, bool showOnSite, IReadOnlyDictionary<string, ProductPageTextValues> texts,
         string updatedBy, DateTimeOffset now)
     {
         if (!ProductPageRules.IsValidSlug(slug)) return ProductPageErrors.InvalidSlug();

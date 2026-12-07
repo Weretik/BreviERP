@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using BuildingBlocks.Application.DomainEvents;
 using Production.Application.Abstractions;
 using Production.Domain.Orders;
@@ -74,11 +75,12 @@ public sealed class ImportProductionProgressHandler(IProductionDbContext db, Tim
                 foreach (var (item, stages) in stageChanges) _ = order.SetItemStages(item.Id, stages, Transfer, now).Value;
                 foreach (var file in newFiles)
                 {
-                    var itemId = file.Position is { } position ? byPosition[position].Id : (int?)null;
-                    db.OrderFiles.Add(new ProductionOrderFile(order.Id, itemId,
-                        Enum.Parse<ProductionFileKind>(file.Kind, ignoreCase: true), file.Name.Trim(),
-                        file.ContentType.Trim(), file.Bytes, file.Url.Trim(), null,
-                        string.IsNullOrWhiteSpace(file.CreatedByName) ? Transfer : file.CreatedByName, file.CreatedAt));
+                    var itemId = file.Position is { } position ? byPosition[position].Id : (ProductionItemId?)null;
+                    // The item comes from the order itself, so the file cannot miss it.
+                    _ = order.AddMovedFile(itemId, Enum.Parse<ProductionFileKind>(file.Kind, ignoreCase: true),
+                        file.Name.Trim(), file.ContentType.Trim(), file.Bytes, file.Url.Trim(), null,
+                        string.IsNullOrWhiteSpace(file.CreatedByName) ? Transfer : file.CreatedByName,
+                        file.CreatedAt).Value;
                     fileUrls.Add((order.Id, file.Url.Trim()));
                 }
 
@@ -86,7 +88,7 @@ public sealed class ImportProductionProgressHandler(IProductionDbContext db, Tim
                 {
                     if (delivery is null)
                     {
-                        delivery = new ProductionTelegramDelivery(order.Id);
+                        delivery = ProductionTelegramDelivery.Create(order.Id);
                         db.TelegramDeliveries.Add(delivery);
                         deliveries[order.Id] = delivery;
                     }

@@ -1,6 +1,6 @@
 # BreviERP backend feature map
 
-**Static code check completed:** 2026-10-16. This map covers current HTTP scenarios by module. Each description explains the entry point, components, data, and cross-module relationships; [SDD](../specs/README.md) holds decisions and delivery history. When adding a feature or changing its structure, update its description and this index in the same change.
+**Static code check completed:** 2026-10-16. This map covers current HTTP scenarios by module; the [system map](../architecture/overview/system-map.md) says which module owns what. Each description explains the entry point, components, data, and cross-module relationships; [SDD](../specs/README.md) holds decisions and delivery history. When adding a feature or changing its structure, update its description and this index in the same change.
 
 See the feature card's “Code structure” section for actual file paths and roles, “Structure diagram” for the flow between parts, and “Tests” for test files and the focused run command.
 
@@ -45,10 +45,6 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 - [Staff accounts](identity/staff-accounts.md) — «Користувачі»: administrators and the director create, re-role, block, reset and delete staff accounts.
 - [Access rights](identity/access-rights.md) — «Права доступу»: per-role pages and actions, new roles; every work page's API checks them.
 - [Own profile](identity/own-profile.md) — «Мій кабінет»: own name and photo for every staff member; phone, email and password for administrators.
-
-## Other modules
-
-The [module map](../architecture/overview/modules.md) describes module boundaries; implemented workflows are listed below.
 
 ## Accounting
 
@@ -114,6 +110,7 @@ The [module map](../architecture/overview/modules.md) describes module boundarie
 ## Platform access
 
 - Diagnostics: [request tracing and log correlation](platform/request-tracing.md) (PLT-004, ADR-0017) — production requests as traces in Google Cloud Trace, JSON logs linked to them.
+- Performance: [read cache](platform/read-cache.md) (PLT-005, ADR-0021) — public site reads and access rights kept in memory for a short time through HybridCache, dropped by tag after a command.
 - Side effects: the [transactional outbox](../operations/jobs/outbox.md) retries Telegram posts and the pricing settings hand-off through `POST /internal/outbox/dispatch` (Cloud Scheduler, every minute).
 
 - API address: the [Cloudflare API proxy](../operations/deployment/cloudflare-api-proxy.md) serves `api.brevi.com.ua`; only sign-in, the Telegram webhook and public storefront categories are anonymous ([roles and policies](../architecture/security/authorization/roles-and-policies.md#current-anonymous-exceptions)).

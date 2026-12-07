@@ -1,3 +1,7 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using Warehouse.Domain.Stock.Movements.Identifiers;
+using Warehouse.Domain.Stock;
+using BuildingBlocks.Domain.Entity;
 using Warehouse.Domain.Stock.Movements;
 
 namespace Warehouse.Domain.Stock.Plans;
@@ -23,7 +27,7 @@ public sealed record FabricPlanKey(string FabricCode, string ColorKey);
 /// cutting (TZ §7) says how many products were cut; each line is a fabric and colour pair whose metres may come from
 /// several stock lines of the pair, one movement each. The package is reversed whole («Сторно видачі»).
 /// </summary>
-public sealed class FabricIssue
+public sealed class FabricIssue : IAggregateRoot
 {
     public const int NoteMaxLength = 1000;
     public const int MaxLines = 20;
@@ -32,8 +36,8 @@ public sealed class FabricIssue
 
     private FabricIssue() { }
 
-    public FabricIssue(FabricMovementTarget target, DateOnly issuedOn, string? note, string actorName,
-        DateTimeOffset now, string? legacyId = null, int? issuedQuantity = null, Guid? operationId = null,
+    private FabricIssue(FabricMovementTarget target, DateOnly issuedOn, string? note, string actorName,
+        DateTimeOffset now, string? legacyId = null, int? issuedQuantity = null, StockOperationId? operationId = null,
         int? planVersion = null)
     {
         if (issuedQuantity is <= 0) throw new ArgumentOutOfRangeException(nameof(issuedQuantity));
@@ -51,9 +55,14 @@ public sealed class FabricIssue
         PlanVersion = planVersion;
     }
 
-    public int Id { get; private set; }
-    public int OrderId { get; private set; }
-    public int ItemId { get; private set; }
+    public static FabricIssue Create(FabricMovementTarget target, DateOnly issuedOn, string? note, string actorName,
+        DateTimeOffset now, string? legacyId = null, int? issuedQuantity = null, StockOperationId? operationId = null,
+        int? planVersion = null) =>
+        new(target, issuedOn, note, actorName, now, legacyId, issuedQuantity, operationId, planVersion);
+
+    public FabricIssueId Id { get; private set; }
+    public ProductionOrderId OrderId { get; private set; }
+    public ProductionItemId ItemId { get; private set; }
     public int OrderNumber { get; private set; }
     public string ModelName { get; private set; } = null!;
     public DateOnly IssuedOn { get; private set; }
@@ -69,7 +78,7 @@ public sealed class FabricIssue
     public int? IssuedQuantity { get; private set; }
 
     /// <summary>The form submission; a repeat returns the saved issue.</summary>
-    public Guid? OperationId { get; private set; }
+    public StockOperationId? OperationId { get; private set; }
 
     /// <summary>Version of the saved item plan the issue was compared with.</summary>
     public int? PlanVersion { get; private set; }
@@ -131,7 +140,7 @@ public sealed class FabricIssueLine
     }
 
     public int Id { get; private set; }
-    public int IssueId { get; private set; }
+    public FabricIssueId IssueId { get; private set; }
     public FabricIssuePurpose Purpose { get; private set; }
     public string? PlanFabricCode { get; private set; }
     public string? PlanColorKey { get; private set; }
@@ -140,7 +149,7 @@ public sealed class FabricIssueLine
     public decimal? PlannedMeters { get; private set; }
 
     /// <summary>The first stock line the metres came from; the pair is its fabric group and colour.</summary>
-    public int StockId { get; private set; }
+    public FabricStockId StockId { get; private set; }
 
     public FabricStock Stock { get; private set; } = null!;
     public string FabricCode { get; private set; } = null!;

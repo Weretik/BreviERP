@@ -1,3 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using BuildingBlocks.Domain.Identifiers.People;
+using Production.Domain.Orders.ValueObjects;
 using Ardalis.Result;
 using Production.Application.Abstractions;
 using Production.Domain.Forecast;
@@ -88,7 +91,7 @@ public sealed class ProductionWorkHandlerTests
         using var workshop = Workshop(out _);
         var order = await Order(workshop);
         workshop.Db.ChangeTracker.Clear();
-        var tracked = workshop.Db.Orders.Single(x => x.Id == order.Id);
+        var tracked = workshop.Db.Orders.Single(x => x.Id == new ProductionOrderId(order.Id));
         typeof(global::Production.Domain.Orders.ProductionOrder).GetProperty("LegacyId")!.SetValue(tracked, "old-1");
         await workshop.Db.SaveChangesAsync();
         ProductionWorkImportRow Row(string id, string name, DateTimeOffset? voidedAt = null) => new(id, "old-1", 1, name,
@@ -126,11 +129,11 @@ public sealed class ProductionWorkHandlerTests
         var settings = new ForecastSettings(2, 480m, 1m); // 960 UAH of rate a day
         var start = SewingForecast.NextWorkingDay(new DateOnly(2026, 11, 6)); // Friday → Monday 9th
         var lines = SewingForecast.Calculate([
-            new(1, [new(10, 50m)]), // 500
-            new(2, [new(10, 100m)]), // 1500 total → 2 days
-            new(3, []),
-            new(4, [new(5, null)]),
-            new(5, [new(1, 10m)])
+            new(new ProductionOrderId(1), [new(10, 50m)]), // 500
+            new(new ProductionOrderId(2), [new(10, 100m)]), // 1500 total → 2 days
+            new(new ProductionOrderId(3), []),
+            new(new ProductionOrderId(4), [new(5, null)]),
+            new(new ProductionOrderId(5), [new(1, 10m)])
         ], settings, start);
 
         Assert.Multiple(() =>
@@ -193,6 +196,24 @@ public sealed class ProductionWorkHandlerTests
     }
 
     [Test]
+    public async Task Forecast_leaves_out_an_order_that_is_fully_sewn()
+    {
+        using var workshop = Workshop(out var employeeId);
+        var sewn = await Order(workshop);
+        var open = await Order(workshop);
+        workshop.Parameters.Values.AddRange([
+            new(PayrollParameterCodes.SeamstressCount, "Швачок", 1m, "шт", null),
+            new(PayrollParameterCodes.ShiftMinutes, "Хвилин", 480m, "хв", null),
+            new(PayrollParameterCodes.MinuteCost, "Вартість", 1m, "грн", null)
+        ]);
+        await Record(workshop, Chief, sewn.Id, sewn.Items[0].Id, new(employeeId, "Sewing", 3, Day, false, null, null));
+
+        var forecast = await Forecast(workshop, Chief);
+
+        Assert.That(forecast.Value.Rows.Select(x => x.OrderId), Is.EqualTo(new[] { open.Id }));
+    }
+
+    [Test]
     public async Task Work_repeated_with_the_same_request_id_is_recorded_once()
     {
         using var workshop = Workshop(out var employeeId);
@@ -217,10 +238,10 @@ public sealed class ProductionWorkHandlerTests
     private static ProductionTestHarness Workshop(out int employeeId)
     {
         var workshop = ProductionOrderHandlerTests.Workshop();
-        var employee = WorkshopEmployee.Create("Андреева", "Швачка", 1, workshop.Time.GetUtcNow()).Value;
+        var employee = WorkshopEmployee.Create("Андреева", "Швачка", new UserId(1), workshop.Time.GetUtcNow()).Value;
         workshop.Db.Employees.Add(employee);
         workshop.Db.SaveChanges();
-        employeeId = employee.Id;
+        employeeId = employee.Id.Value;
         return workshop;
     }
 

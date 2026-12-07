@@ -1,10 +1,13 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using Media.Domain.Folders;
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Events;
 using BuildingBlocks.Domain.Results;
 
 namespace Media.Domain.Files;
 
 /// <summary>A photo stored on the CDN. It is created only after the CDN accepted the file, so every row has a working URL.</summary>
-public sealed class MediaFile : DomainEventSource
+public sealed class MediaFile : DomainEventSource, IAggregateRoot
 {
     public const int FileNameMaxLength = 255;
     public const int AltMaxLength = 300;
@@ -18,7 +21,7 @@ public sealed class MediaFile : DomainEventSource
     /// </summary>
     public static DomainResult<MediaFile> Create(
         string fileName,
-        int? folderId,
+        MediaFolderId? folderId,
         string contentType,
         long sizeInBytes,
         string storageProvider,
@@ -34,7 +37,7 @@ public sealed class MediaFile : DomainEventSource
 
     private MediaFile(
         string fileName,
-        int? folderId,
+        MediaFolderId? folderId,
         string contentType,
         long sizeInBytes,
         string storageProvider,
@@ -57,7 +60,7 @@ public sealed class MediaFile : DomainEventSource
         if (SourceKey is null) Raise(new MediaFileRecorded(this, MediaFileAction.Uploaded));
     }
 
-    public int Id { get; private set; }
+    public MediaFileId Id { get; private set; }
 
     /// <summary>The name staff see and search by; the original file name until renamed.</summary>
     public string FileName { get; private set; } = null!;
@@ -66,7 +69,7 @@ public sealed class MediaFile : DomainEventSource
     public string? Alt { get; private set; }
 
     /// <summary>Null when the photo lies in the library root.</summary>
-    public int? FolderId { get; private set; }
+    public MediaFolderId? FolderId { get; private set; }
 
     public string ContentType { get; private set; } = null!;
     public long SizeInBytes { get; private set; }
@@ -89,7 +92,7 @@ public sealed class MediaFile : DomainEventSource
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public DomainResult Update(string fileName, string? alt, int? folderId, DateTimeOffset now)
+    public DomainResult Update(string fileName, string? alt, MediaFolderId? folderId, DateTimeOffset now)
     {
         var name = MediaNames.Normalize(fileName, FileNameMaxLength, "fileName");
         if (name.IsFailure) return name.Error!;
@@ -104,7 +107,7 @@ public sealed class MediaFile : DomainEventSource
         return DomainResult.Success();
     }
 
-    public void MoveTo(int? folderId, DateTimeOffset now)
+    public void MoveTo(MediaFolderId? folderId, DateTimeOffset now)
     {
         if (folderId != FolderId) Raise(new MediaFileRecorded(this, MediaFileAction.Moved));
         FolderId = folderId;

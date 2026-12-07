@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Events;
 using BuildingBlocks.Domain.Results;
 using Production.Domain.Orders;
@@ -9,20 +10,23 @@ namespace Production.Domain.Settings;
 /// «Налаштування цеху»: one row. Where the bot posts new orders: the workshop group and, in a group with topics, the
 /// topic. Sending stays off until someone turns it on.
 /// </summary>
-public sealed class WorkshopSettings : DomainEventSource
+public sealed class WorkshopSettings : DomainEventSource, IAggregateRoot
 {
     public const int SingletonId = 1;
 
     private WorkshopSettings() { }
 
-    public WorkshopSettings(long? chatId, int? threadId)
+    private WorkshopSettings(long? chatId, int? threadId)
     {
-        Id = SingletonId;
+        Id = new WorkshopSettingsId(SingletonId);
         TelegramChatId = chatId;
         TelegramThreadId = threadId;
     }
 
-    public int Id { get; private set; }
+    public static WorkshopSettings Create(long? chatId, int? threadId) =>
+        new(chatId, threadId);
+
+    public WorkshopSettingsId Id { get; private set; }
     public bool TelegramEnabled { get; private set; }
     public long? TelegramChatId { get; private set; }
     public int? TelegramThreadId { get; private set; }

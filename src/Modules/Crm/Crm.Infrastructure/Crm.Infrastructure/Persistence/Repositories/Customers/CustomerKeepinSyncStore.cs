@@ -1,6 +1,7 @@
 using Crm.Domain.Customers;
 using Crm.Domain.Customers.Contacts;
 using Crm.Domain.Customers.Identifiers;
+using BuildingBlocks.Domain.Identifiers.People;
 using Microsoft.EntityFrameworkCore;
 using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
 using Crm.Application.Abstractions.Customers;
@@ -24,7 +25,7 @@ internal sealed class CustomerKeepinSyncStore(CrmDbContext db) : ICustomerKeepin
     public async Task<IReadOnlySet<CustomerId>> ListInUseAsync(CancellationToken cancellationToken)
     {
         var quoted = await db.Quotes.Where(x => x.CustomerId != null)
-            .Select(x => new CustomerId(x.CustomerId!.Value)).ToListAsync(cancellationToken);
+            .Select(x => x.CustomerId!.Value).ToListAsync(cancellationToken);
         var mergeTargets = await db.Customers.Where(x => x.MergedIntoId != null).Select(x => x.MergedIntoId!.Value).ToListAsync(cancellationToken);
         return quoted.Concat(mergeTargets).ToHashSet();
     }

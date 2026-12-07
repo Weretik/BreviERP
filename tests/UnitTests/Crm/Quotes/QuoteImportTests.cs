@@ -1,3 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
+using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Quotes;
 using Crm.Application.Features.Quotes.Commands.ImportQuotes;
 using Crm.Application.Features.Quotes.Shared.Access;
@@ -11,7 +14,7 @@ namespace UnitTests.Crm.Quotes;
 /// <summary>Transfer of calculator КП (R-25): links by code, frozen prices and warnings.</summary>
 public sealed class QuoteImportTests
 {
-    private static readonly QuotePerson Importer = new(1, "Директор");
+    private static readonly QuotePerson Importer = new(new UserId(1), "Директор");
     private static readonly DateTimeOffset Created = new(2026, 9, 16, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Now = new(2026, 11, 4, 10, 0, 0, TimeSpan.Zero);
 
@@ -31,8 +34,10 @@ public sealed class QuoteImportTests
 
     private static readonly QuoteStaffMember[] Staff = [new(1, "Директор", "director@brevi.test"), new(17, "Олена", "O@Brevi.test")];
 
+    private static readonly Guid KeepinCustomer = Guid.Parse("5e0c6b8e-58b9-4e43-a3a8-0d7d2f0c5a11");
+
     private static QuoteImportMapper Mapper() =>
-        new(References, Staff, new Dictionary<string, long> { ["18701991"] = 55 }, Importer);
+        new(References, Staff, new Dictionary<string, QuoteCustomer> { ["18701991"] = new(new CustomerId(55), KeepinCustomer) }, Importer);
 
     private static ImportPricesInput Prices(decimal? retail = 2507.73m, decimal? manual = null) =>
         new(new(retail, manual, true), new(retail - 300, null, false), new(retail - 400, null, true));
@@ -75,12 +80,13 @@ public sealed class QuoteImportTests
             Assert.That(quote.LastSentAt, Is.EqualTo(Created.AddHours(1)));
             Assert.That(quote.CreatedAt, Is.EqualTo(Created));
             Assert.That(quote.UpdatedAt, Is.EqualTo(Created.AddHours(2)));
-            Assert.That(quote.AuthorUserId, Is.EqualTo(17));
+            Assert.That(quote.AuthorUserId, Is.EqualTo(new UserId(17)));
             Assert.That(quote.ResponsibleName, Is.EqualTo("Олена"));
-            Assert.That(quote.CustomerId, Is.EqualTo(55));
-            Assert.That(quote.Events.Select(x => x.Kind),
+            Assert.That(quote.CustomerId, Is.EqualTo(new CustomerId(55)));
+            Assert.That(quote.CustomerPublicId, Is.EqualTo(KeepinCustomer));
+            Assert.That(quote.NewEvents.Select(x => x.Kind),
                 Is.EqualTo(new[] { QuoteEventKind.Created, QuoteEventKind.Sent, QuoteEventKind.Imported }));
-            Assert.That(quote.Events[^1].ActorName, Is.EqualTo("Директор"));
+            Assert.That(quote.NewEvents[^1].ActorName, Is.EqualTo("Директор"));
         });
     }
 
@@ -94,14 +100,14 @@ public sealed class QuoteImportTests
         Assert.Multiple(() =>
         {
             Assert.That(item.Kind, Is.EqualTo(QuoteItemKind.Sewing));
-            Assert.That(item.ProductId, Is.EqualTo(10));
+            Assert.That(item.ProductId, Is.EqualTo(new ProductId(10)));
             Assert.That(item.Code, Is.EqualTo("MOD-166"));
             Assert.That(item.PhotoUrl, Is.Null, "only https photos are kept");
-            Assert.That(item.Options[0].ArticleId, Is.EqualTo(100));
+            Assert.That(item.Options[0].ArticleId, Is.EqualTo(new ArticleId(100)));
             Assert.That(item.Options[0].Retail, Is.EqualTo(new QuotePrice(2507.73m, null, true)));
             Assert.That(item.Options[0].Wholesale.Shown, Is.False);
             Assert.That(item.Options[1].ArticleId, Is.Null);
-            Assert.That(item.Options[1].FabricId, Is.EqualTo(7));
+            Assert.That(item.Options[1].FabricId, Is.EqualTo(new FabricId(7)));
             Assert.That(warnings.Single().Message, Does.Contain("Варіанта «Фліс» немає в каталозі"));
         });
     }
@@ -133,11 +139,11 @@ public sealed class QuoteImportTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(quote.Items[0].ProductId, Is.EqualTo(20));
+            Assert.That(quote.Items[0].ProductId, Is.EqualTo(new ProductId(20)));
             Assert.That(quote.Items[0].Options[0].Retail.Amount, Is.EqualTo(2000m));
             Assert.That(quote.Items[0].Options[0].ManualReason, Is.EqualTo("Знижка"));
             Assert.That(quote.Items[0].Options[0].ManualByName, Is.EqualTo("Олена"));
-            Assert.That(quote.Items[1].ProductId, Is.EqualTo(21));
+            Assert.That(quote.Items[1].ProductId, Is.EqualTo(new ProductId(21)));
             Assert.That(quote.Items[2].Kind, Is.EqualTo(QuoteItemKind.OneOffPpe));
             Assert.That(quote.Items[2].ProductId, Is.Null);
             Assert.That(quote.Items[2].Options[0].Retail, Is.EqualTo(new QuotePrice(null, 2507.73m, true)));
@@ -161,7 +167,7 @@ public sealed class QuoteImportTests
                 (QuoteItemLineKind.Fabric, 8, "м"), (QuoteItemLineKind.Accessory, 30, "шт."),
                 (QuoteItemLineKind.Operation, 40, "хв"),
             }));
-            Assert.That(item.Options.Single().FabricId, Is.EqualTo(7));
+            Assert.That(item.Options.Single().FabricId, Is.EqualTo(new FabricId(7)));
             Assert.That(item.Options.Single().FabricMeters, Is.EqualTo(2.1m));
         });
 
@@ -183,7 +189,7 @@ public sealed class QuoteImportTests
             Assert.That(quote.Status, Is.EqualTo(QuoteStatus.Draft));
             Assert.That(quote.LastSentAt, Is.Null);
             Assert.That(quote.AuthorName, Is.EqualTo("Олена Стара"));
-            Assert.That(quote.ResponsibleUserId, Is.EqualTo(1));
+            Assert.That(quote.ResponsibleUserId, Is.EqualTo(new UserId(1)));
             Assert.That(quote.CustomerId, Is.Null);
             Assert.That(mapper.UnknownPeople.Single().Email, Is.EqualTo("gone@brevi.test"));
         });

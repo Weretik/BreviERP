@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Products;
 using Content.Application.Abstractions;
 using Content.Domain.Articles;
 using Content.Domain.ProductPages;
@@ -59,9 +60,9 @@ public sealed class ImportOldSiteArticlesHandler(
         {
             var lost = new List<string>();
             var cover = item.CoverUrl is null ? null : await PhotoAsync(item.CoverUrl);
-            var texts = new Dictionary<string, ArticleTextInput>();
-            if (item.Uk is not null) texts[ProductPageRules.Ukrainian] = await TextAsync(item.Uk);
-            if (item.Ru is not null) texts[ProductPageRules.Russian] = await TextAsync(item.Ru);
+            var texts = new Dictionary<string, ArticleTextValues>();
+            if (item.Uk is not null) texts[ProductPageRules.Ukrainian] = (await TextAsync(item.Uk)).ToValues();
+            if (item.Ru is not null) texts[ProductPageRules.Russian] = (await TextAsync(item.Ru)).ToValues();
 
             if (!existing.TryGetValue(item.Slug, out var article))
             {
@@ -72,7 +73,7 @@ public sealed class ImportOldSiteArticlesHandler(
                 existing[item.Slug] = article;
             }
 
-            var replaced = article.Replace(item.Slug, item.PublishedOn, command.ShowOnSite || article.ShowOnSite, cover,
+            var replaced = article.Replace(item.Slug, item.PublishedOn, command.ShowOnSite || article.ShowOnSite, MediaFileId.FromNullable(cover),
                 texts, command.UpdatedBy, now);
             if (replaced.IsFailure) return replaced.Error!.ToResult<OldSiteArticleImportResponse>();
             await db.SaveChangesAsync(cancellationToken);

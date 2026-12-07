@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
 using System.Text.RegularExpressions;
 
@@ -24,7 +25,7 @@ public sealed record SiteSocials(string? Instagram, string? Youtube, string? Fac
 /// «Контакти», «Доставка та оплата», the agreement and structured data. One row; the migration seeds what the site
 /// showed before.
 /// </summary>
-public sealed partial class SiteCompanyInfo
+public sealed partial class SiteCompanyInfo : IAggregateRoot
 {
     public const int SingletonId = 1;
     public const int TextMaxLength = 200;
@@ -35,14 +36,17 @@ public sealed partial class SiteCompanyInfo
 
     private SiteCompanyInfo() { }
 
-    public SiteCompanyInfo(string updatedBy, DateTimeOffset now)
+    private SiteCompanyInfo(string updatedBy, DateTimeOffset now)
     {
-        Id = SingletonId;
+        Id = new SiteCompanyInfoId(SingletonId);
         UpdatedBy = updatedBy;
         UpdatedAtUtc = now;
     }
 
-    public int Id { get; private set; }
+    public static SiteCompanyInfo Create(string updatedBy, DateTimeOffset now) =>
+        new(updatedBy, now);
+
+    public SiteCompanyInfoId Id { get; private set; }
 
     /// <summary>The one company phone of the header and the structured data, as people read it: <c>050 469 86 75</c>.</summary>
     public string Phone { get; private set; } = null!;

@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using Production.Domain.Orders.ValueObjects;
 using BuildingBlocks.Application.Outbox;
 using Production.Application.Abstractions;
 using Production.Domain.Orders;
@@ -19,11 +21,11 @@ public sealed class SendProductionOrderTelegramHandler(
         CancellationToken cancellationToken)
     {
         var actor = command.Actor;
-        var order = await cards.Orders.SingleOrDefaultAsync(x => x.Id == command.OrderId, cancellationToken);
+        var order = await cards.Orders.SingleOrDefaultAsync(x => x.Id == new ProductionOrderId(command.OrderId), cancellationToken);
         if (order is null) return Result<ProductionOrderResponse>.NotFound(OrderMessages.NotFound);
         if (!actor.CanEdit(order)) return Result<ProductionOrderResponse>.Forbidden(OrderMessages.CannotEdit);
         var settings = await db.Settings.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == WorkshopSettings.SingletonId, cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == new WorkshopSettingsId(WorkshopSettings.SingletonId), cancellationToken);
         if (!telegram.IsConfigured || settings is not { CanSendTelegram: true })
             return Result<ProductionOrderResponse>.Conflict(OrderMessages.TelegramNotReady);
         var actorName = await OrderActors.NameAsync(staff, actor.UserId, cancellationToken);
@@ -32,7 +34,7 @@ public sealed class SendProductionOrderTelegramHandler(
         var delivery = await db.TelegramDeliveries.SingleOrDefaultAsync(x => x.OrderId == order.Id, cancellationToken);
         if (delivery is null)
         {
-            delivery = new ProductionTelegramDelivery(order.Id);
+            delivery = ProductionTelegramDelivery.Create(order.Id);
             db.TelegramDeliveries.Add(delivery);
         }
 
@@ -46,7 +48,7 @@ public sealed class SendProductionOrderTelegramHandler(
         // «Надсилається» and the outbox message are saved together: a second press finds the mark and does not send
         // again, and a stop before the send leaves the message for the next dispatch.
         var message = OutboxMessage.Create(SendProductionOrderTelegramOutboxHandler.MessageType,
-            new SendProductionOrderTelegramPayload(order.Id), clock.GetUtcNow());
+            new SendProductionOrderTelegramPayload(order.Id.Value), clock.GetUtcNow());
         db.OutboxMessages.Add(message);
         try
         {
