@@ -4,7 +4,7 @@
 
 ## Why
 
-The titles and descriptions that search engines show for the 16 fixed pages of the new site (home, catalog, wholesale, contacts and others) live in the site code. Every change needs a developer and a release. The SEO audit of 2026-11-11 listed them to move into the Admin; the menu item «Сторінки сайту» already waits for them.
+The titles and descriptions that search engines show for the 15 fixed pages of the new site (home, catalog, wholesale, contacts and others) live in the site code. Every change needs a developer and a release. The SEO audit of 2026-11-11 listed them to move into the Admin; the menu item «Сторінки сайту» already waits for them.
 
 ## Decision
 
