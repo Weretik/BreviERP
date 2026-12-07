@@ -55,7 +55,7 @@ Rollback: pause `brevierp-tick`, resume the two old schedulers, switch the tasks
 ## Diagnose
 
 - Tick 404: step 2 is missing on the revision. 401: wrong audience or account, or an OAuth instead of an OIDC token.
-- «Не вдалося запустити задачу: …» on a task: the API cannot start the job (step 1, or the `Scheduler__Job__*` values). The task gets its next time as usual.
+- «Не вдалося запустити задачу: …» on a task: the API cannot start the job (step 1, or the `Scheduler__Job__*` values). The task gets its next time as usual. «Your default credentials were not found» means the API did not get a token from the Cloud Run metadata server (the launcher asks it directly and falls back to Application Default Credentials): check that `brevierp-api` runs on Cloud Run with its service account and look at the revision's logs («Scheduler: the tasks job did not start»).
 - «Задача не завершилася за N хв.»: the job crashed or hangs; see the execution's logs (`Tasks.<key> started/OK/FAILED`).
 - Logs of the job: `Tasks started: <keys>`, per task `<key> OK: <summary>` or `<key> FAILED: <reason>`, and `<key> skipped: run … is no longer current` when the tick already gave up on that run.
 
