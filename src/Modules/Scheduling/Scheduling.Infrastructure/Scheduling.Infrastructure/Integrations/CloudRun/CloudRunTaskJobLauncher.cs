@@ -23,8 +23,7 @@ internal sealed class CloudRunTaskJobLauncher(HttpClient http, IOptions<CloudRun
         var job = options.Value;
         if (!job.IsConfigured) return "запуск задач у Google Cloud не налаштований (Scheduler:Job).";
 
-        var credential = (await GoogleCredential.GetApplicationDefaultAsync(cancellationToken)).CreateScoped(Scope);
-        var token = await ((ITokenAccess)credential).GetAccessTokenForRequestAsync(cancellationToken: cancellationToken);
+        var token = await AccessTokenAsync(cancellationToken);
         var url = $"https://run.googleapis.com/v2/projects/{job.Project}/locations/{job.Region}/jobs/{job.Name}:run";
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -35,5 +34,23 @@ internal sealed class CloudRunTaskJobLauncher(HttpClient http, IOptions<CloudRun
         if (response.IsSuccessStatusCode) return null;
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         return $"Cloud Run відповів {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}";
+    }
+
+    /// <summary>
+    /// The token of the Cloud Run runtime account, asked straight from the metadata server. Application Default
+    /// Credentials look for that server once per process and keep a failed look for good, so one slow start of an
+    /// instance would fail every launch until it is replaced; ADC stay as the fallback for a developer machine.
+    /// </summary>
+    private static async Task<string> AccessTokenAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await new ComputeCredential().GetAccessTokenForRequestAsync(cancellationToken: cancellationToken);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            var credential = (await GoogleCredential.GetApplicationDefaultAsync(cancellationToken)).CreateScoped(Scope);
+            return await ((ITokenAccess)credential).GetAccessTokenForRequestAsync(cancellationToken: cancellationToken);
+        }
     }
 }
