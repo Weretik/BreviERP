@@ -1,17 +1,22 @@
-using Crm.Application.Leads.Access;
-using Crm.Application.Leads.Contracts;
-using Crm.Application.Leads.GetLeads;
-using Crm.Application.Leads.GetMyDay;
-using Crm.Application.Leads.RecordLeadCall;
-using Crm.Application.Leads.ReleaseLead;
-using Crm.Application.Leads.Sheet;
-using Crm.Application.Leads.Stats;
-using Crm.Application.Leads.TakeLead;
-using Crm.Application.Tasks.Staff;
+using BuildingBlocks.Domain.Identifiers.People;
+using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Leads;
 using Crm.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Crm.Application.Features.Leads.Commands.RecordLeadCall;
+using Crm.Application.Features.Leads.Commands.ReleaseLead;
+using Crm.Application.Features.Leads.Commands.TakeLead;
+using Crm.Application.Features.Leads.Queries.GetLeadStats;
+using Crm.Application.Features.Leads.Queries.GetLeads;
+using Crm.Application.Features.Leads.Queries.GetMyDay;
+using Crm.Application.Features.Leads.Shared;
+using Crm.Application.Features.Leads.Shared.Access;
+using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Abstractions.Leads;
+using Crm.Application.Abstractions.Tasks;
+using Crm.Domain.Leads.Enums;
+using Crm.Domain.Tasks.Enums;
 
 namespace IntegrationTests.Crm;
 
@@ -54,27 +59,28 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
     private async Task<long> IdOf(int sourceId)
     {
         await using var db = Context();
-        return await db.Leads.Where(x => x.SourceId == sourceId).Select(x => x.Id).SingleAsync();
+        return await db.Leads.Where(x => x.SourceId == sourceId).Select(x => x.Id.Value).SingleAsync();
     }
 
     private async Task<long> ResultId(string name)
     {
         await using var db = Context();
-        return await db.LeadCallResults.Where(x => x.Name == name).Select(x => x.Id).SingleAsync();
+        return await db.LeadCallResults.Where(x => x.Name == name).Select(x => x.Id.Value).SingleAsync();
     }
 
     private async Task<Ardalis.Result.Result<LeadDetailResponse>> Take(LeadActor actor, long id)
     {
         await using var db = Context();
-        return await new TakeLeadCommandHandler(db, _staff, _clock).Handle(new TakeLeadCommand(actor, id), default);
+        return await new TakeLeadHandler(db, _staff, _clock).Handle(new TakeLeadCommand(actor, id), default);
     }
 
     private async Task<Ardalis.Result.Result<LeadDetailResponse>> Call(LeadActor actor, LeadDetailResponse lead,
-        string result, DateTimeOffset? next = null, string? comment = null)
+        string result, DateTimeOffset? next = null, string? comment = null, Guid? requestId = null)
     {
         await using var db = Context();
-        return await new RecordLeadCallCommandHandler(db, _staff, _clock).Handle(
-            new RecordLeadCallCommand(actor, lead.Id, new RecordLeadCallInput(await ResultId(result), comment, next, lead.Version)),
+        return await new RecordLeadCallHandler(db, _staff, _clock).Handle(
+            new RecordLeadCallCommand(actor, lead.Id,
+                new RecordLeadCallInput(await ResultId(result), comment, next, lead.Version, requestId)),
             default);
     }
 
@@ -94,7 +100,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         var second = await Sync();
 
         await using var db = Context();
-        var lead = await db.Leads.SingleAsync(x => x.Id == taken.Id);
+        var lead = await db.Leads.SingleAsync(x => x.Id == new LeadId(taken.Id));
         Assert.Multiple(() =>
         {
             Assert.That((second.Rows, second.Added, second.Updated, second.Gone), Is.EqualTo((2, 0, 2, 1)));
@@ -104,7 +110,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
             Assert.That(second.Assigned, Is.EqualTo(0));
             Assert.That(lead.SourceId, Is.EqualTo(5));
             Assert.That(lead.Company, Is.EqualTo("«L&S Distributions»"));
-            Assert.That(lead.OwnerUserId, Is.EqualTo(17));
+            Assert.That(lead.OwnerUserId, Is.EqualTo(new UserId(17)));
             Assert.That(lead.SheetNotes, Is.EqualTo("Хто взяв: Анастасия"));
             Assert.That(taken.Stage, Is.EqualTo("InWork"));
             Assert.That(db.Leads.Count(), Is.EqualTo(3));
@@ -141,17 +147,17 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
             Assert.That((second.Assigned, second.Calls), Is.EqualTo((0, 0)), "the same sheet values apply once");
 
             var alpha = leads["Альфа"];
-            Assert.That((alpha.OwnerUserId, alpha.Stage, alpha.CallCount), Is.EqualTo(((int?)18, LeadStage.Talking, 1)));
+            Assert.That((alpha.OwnerUserId, alpha.Stage, alpha.CallCount), Is.EqualTo(((UserId?)new UserId(18), LeadStage.Talking, 1)));
             Assert.That(alpha.Calls.Single().ResultName, Is.EqualTo("Вийшли на відповідального"));
             Assert.That(alpha.Calls.Single().Comment, Is.EqualTo("У таблиці: «Вышли на ответственного». Просили КП"));
             Assert.That(alpha.Calls.Single().At, Is.EqualTo(new DateTimeOffset(2026, 8, 19, 6, 0, 0, TimeSpan.Zero)));
             Assert.That(alpha.NextContactAt, Is.EqualTo(new DateTimeOffset(2026, 11, 4, 7, 0, 0, TimeSpan.Zero)));
-            Assert.That((task.LeadId, task.AssigneeUserId, task.Title), Is.EqualTo(((long?)alpha.Id, 18, "Подзвонити: Альфа")));
+            Assert.That((task.LeadId?.Value, task.AssigneeUserId, task.Title), Is.EqualTo(((long?)alpha.Id.Value, new UserId(18), "Подзвонити: Альфа")));
 
             Assert.That((leads["Бета"].Stage, leads["Бета"].NextContactAt), Is.EqualTo((LeadStage.Closed, (DateTimeOffset?)null)));
-            Assert.That((leads["Гама"].OwnerUserId, leads["Гама"].CallCount), Is.EqualTo(((int?)17, 0)));
-            Assert.That((leads["Дельта"].OwnerUserId, leads["Дельта"].CallCount), Is.EqualTo(((int?)17, 0)));
-            Assert.That((leads["Епсилон"].OwnerUserId, leads["Епсилон"].CallCount), Is.EqualTo(((int?)null, 0)));
+            Assert.That((leads["Гама"].OwnerUserId, leads["Гама"].CallCount), Is.EqualTo(((UserId?)new UserId(17), 0)));
+            Assert.That((leads["Дельта"].OwnerUserId, leads["Дельта"].CallCount), Is.EqualTo(((UserId?)new UserId(17), 0)));
+            Assert.That((leads["Епсилон"].OwnerUserId, leads["Епсилон"].CallCount), Is.EqualTo(((UserId?)null, 0)));
         });
     }
 
@@ -168,6 +174,24 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         Assert.That(take.Status, Is.EqualTo(Ardalis.Result.ResultStatus.Conflict));
         Assert.That(take.Errors.Single(), Does.Contain("Анастасія"));
         Assert.That(call.Status, Is.EqualTo(Ardalis.Result.ResultStatus.Forbidden));
+    }
+
+    [Test]
+    public async Task ARepeatedCallWithTheSameRequestIdIsRecordedOnce()
+    {
+        await Sync();
+        var lead = (await Take(Anastasia, await IdOf(1))).Value;
+        var request = Guid.NewGuid();
+
+        var first = await Call(Anastasia, lead, "Не дозвонились", requestId: request);
+        var repeat = await Call(Anastasia, lead, "Не дозвонились", requestId: request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Value.CallCount, Is.EqualTo(1));
+            Assert.That(repeat.Status, Is.EqualTo(Ardalis.Result.ResultStatus.Ok), "not «stale»: it is the same press");
+            Assert.That(repeat.Value.CallCount, Is.EqualTo(1));
+        });
     }
 
     [Test]
@@ -189,10 +213,10 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
             var tasks = await db.ManagerTasks.OrderBy(x => x.Id).ToListAsync();
             Assert.That(tasks.Select(x => x.Status), Is.EqualTo(new[] { ManagerTaskStatus.Done, ManagerTaskStatus.New }));
             Assert.That(tasks[1].Title, Is.EqualTo("Подзвонити: L&S Distributions"));
-            Assert.That(tasks[1].AssigneeUserId, Is.EqualTo(17));
+            Assert.That(tasks[1].AssigneeUserId, Is.EqualTo(new UserId(17)));
             Assert.That(tasks[1].DueAt, Is.EqualTo(_clock.Now.AddDays(3)));
-            Assert.That(tasks[1].LeadId, Is.EqualTo(lead.Id));
-            Assert.That(lead.OpenTaskId, Is.EqualTo(tasks[1].Id).And.Not.EqualTo(firstTask));
+            Assert.That(tasks[1].LeadId?.Value, Is.EqualTo(lead.Id));
+            Assert.That(lead.OpenTaskId, Is.EqualTo(tasks[1].Id.Value).And.Not.EqualTo(firstTask));
         }
 
         lead = (await Call(Anastasia, lead, "Відмова", _clock.Now.AddDays(5))).Value;
@@ -219,14 +243,14 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
 
         await using (var db = Context())
         {
-            var byVadym = await new ReleaseLeadCommandHandler(db, _clock)
+            var byVadym = await new ReleaseLeadHandler(db, _clock)
                 .Handle(new ReleaseLeadCommand(Vadym, lead.Id, lead.Version), default);
             Assert.That(byVadym.Status, Is.EqualTo(Ardalis.Result.ResultStatus.Forbidden));
         }
 
         await using (var db = Context())
         {
-            var byDirector = await new ReleaseLeadCommandHandler(db, _clock)
+            var byDirector = await new ReleaseLeadHandler(db, _clock)
                 .Handle(new ReleaseLeadCommand(Director, lead.Id, lead.Version), default);
             Assert.That(byDirector.Value.Owner, Is.Null);
             Assert.That(byDirector.Value.Stage, Is.EqualTo("InWork"));
@@ -244,10 +268,10 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         await Call(Anastasia, later, "Передзвонити", _clock.Now.AddDays(4));
 
         await using var db = Context();
-        var day = (await new GetMyDayQueryHandler(db, _clock).Handle(new GetMyDayQuery(Anastasia), default)).Value;
-        var page = (await new GetLeadsQueryHandler(db, _clock)
+        var day = (await new GetMyDayHandler(db, _clock).Handle(new GetMyDayQuery(Anastasia), default)).Value;
+        var page = (await new GetLeadsHandler(db, _clock)
             .Handle(new GetLeadsQuery(Anastasia, "київ", "All", null, null, 1, 25), default)).Value;
-        var free = (await new GetLeadsQueryHandler(db, _clock)
+        var free = (await new GetLeadsHandler(db, _clock)
             .Handle(new GetLeadsQuery(Vadym, null, "Free", null, "Open", 1, 25), default)).Value;
 
         Assert.Multiple(() =>
@@ -270,7 +294,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         await Call(Anastasia, lead, "Надіслали пропозицію", _clock.Now.AddDays(2));
 
         await using var db = Context();
-        var stats = (await new GetLeadStatsQueryHandler(db, _clock).Handle(new GetLeadStatsQuery(null, null), default)).Value;
+        var stats = (await new GetLeadStatsHandler(db, _clock).Handle(new GetLeadStatsQuery(null, null), default)).Value;
 
         Assert.Multiple(() =>
         {

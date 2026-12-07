@@ -1,9 +1,10 @@
-using Accounting.Application.Accounts;
+using UnitTests.TestSupport;
 using Accounting.Domain.Accounts;
 using Accounting.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
+using Accounting.Application.Features.Accounts.Shared;
 
 namespace UnitTests.Accounting;
 
@@ -17,6 +18,7 @@ internal sealed class AccountingTestHarness : IDisposable
     {
         connection = new SqliteConnection("DataSource=:memory:");
         connection.Open();
+        connection.WithSearch();
         Db = new AccountingDbContext(new DbContextOptionsBuilder<AccountingDbContext>().UseSqlite(connection).Options);
         Db.Database.EnsureCreated();
     }

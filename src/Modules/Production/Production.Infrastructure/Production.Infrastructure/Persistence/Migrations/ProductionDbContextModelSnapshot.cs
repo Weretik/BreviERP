@@ -21,7 +21,46 @@ namespace Production.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("BuildingBlocks.Application.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasFilter("\"ProcessedAt\" IS NULL");
+
+                    b.ToTable("OutboxMessages", "production");
+                });
 
             modelBuilder.Entity("Production.Domain.Archive.WorkshopArchiveRecord", b =>
                 {
@@ -95,6 +134,11 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .HasColumnName("Links");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("SourceKey")
                         .IsUnique();
@@ -252,6 +296,11 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
 
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"ModelName\", '') || ' ' || coalesce(\"ModelCode\", '')), '’', ''''), 'ʼ', '''')", true);
+
                     b.Property<decimal?>("SewingRate")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
@@ -285,6 +334,11 @@ namespace Production.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ModelCode");
 
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
+
                     b.HasIndex("OrderId", "Position")
                         .IsUnique();
 
@@ -314,6 +368,10 @@ namespace Production.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("CopiedFromOrderId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("CreateRequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid?>("CreateRequestId")
                         .HasColumnType("uuid");
@@ -361,6 +419,11 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"ClientName\", '') || ' ' || coalesce(\"QuoteNumber\", '')), '’', ''''), 'ʼ', '''')", true);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -387,6 +450,11 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("QuoteId");
+
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Orders", "production");
                 });
@@ -617,6 +685,13 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("VoidReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -633,6 +708,10 @@ namespace Production.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("Month");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
 
                     b.ToTable("PayrollAdjustments", "production");
                 });
@@ -749,6 +828,13 @@ namespace Production.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("PaidOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("VoidReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -765,6 +851,10 @@ namespace Production.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("Month");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
 
                     b.ToTable("PayrollPayments", "production");
                 });
@@ -1000,6 +1090,13 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("VoidReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1025,6 +1122,10 @@ namespace Production.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
+
                     b.HasIndex("WorkDate");
 
                     b.ToTable("Work", "production");
@@ -1042,7 +1143,7 @@ namespace Production.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Production.Domain.Orders.ProductionOrderChange", b =>
                 {
                     b.HasOne("Production.Domain.Orders.ProductionOrder", null)
-                        .WithMany("Changes")
+                        .WithMany("NewChanges")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1056,7 +1157,7 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Production.Domain.Orders.ProductionOrder", null)
-                        .WithMany()
+                        .WithMany("Files")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1170,9 +1271,11 @@ namespace Production.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Production.Domain.Orders.ProductionOrder", b =>
                 {
-                    b.Navigation("Changes");
+                    b.Navigation("Files");
 
                     b.Navigation("Items");
+
+                    b.Navigation("NewChanges");
 
                     b.Navigation("Shipments");
                 });

@@ -1,16 +1,23 @@
-using BuildingBlocks.Infrastructure.Migrations;
+using ActivityLog.Contracts.Activity;
+using BuildingBlocks.Infrastructure.DomainEvents;
+using Warehouse.Application.Features.Activity.EventHandlers;
+using Warehouse.Infrastructure.Adapters.Identity;
+using Warehouse.Infrastructure.Adapters.Production;
+using Warehouse.Infrastructure.Adapters.Reference;
+using Production.Contracts.FabricPlans;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Warehouse.Application.Abstractions;
-using Warehouse.Application.Colors;
-using Warehouse.Application.Stock;
-using Warehouse.Application.Stock.Facts;
-using Warehouse.Application.Stock.Issues;
-using Warehouse.Application.Stock.Reports;
-using Warehouse.Application.Stock.Revisions;
 using Warehouse.Infrastructure.Persistence;
+using Warehouse.Application.Features.Stock.Shared;
+using Warehouse.Application.Features.Stock.Shared.Facts;
+using Warehouse.Application.Features.Stock.Shared.Booking;
+using Warehouse.Application.Features.Stock.Shared.Operations;
+using Warehouse.Application.Features.Stock.Shared.Plans;
+using BuildingBlocks.Infrastructure.Database;
+using BuildingBlocks.Infrastructure.Outbox;
 
 namespace Warehouse.Infrastructure.DependencyInjection;
 
@@ -23,8 +30,12 @@ public static class WarehouseInfrastructureExtensions
     public static IServiceCollection AddWarehouseInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connection = configuration.GetConnectionString("Default") ?? throw new InvalidOperationException("Missing ConnectionStrings:Default");
-        services.AddDbContext<WarehouseDbContext>(options => options.UseNpgsql(connection,
-            x => x.MigrationsHistoryTable("__EFMigrationsHistory", WarehouseDbContext.Schema)));
+        services.AddDomainEvents();
+        services.AddScoped<IActivityDescriber, FabricMovementActivity>();
+        services.AddScoped<IActivityDescriber, FabricRevisionActivity>();
+        services.AddDbContext<WarehouseDbContext>((provider, options) => options
+            .UseNpgsql(connection, x => x.MigrationsHistoryTable("__EFMigrationsHistory", WarehouseDbContext.Schema))
+            .AddDomainEvents(provider));
         services.AddScoped<IWarehouseDbContext>(sp => sp.GetRequiredService<WarehouseDbContext>());
         services.AddScoped<IDatabaseMigrator, DbMigrator<WarehouseDbContext>>();
         services.AddScoped<StockReservations>();
@@ -37,7 +48,18 @@ public static class WarehouseInfrastructureExtensions
         services.AddScoped<ItemFabricCards>();
         services.AddScoped<ItemPlans>();
         services.AddScoped<StockFacts>();
+        services.AddScoped<FabricHistory>();
+        services.AddOutbox<WarehouseDbContext>();
+        services.AddOutboxHandler<RecordFabricHistoryOutboxHandler>();
+
+        // Ports that Production declares in its Contracts and Warehouse implements (ADR-0019).
+        services.AddScoped<IStockFacts>(sp => sp.GetRequiredService<StockFacts>());
         services.TryAddSingleton(TimeProvider.System);
+
+        // Adapters from other modules' Contracts to this module's ports.
+        services.AddScoped<IWarehouseReferenceReader, WarehouseReferenceReader>();
+        services.AddScoped<IWarehouseStaffReader, WarehouseStaffReader>();
+        services.AddScoped<IWarehouseProductionReader, WarehouseProductionReader>();
         return services;
     }
 }

@@ -1,7 +1,11 @@
-using Crm.Application.Leads.Sheet;
-using Crm.Application.Tasks.Staff;
+using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Leads;
 using Identity.Domain.Authorization;
+using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Abstractions.Tasks;
+using Crm.Domain.Leads.Enums;
+using Crm.Domain.Leads.ValueObjects;
+using Identity.Domain.Authorization.Roles;
 
 namespace UnitTests.Crm.Leads;
 
@@ -9,8 +13,8 @@ namespace UnitTests.Crm.Leads;
 public sealed class LeadRulesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 9, 8, 0, 0, TimeSpan.Zero);
-    private static readonly LeadPerson Anastasia = new(17, "Анастасія");
-    private static readonly LeadPerson Vadym = new(18, "Вадим");
+    private static readonly LeadPerson Anastasia = new(new UserId(17), "Анастасія");
+    private static readonly LeadPerson Vadym = new(new UserId(18), "Вадим");
 
     private static readonly string?[] Header =
     [
@@ -28,10 +32,10 @@ public sealed class LeadRulesTests
     ];
 
     private static Lead NewLead() =>
-        new(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions")]).Rows[0], Now);
+        Lead.Create(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions")]).Value.Rows[0], Now);
 
     private static LeadCallResult Result(LeadOutcome outcome, int? retryDays = null) =>
-        new("Результат", outcome, retryDays, 10);
+        LeadCallResult.Create("Результат", outcome, retryDays, 10);
 
     [Test]
     public void Parser_finds_columns_by_header_and_keeps_the_manager_columns_as_notes()
@@ -39,7 +43,7 @@ public sealed class LeadRulesTests
         var header = Header.Reverse().ToArray();
         var row = Row("7", " Suziria Group ", "Вадим", "Отправили на почту").Reverse().ToArray();
 
-        var parsed = LeadSheetParser.Parse([header, row]);
+        var parsed = LeadSheetParser.Parse([header, row]).Value;
 
         var lead = parsed.Rows.Single();
         Assert.Multiple(() =>
@@ -57,13 +61,13 @@ public sealed class LeadRulesTests
     [Test]
     public void Parser_skips_rows_without_an_id_and_matches_rows_by_company_not_by_id()
     {
-        var parsed = LeadSheetParser.Parse([Header, Row("", "Без ID"), new string?[25], Row("x", "Текст"), Row("3", "Три")]);
+        var parsed = LeadSheetParser.Parse([Header, Row("", "Без ID"), new string?[25], Row("x", "Текст"), Row("3", "Три")]).Value;
         Assert.That(parsed.Rows.Select(x => x.SourceId), Is.EqualTo(new[] { 3 }));
         Assert.That(parsed.Skipped, Is.EqualTo(2));
         Assert.That(parsed.DuplicatesWarning, Is.Null);
 
         var repeated = LeadSheetParser.Parse(
-            [Header, Row("120", "ТОВ \"Ромашка\""), Row("120", "Сокіл"), Row("121", " тов  «ромашка» ")]);
+            [Header, Row("120", "ТОВ \"Ромашка\""), Row("120", "Сокіл"), Row("121", " тов  «ромашка» ")]).Value;
         Assert.Multiple(() =>
         {
             Assert.That(repeated.Rows.Select(x => x.Company), Is.EqualTo(new[] { "ТОВ \"Ромашка\"", "Сокіл" }));
@@ -72,7 +76,8 @@ public sealed class LeadRulesTests
                 "Підприємство записано в таблиці кілька разів, взято перший рядок: «ТОВ \"Ромашка\"» — рядки 2, 4."));
         });
 
-        Assert.Throws<LeadSheetFormatException>(() => LeadSheetParser.Parse([["Назва", "Регион"], ["А", "Київ"]]));
+        Assert.That(LeadSheetParser.Parse([["Назва", "Регион"], ["А", "Київ"]]).Error?.Message,
+            Is.EqualTo("В аркуші лідів немає колонки «ID» або «Предприятие»."));
     }
 
     [Test]
@@ -82,8 +87,8 @@ public sealed class LeadRulesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(LeadSheetOwners.Find("Анастасия", managers), Is.EqualTo(new LeadPerson(17, "Анастасія Петренко")));
-            Assert.That(LeadSheetOwners.Find("анастасія (з понеділка)", managers)?.UserId, Is.EqualTo(17));
+            Assert.That(LeadSheetOwners.Find("Анастасия", managers), Is.EqualTo(new LeadPerson(new UserId(17), "Анастасія Петренко")));
+            Assert.That(LeadSheetOwners.Find("анастасія (з понеділка)", managers)?.UserId, Is.EqualTo(new UserId(17)));
             Assert.That(LeadSheetOwners.Find("Вадим", managers), Is.Null, "two managers match");
             Assert.That(LeadSheetOwners.Find("Олег", managers), Is.Null);
             Assert.That(LeadSheetOwners.Find(null, managers), Is.Null);
@@ -98,7 +103,7 @@ public sealed class LeadRulesTests
         Assert.That(lead.ApplySheetOwner("Олег", null, Now), Is.False, "no manager: not remembered");
         Assert.That(lead.SheetOwner, Is.Null);
         Assert.That(lead.ApplySheetOwner("Анастасия", Anastasia, Now), Is.True);
-        Assert.That((lead.OwnerUserId, lead.Stage), Is.EqualTo(((int?)Anastasia.UserId, LeadStage.InWork)));
+        Assert.That((lead.OwnerUserId, lead.Stage), Is.EqualTo(((UserId?)Anastasia.UserId, LeadStage.InWork)));
 
         lead.Release(Now);
         Assert.That(lead.ApplySheetOwner("Анастасия", Anastasia, Now), Is.False, "same sheet value");
@@ -114,8 +119,8 @@ public sealed class LeadRulesTests
     {
         LeadCallResult[] active =
         [
-            new("Не дозвонились", LeadOutcome.Retry, 1, 10), new("Передзвонити", LeadOutcome.Callback, null, 30),
-            new("Надіслали КП", LeadOutcome.Offer, null, 50), new("Відмова", LeadOutcome.Closed, null, 70),
+            LeadCallResult.Create("Не дозвонились", LeadOutcome.Retry, 1, 10), LeadCallResult.Create("Передзвонити", LeadOutcome.Callback, null, 30),
+            LeadCallResult.Create("Надіслали КП", LeadOutcome.Offer, null, 50), LeadCallResult.Create("Відмова", LeadOutcome.Closed, null, 70),
         ];
 
         Assert.Multiple(() =>
@@ -135,7 +140,7 @@ public sealed class LeadRulesTests
     public void Sheet_call_is_recorded_once_and_only_on_an_open_lead_of_that_manager()
     {
         var lead = NewLead();
-        var noAnswer = new LeadCallResult("Не дозвонились", LeadOutcome.Retry, 1, 10);
+        var noAnswer = LeadCallResult.Create("Не дозвонились", LeadOutcome.Retry, 1, 10);
         lead.ApplySheetOwner("Анастасия", Anastasia, Now);
 
         Assert.That(lead.ApplySheetCall("Не дозвонились", Vadym, noAnswer, null, null, Now), Is.Null, "not his lead");
@@ -160,8 +165,8 @@ public sealed class LeadRulesTests
         lead.Take(Anastasia, Now);
         lead.RecordCall(Anastasia, Result(LeadOutcome.Callback), "Після обіду", Now.AddDays(1), Now);
 
-        var changed = lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Rows[0], Now);
-        var same = lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Rows[0], Now);
+        var changed = lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Value.Rows[0], Now);
+        var same = lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Value.Rows[0], Now);
 
         Assert.Multiple(() =>
         {
@@ -175,7 +180,7 @@ public sealed class LeadRulesTests
 
         lead.MarkGoneFromSheet(Now);
         Assert.That(lead.InSheet, Is.False);
-        Assert.That(lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Rows[0], Now), Is.True);
+        Assert.That(lead.ApplySheet(LeadSheetParser.Parse([Header, Row("1", "L&S Distributions LLC")]).Value.Rows[0], Now), Is.True);
     }
 
     [Test]
@@ -233,8 +238,8 @@ public sealed class LeadRulesTests
     [Test]
     public void Retry_days_belong_only_to_retry_results()
     {
-        Assert.That(new LeadCallResult("Не дозвонились", LeadOutcome.Retry, null, 1).RetryDays, Is.EqualTo(1));
-        Assert.That(new LeadCallResult("Передзвонити", LeadOutcome.Callback, 3, 1).RetryDays, Is.Null);
+        Assert.That(LeadCallResult.Create("Не дозвонились", LeadOutcome.Retry, null, 1).RetryDays, Is.EqualTo(1));
+        Assert.That(LeadCallResult.Create("Передзвонити", LeadOutcome.Callback, 3, 1).RetryDays, Is.Null);
     }
 
     [Test]

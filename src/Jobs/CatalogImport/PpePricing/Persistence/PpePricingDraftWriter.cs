@@ -1,8 +1,10 @@
+using BuildingBlocks.Domain.Identifiers.Products;
 using System.Text.Json;
-using Catalog.Domain.Products.ValueObjects;
-using Catalog.Infrastructure.DataBase;
-using Catalog.Infrastructure.Pricing.Ppe.Records;
+using Catalog.Domain.Products;
 using CatalogImport.PpePricing.Planning;
+using Catalog.Infrastructure.Persistence;
+using Catalog.Domain.Products.ValueObjects;
+using Catalog.Infrastructure.Persistence.Configurations.Pricing.Ppe;
 
 namespace CatalogImport.PpePricing.Persistence;
 
@@ -31,7 +33,7 @@ internal static class PpePricingDraftWriter
                 PublicId = Guid.NewGuid(),
                 RequestId = Guid.NewGuid(),
                 RequestHash = hash,
-                ProductId = ProductId.Create(productIds[offer.Key]),
+                ProductId = new ProductId(productIds[offer.Key]),
                 ValuesJson = JsonSerializer.Serialize(offer.Value),
                 CreatedAt = now
             });

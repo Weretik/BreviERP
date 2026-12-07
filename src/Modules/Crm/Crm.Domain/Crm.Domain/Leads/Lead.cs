@@ -1,3 +1,11 @@
+using BuildingBlocks.Domain;
+using BuildingBlocks.Domain.Identifiers.People;
+using Crm.Domain.Leads.Identifiers;
+using BuildingBlocks.Domain.Entity;
+using Crm.Domain.Leads.Events;
+using Crm.Domain.Leads.Enums;
+using Crm.Domain.Leads.ValueObjects;
+
 namespace Crm.Domain.Leads;
 
 /// <summary>
@@ -5,13 +13,13 @@ namespace Crm.Domain.Leads;
 /// company; the admin owns the calling work: who took it, the stage, the calls and the next contact.
 /// <see cref="Version"/> grows with every change of the work and guards against two managers at once.
 /// </summary>
-public sealed class Lead
+public sealed class Lead : DomainEventSource, IAggregateRoot
 {
     private readonly List<LeadCall> _calls = [];
 
     private Lead() { }
 
-    public Lead(LeadSheetRow row, DateTimeOffset now)
+    private Lead(LeadSheetRow row, DateTimeOffset now)
     {
         SourceId = row.SourceId;
         SheetNotes = LeadLimits.Cut(row.SheetNotes, LeadLimits.LongText);
@@ -21,7 +29,10 @@ public sealed class Lead
         ApplySheet(row, now);
     }
 
-    public long Id { get; private set; }
+    public static Lead Create(LeadSheetRow row, DateTimeOffset now) =>
+        new(row, now);
+
+    public LeadId Id { get; private set; }
 
     /// <summary>The «ID» column of the sheet: the number managers search by. The AI may repeat it, so it is not a key.</summary>
     public int SourceId { get; private set; }
@@ -61,7 +72,7 @@ public sealed class Lead
     /// <summary>False when the row disappeared from the sheet; the lead and its calls stay.</summary>
     public bool InSheet { get; private set; }
 
-    public int? OwnerUserId { get; private set; }
+    public UserId? OwnerUserId { get; private set; }
     public string? OwnerName { get; private set; }
     public DateTimeOffset? TakenAt { get; private set; }
     public LeadStage Stage { get; private set; }
@@ -146,10 +157,18 @@ public sealed class Lead
         SyncedAt = now;
     }
 
-    public bool IsOwnedBy(int userId) => OwnerUserId == userId;
+    public bool IsOwnedBy(UserId userId) => OwnerUserId == userId;
 
     /// <summary>Takes a free lead (R-04). False when somebody else already has it.</summary>
     public bool Take(LeadPerson by, DateTimeOffset now)
+    {
+        if (OwnerUserId == by.UserId) return true;
+        if (!TakeFor(by, now)) return false;
+        Raise(new LeadTaken(this));
+        return true;
+    }
+
+    private bool TakeFor(LeadPerson by, DateTimeOffset now)
     {
         if (OwnerUserId == by.UserId) return true;
         if (OwnerUserId is not null) return false;
@@ -172,7 +191,7 @@ public sealed class Lead
         if (owner == SheetOwner) return false;
         if (owner is not null && manager is null) return false;
         SheetOwner = owner;
-        return manager is not null && OwnerUserId is null && IsOpen && Take(manager, now);
+        return manager is not null && OwnerUserId is null && IsOpen && TakeFor(manager, now);
     }
 
     /// <summary>
@@ -187,13 +206,14 @@ public sealed class Lead
         if (value is null || value == SheetResult) return null;
         SheetResult = value;
         return result is not null && IsOpen && IsOwnedBy(by.UserId)
-            ? RecordCall(by, result, comment, nextContactAt, at)
+            ? Call(by, result, comment, nextContactAt, at, null)
             : null;
     }
 
     /// <summary>Gives the lead back to «Вільні»; calls stay, the next contact is cleared (R-04).</summary>
     public void Release(DateTimeOffset now)
     {
+        if (OwnerName is { } owner) Raise(new LeadReleased(this, owner));
         OwnerUserId = null;
         OwnerName = null;
         TakenAt = null;
@@ -207,10 +227,18 @@ public sealed class Lead
     /// result: required for callback, talking and offer, cleared when the result closes the lead.
     /// </summary>
     public LeadCall RecordCall(LeadPerson by, LeadCallResult result, string? comment, DateTimeOffset? nextContactAt,
-        DateTimeOffset now)
+        DateTimeOffset now, RequestKey? request = null)
+    {
+        var call = Call(by, result, comment, nextContactAt, now, request);
+        Raise(new LeadCallRecorded(this, result.Name, call.Comment, call.NextContactAt));
+        return call;
+    }
+
+    private LeadCall Call(LeadPerson by, LeadCallResult result, string? comment, DateTimeOffset? nextContactAt,
+        DateTimeOffset now, RequestKey? request)
     {
         var next = result.Outcome.Closes() ? null : nextContactAt;
-        var call = new LeadCall(by, result, comment, next, now);
+        var call = new LeadCall(by, result, comment, next, now, request);
         _calls.Add(call);
         Stage = result.Outcome.Stage();
         LastResultName = result.Name;

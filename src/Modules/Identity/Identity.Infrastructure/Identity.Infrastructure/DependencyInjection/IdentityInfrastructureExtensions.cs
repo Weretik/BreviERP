@@ -1,19 +1,26 @@
+using BuildingBlocks.Infrastructure.Caching;
+using ActivityLog.Contracts.Actors;
+using Identity.Infrastructure.Adapters.ActivityLog;
 using Identity.Application.Security.Access;
-using Identity.Application.Services;
-using Identity.Infrastructure.Avatars;
-using Identity.Infrastructure.Options;
-using Identity.Infrastructure.Services.Access;
-using Identity.Infrastructure.Services.Profile;
-using Identity.Infrastructure.Services.Sessions;
-using Identity.Infrastructure.Services.Users;
-
+using Identity.Contracts.Staff;
+using Identity.Infrastructure.Adapters.Media;
+using Identity.Infrastructure.Contracts.Staff;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Identity.Application.Abstractions;
+using Identity.Infrastructure.Integrations.AspNetIdentity;
+using Identity.Infrastructure.Integrations.AspNetIdentity.Access;
+using Identity.Infrastructure.Integrations.AspNetIdentity.Profile;
+using Identity.Infrastructure.Integrations.AspNetIdentity.Sessions;
+using Identity.Infrastructure.Integrations.AspNetIdentity.Users;
+using Identity.Infrastructure.Integrations.Avatars;
+using Identity.Infrastructure.Persistence.Seeding;
+using Identity.Application.Abstractions.Profile;
 
 namespace Identity.Infrastructure.DependencyInjection;
 
 public static class IdentityInfrastructureExtensions
 {
-    public static IServiceCollection AddIdentityInfrastructureServices(
+    public static IServiceCollection AddIdentityInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -25,19 +32,19 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<IStaffAccountService, StaffAccountService>();
         services.AddScoped<IProfileService, ProfileService>();
         // «Права доступу»: replaces the defaults-only source Host.Api registers for its authorization handler.
-        services.AddMemoryCache();
+        services.AddReadCache();
         services.AddScoped<IAccessGrantSource, AccessGrantSource>();
         services.AddScoped<IAccessRightsService, AccessRightsService>();
         services.AddSingleton<AvatarImageProcessor>();
         services.AddScoped<AvatarService>();
-        // Host.Api registers the CDN storage first; elsewhere avatars are switched off.
-        services.TryAddSingleton<IAvatarStorage, UnconfiguredAvatarStorage>();
+        // Avatars live on the Media CDN; without its sign-in they are switched off.
+        // TryAdd: a host or test may register its own avatar storage first.
+        services.TryAddSingleton<IAvatarStorage, CdnAvatarStorage>();
+
+        // Contracts other modules use (ADR-0006).
+        services.AddScoped<IStaffDirectory, StaffDirectory>();
+        // A port that ActivityLog declares in its Contracts and Identity implements (ADR-0019).
+        services.AddScoped<IActivityActorNames, StaffActivityActorNames>();
         return services;
     }
-
-    // Backward-compatible alias for existing callers in this repository.
-    public static IServiceCollection AddIdentityInfrastructure(
-        this IServiceCollection services,
-        IConfiguration configuration)
-        => services.AddIdentityInfrastructureServices(configuration);
 }

@@ -1,11 +1,9 @@
+using UnitTests.TestSupport;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Purchasing.Application.Abstractions;
-using Purchasing.Application.Register.Review;
-using Purchasing.Application.Register.Sync;
-using Purchasing.Application.Documents.Recognize;
 using Purchasing.Domain.Documents;
 using Purchasing.Domain.Files;
 using Purchasing.Domain.Ingestion;
@@ -13,6 +11,12 @@ using Purchasing.Domain.Messages;
 using Purchasing.Domain.Sources;
 using Purchasing.Domain.Sync;
 using Purchasing.Infrastructure.Persistence;
+using Purchasing.Application.Features.Documents.Shared;
+using Purchasing.Application.Features.Register.Commands.ReviewPurchaseInvoice;
+using Purchasing.Application.Features.Register.Commands.SyncPurchaseRegister;
+using Purchasing.Domain.Ingestion.Normalization;
+using Purchasing.Application.Abstractions.Sources;
+using Purchasing.Application.Features.Documents.Shared.Recognition;
 
 namespace UnitTests.Purchasing;
 
@@ -101,6 +105,9 @@ internal sealed class FakeRecognizer : IPurchaseDocumentRecognizer
     public Queue<PurchaseRecognitionAnswer> Answers { get; } = new();
     public List<PurchaseRecognitionRequest> Requests { get; } = [];
 
+    /// <summary>Runs before the answer of the call with this index, e.g. to let the time limit run out.</summary>
+    public Dictionary<int, Action<CancellationToken>> Before { get; } = [];
+
     public static PurchaseRecognitionAnswer Json(string json, string model = "gpt-6-luna") =>
         new(PurchaseRecognitionStatus.Answered, json, model, 0.002m, null);
 
@@ -110,6 +117,7 @@ internal sealed class FakeRecognizer : IPurchaseDocumentRecognizer
     public Task<PurchaseRecognitionAnswer> RecognizeAsync(PurchaseRecognitionRequest request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
+        if (Before.TryGetValue(Requests.Count - 1, out var before)) before(cancellationToken);
         return Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : Off());
     }
 }
@@ -129,7 +137,7 @@ internal sealed class SqlitePurchasingDb(PurchasingDbContext db) : IPurchasingDb
     public DbSet<PurchaseCheckedDocument> CheckedDocuments => db.CheckedDocuments;
     public DbSet<PurchaseCheckedDocumentHistory> CheckedDocumentHistory => db.CheckedDocumentHistory;
     public DbSet<PurchaseRecognitionAttempt> RecognitionAttempts => db.RecognitionAttempts;
-    public DbSet<PurchasePayment> Payments => db.Payments;
+    public IQueryable<PurchasePayment> Payments => db.Payments;
 
     public async Task<IPurchaseWriteScope?> TryBeginWriteAsync(CancellationToken cancellationToken) =>
         LockHeld ? null : new Scope(await db.Database.BeginTransactionAsync(cancellationToken));
@@ -158,6 +166,7 @@ internal sealed class PurchasingTestHarness : IDisposable
     {
         connection = new SqliteConnection("DataSource=:memory:");
         connection.Open();
+        connection.WithSearch();
         var context = new PurchasingDbContext(new DbContextOptionsBuilder<PurchasingDbContext>().UseSqlite(connection).Options);
         context.Database.EnsureCreated();
         Db = new SqlitePurchasingDb(context);
@@ -171,7 +180,7 @@ internal sealed class PurchasingTestHarness : IDisposable
 
     public PurchaseRegisterSync Sync() => new(Db, Sheet, Time, NullLogger<PurchaseRegisterSync>.Instance);
 
-    public ReviewPurchaseInvoiceCommandHandler Review() => new(Db, Suppliers, Time);
+    public ReviewPurchaseInvoiceHandler Review() => new(Db, Suppliers, Time);
 
     public FakeFileDownloader Downloader { get; } = new();
     public FakeRecognizer Recognizer { get; } = new();

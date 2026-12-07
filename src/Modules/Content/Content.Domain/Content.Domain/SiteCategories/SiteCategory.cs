@@ -1,3 +1,5 @@
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
 using Content.Domain.ProductPages;
 
 namespace Content.Domain.SiteCategories;
@@ -6,26 +8,32 @@ namespace Content.Domain.SiteCategories;
 /// A category or subcategory of the public site catalog (CNT-003): its place in the two-level tree, whether the site
 /// shows it, its address and its texts in Ukrainian and Russian. The tree belongs to the site, not to admin sections.
 /// </summary>
-public sealed class SiteCategory
+public sealed class SiteCategory : IAggregateRoot
 {
     private readonly List<SiteCategoryText> _texts = [];
 
     private SiteCategory() { }
 
-    /// <summary>A new category, hidden from the site until someone switches it on.</summary>
-    public SiteCategory(int? parentId, string slug, int sortOrder, string updatedBy, DateTimeOffset now)
+    private SiteCategory(SiteCategoryId? parentId, string slug, int sortOrder, string updatedBy, DateTimeOffset now)
     {
-        if (!ProductPageRules.IsValidSlug(slug)) throw new ArgumentException("Invalid slug.", nameof(slug));
         ParentId = parentId;
         Slug = slug;
         SortOrder = sortOrder;
         Touch(updatedBy, now, bump: false);
     }
 
-    public int Id { get; private set; }
+    /// <summary>A new category, hidden from the site until someone switches it on.</summary>
+    public static DomainResult<SiteCategory> Create(SiteCategoryId? parentId, string slug, int sortOrder, string updatedBy,
+        DateTimeOffset now)
+    {
+        if (!ProductPageRules.IsValidSlug(slug)) return ProductPageErrors.InvalidSlug();
+        return new SiteCategory(parentId, slug, sortOrder, updatedBy, now);
+    }
+
+    public SiteCategoryId Id { get; private set; }
 
     /// <summary>Null for a category; the category id for a subcategory. A subcategory has no children.</summary>
-    public int? ParentId { get; private set; }
+    public SiteCategoryId? ParentId { get; private set; }
 
     public bool ShowOnSite { get; private set; }
 
@@ -58,10 +66,10 @@ public sealed class SiteCategory
     public void PlaceAt(int sortOrder) => SortOrder = sortOrder;
 
     /// <summary>Replaces the place in the tree, the address, the mark and all texts. A language without any text is not kept.</summary>
-    public void Replace(int? parentId, int sortOrder, string slug, bool showOnSite,
-        IReadOnlyDictionary<string, SiteCategoryTextInput> texts, string updatedBy, DateTimeOffset now)
+    public DomainResult Replace(SiteCategoryId? parentId, int sortOrder, string slug, bool showOnSite,
+        IReadOnlyDictionary<string, SiteCategoryTextValues> texts, string updatedBy, DateTimeOffset now)
     {
-        if (!ProductPageRules.IsValidSlug(slug)) throw new ArgumentException("Invalid slug.", nameof(slug));
+        if (!ProductPageRules.IsValidSlug(slug)) return ProductPageErrors.InvalidSlug();
         ParentId = parentId;
         SortOrder = sortOrder;
         Slug = slug;
@@ -81,6 +89,7 @@ public sealed class SiteCategory
         }
 
         Touch(updatedBy, now, bump: true);
+        return DomainResult.Success();
     }
 
     private void Touch(string updatedBy, DateTimeOffset now, bool bump)

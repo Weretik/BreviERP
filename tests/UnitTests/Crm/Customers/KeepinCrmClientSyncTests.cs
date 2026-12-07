@@ -1,11 +1,15 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
-using Crm.Application.Customers.KeepinCrmSync;
 using Crm.Domain.Customers;
 using Crm.Domain.Customers.Identifiers;
-using Crm.Infrastructure.KeepinCrm;
+using BuildingBlocks.Domain.Identifiers.People;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
+using Crm.Application.Abstractions.Customers;
+using Crm.Infrastructure.Integrations.KeepinCrm;
+using Crm.Application.Abstractions.Customers.KeepinCrm;
+using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
 namespace UnitTests.Crm.Customers;
 
@@ -13,7 +17,7 @@ namespace UnitTests.Crm.Customers;
 [TestFixture]
 public sealed class KeepinCrmClientSyncTests
 {
-    private static readonly CrmUserId Owner = new(1);
+    private static readonly UserId Owner = new(1);
 
     private static KeepinCrmClientSnapshot Client(string id, string? company, string? person = null,
         string[]? phones = null, bool archived = false) =>
@@ -22,13 +26,13 @@ public sealed class KeepinCrmClientSyncTests
     private static Customer Linked(long id, string keepinId, string name)
     {
         var customer = Unlinked(id, name);
-        customer.AddExternalIdentity(KeepinCrmClientIdentity.Create(keepinId));
+        customer.AddExternalIdentity(KeepinCrmClientIdentity.Create(keepinId).Value);
         return customer;
     }
 
     private static Customer Unlinked(long id, string name)
     {
-        var customer = Customer.Create("organization", name, null, null, Owner);
+        var customer = Customer.Create("organization", name, null, null, Owner).Value;
         typeof(Customer).GetProperty(nameof(Customer.Id))!.SetValue(customer, new CustomerId(id));
         return customer;
     }
@@ -69,7 +73,7 @@ public sealed class KeepinCrmClientSyncTests
         var source = new Mock<IKeepinCrmClientSource>();
         source.Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(clients);
         return new KeepinCrmClientSync(source.Object, store, new KeepinCrmClientSyncSettings(Owner), new FixedTime(),
-            NullLogger<KeepinCrmClientSync>.Instance);
+            new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), NullLogger<KeepinCrmClientSync>.Instance);
     }
 
     [Test]

@@ -1,4 +1,10 @@
+using BuildingBlocks.Domain;
+using BuildingBlocks.Infrastructure.Database;
 using Production.Domain.Orders;
+using Production.Infrastructure.Persistence;
+using Production.Domain.Orders.Enums;
+using Production.Domain.Orders.ValueObjects;
+
 
 namespace Production.Infrastructure.Persistence.Configurations;
 
@@ -21,17 +27,22 @@ internal sealed class ProductionOrderConfiguration : IEntityTypeConfiguration<Pr
         builder.Property(x => x.CancelReason).HasMaxLength(ProductionOrder.CancelReasonMaxLength);
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.HasIndex(x => x.CreateRequestId).IsUnique().HasFilter("\"CreateRequestId\" IS NOT NULL");
+
+        builder.Property(x => x.CreateRequestHash).HasMaxLength(RequestKey.HashLength);
         builder.HasIndex(x => x.LegacyId).IsUnique().HasFilter("\"LegacyId\" IS NOT NULL");
         builder.HasIndex(x => x.QuoteId);
+        builder.HasSearchText(nameof(ProductionOrder.ClientName), nameof(ProductionOrder.QuoteNumber));
         builder.Ignore(x => x.IsDeleted);
         builder.Ignore(x => x.IsFullyShipped);
 
         builder.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
-        builder.HasMany(x => x.Changes).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
-        builder.Navigation(x => x.Changes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(x => x.NewChanges).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.NewChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(x => x.Shipments).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Shipments).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.Files).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -65,6 +76,7 @@ internal sealed class ProductionItemConfiguration : IEntityTypeConfiguration<Pro
         builder.Ignore(x => x.Details);
         builder.Ignore(x => x.Source);
         builder.HasIndex(x => x.ModelCode);
+        builder.HasSearchText(nameof(ProductionItem.ModelName), nameof(ProductionItem.ModelCode));
     }
 }
 

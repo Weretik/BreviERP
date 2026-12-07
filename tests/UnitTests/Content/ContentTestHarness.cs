@@ -1,44 +1,5 @@
+using Content.Application.Features.Articles.Shared.Public.Snapshot;
 using Content.Application.Abstractions;
-using Content.Application.Articles.Delete;
-using Content.Application.Articles.GetList;
-using Content.Application.Articles.GetOne;
-using Content.Application.Articles.ImportOldSite;
-using Content.Application.Articles.Save;
-using Content.Application.Articles.SetVisibility;
-using Content.Application.ProductPages.Delete;
-using Content.Application.ProductPages.GetList;
-using Content.Application.ProductPages.GetOne;
-using Content.Application.ProductPages.ImportOldSite;
-using Content.Application.ProductPages.Save;
-using Content.Application.ProductPages.SetVisibility;
-using Content.Application.PublicArticles;
-using Content.Application.PublicCatalog;
-using Content.Application.PublicRedirects;
-using Content.Application.PublicSitePages;
-using Content.Application.PublicSiteSettings;
-using Content.Application.PublicSiteCompany;
-using Content.Application.SeoOverview;
-using Content.Application.PublicSiteGalleries;
-using Content.Application.SiteCompany.Get;
-using Content.Application.SiteCompany.Save;
-using Content.Application.SiteGalleries.Get;
-using Content.Application.SiteGalleries.Save;
-using Content.Application.SiteGalleries.Transfer;
-using Content.Application.SitePages.GetList;
-using Content.Application.SitePages.Save;
-using Content.Application.SiteSettings.Get;
-using Content.Application.SiteSettings.Save;
-using Content.Application.Redirects.Delete;
-using Content.Application.Redirects.GetList;
-using Content.Application.Redirects.ImportOldSite;
-using Content.Application.Redirects.Save;
-using Content.Application.SiteCategories.Delete;
-using Content.Application.SiteCategories.GetList;
-using Content.Application.SiteCategories.GetOne;
-using Content.Application.SiteCategories.ImportOldSite;
-using Content.Application.SiteCategories.Reorder;
-using Content.Application.SiteCategories.Save;
-using Content.Application.SiteCategories.SetVisibility;
 using Content.Domain.Articles;
 using Content.Domain.ProductPages;
 using Content.Domain.Redirects;
@@ -50,8 +11,52 @@ using Content.Domain.SiteCategories;
 using Content.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using BuildingBlocks.Application.Caching;
+using UnitTests.TestSupport;
 using Microsoft.Extensions.Time.Testing;
+using Content.Application.Features.Articles.Commands.DeleteContentArticle;
+using Content.Application.Features.Articles.Commands.ImportOldSiteArticles;
+using Content.Application.Features.Articles.Commands.SaveContentArticle;
+using Content.Application.Features.Articles.Commands.SetContentArticleVisibility;
+using Content.Application.Features.Articles.Queries.GetContentArticle;
+using Content.Application.Features.Articles.Queries.GetContentArticles;
+using Content.Application.Features.Articles.Shared;
+using Content.Application.Features.Catalog.Shared;
+using Content.Application.Features.ProductPages.Commands.DeleteContentProduct;
+using Content.Application.Features.ProductPages.Commands.ImportOldSiteProductPages;
+using Content.Application.Features.ProductPages.Commands.SaveContentProduct;
+using Content.Application.Features.ProductPages.Commands.SetContentProductVisibility;
+using Content.Application.Features.ProductPages.Queries.GetContentProduct;
+using Content.Application.Features.ProductPages.Queries.GetContentProducts;
+using Content.Application.Features.Redirects.Commands.DeleteSiteRedirect;
+using Content.Application.Features.Redirects.Commands.ImportOldSiteRedirects;
+using Content.Application.Features.Redirects.Commands.SaveSiteRedirect;
+using Content.Application.Features.Redirects.Queries.GetSiteRedirects;
+using Content.Application.Features.Redirects.Shared;
+using Content.Application.Features.SeoOverview.Queries.GetSeoOverview;
+using Content.Application.Features.SiteCategories.Commands.DeleteSiteCategory;
+using Content.Application.Features.SiteCategories.Commands.ImportOldSiteCategories;
+using Content.Application.Features.SiteCategories.Commands.ReorderSiteCategories;
+using Content.Application.Features.SiteCategories.Commands.SaveSiteCategory;
+using Content.Application.Features.SiteCategories.Commands.SetSiteCategoryVisibility;
+using Content.Application.Features.SiteCategories.Queries.GetSiteCategories;
+using Content.Application.Features.SiteCategories.Queries.GetSiteCategory;
+using Content.Application.Features.SiteCompany.Commands.SaveSiteCompany;
+using Content.Application.Features.SiteCompany.Queries.GetSiteCompany;
+using Content.Application.Features.SiteCompany.Shared;
+using Content.Application.Features.SiteGalleries.Commands.SaveSiteGallery;
+using Content.Application.Features.SiteGalleries.Commands.TransferSiteGallery;
+using Content.Application.Features.SiteGalleries.Queries.GetSiteGallery;
+using Content.Application.Features.SiteGalleries.Shared;
+using Content.Application.Features.SitePages.Commands.SaveSitePage;
+using Content.Application.Features.SitePages.Queries.GetSitePages;
+using Content.Application.Features.SitePages.Shared;
+using Content.Application.Features.SiteSettings.Commands.SaveSiteSeoSettings;
+using Content.Application.Features.SiteSettings.Queries.GetSiteSeoSettings;
+using Content.Application.Features.SiteSettings.Shared;
+using Content.Application.Features.Articles.Shared.Public;
+using Content.Application.Features.SiteCompany.Shared.Public;
+using Content.Application.Features.SiteGalleries.Shared.Public;
 
 namespace UnitTests.Content;
 
@@ -123,6 +128,15 @@ internal sealed class SqliteContentDb(ContentDbContext db) : IContentDbContext
     public DbSet<SiteCompanyInfo> CompanyInfo => db.CompanyInfo;
     public DbSet<SiteGallery> SiteGalleries => db.SiteGalleries;
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    public async Task<IContentTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+        new Transaction(await db.Database.BeginTransactionAsync(cancellationToken));
+
+    private sealed class Transaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : IContentTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
 }
 
 internal sealed class ContentTestHarness : IDisposable
@@ -178,70 +192,70 @@ internal sealed class ContentTestHarness : IDisposable
     }
 
     /// <summary>Each handler gets its own context, as each HTTP request does.</summary>
-    public SaveContentProductCommandHandler Save() => new(new SqliteContentDb(Open()), Catalog, Time);
-    public SetContentProductVisibilityCommandHandler Visibility() => new(new SqliteContentDb(Open()), Catalog, Time);
-    public DeleteContentProductCommandHandler Delete() => new(new SqliteContentDb(Open()));
-    public GetContentProductQueryHandler One() => new(new SqliteContentDb(Open()), Catalog);
-    public ImportOldSiteProductPagesCommandHandler Import() => new(new SqliteContentDb(Open()), Catalog, Time);
-    public GetContentProductsQueryHandler List() => new(new SqliteContentDb(Open()), Catalog);
+    public SaveContentProductHandler Save() => new(new SqliteContentDb(Open()), Catalog, Time);
+    public SetContentProductVisibilityHandler Visibility() => new(new SqliteContentDb(Open()), Catalog, Time);
+    public DeleteContentProductHandler Delete() => new(new SqliteContentDb(Open()));
+    public GetContentProductHandler One() => new(new SqliteContentDb(Open()), Catalog);
+    public ImportOldSiteProductPagesHandler Import() => new(new SqliteContentDb(Open()), Catalog, Time);
+    public GetContentProductsHandler List() => new(new SqliteContentDb(Open()), Catalog);
 
-    public SaveSiteCategoryCommandHandler SaveCategory() => new(new SqliteContentDb(Open()), Time);
-    public SetSiteCategoryVisibilityCommandHandler CategoryVisibility() => new(new SqliteContentDb(Open()), Time);
-    public ReorderSiteCategoriesCommandHandler ReorderCategories() => new(new SqliteContentDb(Open()));
-    public DeleteSiteCategoryCommandHandler DeleteCategory() => new(new SqliteContentDb(Open()));
-    public ImportOldSiteCategoriesCommandHandler ImportCategories() => new(new SqliteContentDb(Open()), Catalog, Time);
-    public GetSiteCategoryQueryHandler Category() => new(new SqliteContentDb(Open()));
-    public GetSiteCategoriesQueryHandler Categories() => new(new SqliteContentDb(Open()));
+    public SaveSiteCategoryHandler SaveCategory() => new(new SqliteContentDb(Open()), Time);
+    public SetSiteCategoryVisibilityHandler CategoryVisibility() => new(new SqliteContentDb(Open()), Time);
+    public ReorderSiteCategoriesHandler ReorderCategories() => new(new SqliteContentDb(Open()));
+    public DeleteSiteCategoryHandler DeleteCategory() => new(new SqliteContentDb(Open()));
+    public ImportOldSiteCategoriesHandler ImportCategories() => new(new SqliteContentDb(Open()), Catalog, Time);
+    public GetSiteCategoryHandler Category() => new(new SqliteContentDb(Open()));
+    public GetSiteCategoriesHandler Categories() => new(new SqliteContentDb(Open()));
 
-    public SaveContentArticleCommandHandler SaveArticle() => new(new SqliteContentDb(Open()), Media, Time);
-    public SetContentArticleVisibilityCommandHandler ArticleVisibility() => new(new SqliteContentDb(Open()), Time);
-    public DeleteContentArticleCommandHandler DeleteArticle() => new(new SqliteContentDb(Open()));
-    public GetContentArticleQueryHandler Article() => new(new SqliteContentDb(Open()), Media);
-    public ImportOldSiteArticlesCommandHandler ImportArticles() => new(new SqliteContentDb(Open()), OldSitePhotos, Time);
-    public GetContentArticlesQueryHandler Articles() => new(new SqliteContentDb(Open()), Media);
+    public SaveContentArticleHandler SaveArticle() => new(new SqliteContentDb(Open()), Media, Time);
+    public SetContentArticleVisibilityHandler ArticleVisibility() => new(new SqliteContentDb(Open()), Time);
+    public DeleteContentArticleHandler DeleteArticle() => new(new SqliteContentDb(Open()));
+    public GetContentArticleHandler Article() => new(new SqliteContentDb(Open()), Media);
+    public ImportOldSiteArticlesHandler ImportArticles() => new(new SqliteContentDb(Open()), OldSitePhotos, Time);
+    public GetContentArticlesHandler Articles() => new(new SqliteContentDb(Open()), Media);
 
-    public SaveSiteRedirectCommandHandler SaveRedirect() => new(new SqliteContentDb(Open()), Time);
-    public DeleteSiteRedirectCommandHandler DeleteRedirect() => new(new SqliteContentDb(Open()));
-    public GetSiteRedirectsQueryHandler Redirects() => new(new SqliteContentDb(Open()));
-    public ImportOldSiteRedirectsCommandHandler ImportRedirects() => new(new SqliteContentDb(Open()), Catalog, Time);
+    public SaveSiteRedirectHandler SaveRedirect() => new(new SqliteContentDb(Open()), Time);
+    public DeleteSiteRedirectHandler DeleteRedirect() => new(new SqliteContentDb(Open()));
+    public GetSiteRedirectsHandler Redirects() => new(new SqliteContentDb(Open()));
+    public ImportOldSiteRedirectsHandler ImportRedirects() => new(new SqliteContentDb(Open()), Catalog, Time);
 
-    public SaveSiteSeoSettingsCommandHandler SaveSeoSettings() => new(new SqliteContentDb(Open()), Media, Time);
-    public GetSiteSeoSettingsQueryHandler SeoSettings() => new(new SqliteContentDb(Open()), Media);
+    public SaveSiteSeoSettingsHandler SaveSeoSettings() => new(new SqliteContentDb(Open()), Media, Time);
+    public GetSiteSeoSettingsHandler SeoSettings() => new(new SqliteContentDb(Open()), Media);
 
-    public SaveSitePageCommandHandler SaveSitePage() => new(new SqliteContentDb(Open()), Time);
-    public GetSitePagesQueryHandler SitePages() => new(new SqliteContentDb(Open()));
-    public GetSeoOverviewQueryHandler SeoOverview() => new(new SqliteContentDb(Open()), Catalog);
+    public SaveSitePageHandler SaveSitePage() => new(new SqliteContentDb(Open()), Time);
+    public GetSitePagesHandler SitePages() => new(new SqliteContentDb(Open()));
+    public GetSeoOverviewHandler SeoOverview() => new(new SqliteContentDb(Open()), Catalog);
 
-    public SaveSiteCompanyCommandHandler SaveCompany() => new(new SqliteContentDb(Open()), Time);
-    public GetSiteCompanyQueryHandler Company() => new(new SqliteContentDb(Open()));
+    public SaveSiteCompanyHandler SaveCompany() => new(new SqliteContentDb(Open()), Time);
+    public GetSiteCompanyHandler Company() => new(new SqliteContentDb(Open()));
 
-    public GetSiteGalleryQueryHandler Gallery() => new(new SqliteContentDb(Open()), Media);
-    public SaveSiteGalleryCommandHandler SaveGallery() => new(new SqliteContentDb(Open()), Media, Time);
-    public TransferSiteGalleryCommandHandler TransferGallery() => new(new SqliteContentDb(Open()), OldSitePhotos, Media, Time);
+    public GetSiteGalleryHandler Gallery() => new(new SqliteContentDb(Open()), Media);
+    public SaveSiteGalleryHandler SaveGallery() => new(new SqliteContentDb(Open()), Media, Time);
+    public TransferSiteGalleryHandler TransferGallery() => new(new SqliteContentDb(Open()), OldSitePhotos, Media, Time);
 
-    public PublicSiteGalleriesSource PublicGalleries(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), Media, cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicSiteGalleriesSource PublicGalleries(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), Media, cache ?? TestReadCache.Create());
 
-    public PublicSiteCompanySource PublicCompany(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicSiteCompanySource PublicCompany(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), cache ?? TestReadCache.Create());
 
-    public PublicSitePagesSource PublicSitePages(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicSitePagesSource PublicSitePages(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), cache ?? TestReadCache.Create());
 
-    public PublicSiteSettingsSource PublicSiteSettings(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), Media, cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicSiteSettingsSource PublicSiteSettings(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), Media, cache ?? TestReadCache.Create());
 
     /// <summary>The public redirects as one request sees them; <paramref name="cache"/> is shared to test its lifetime.</summary>
-    public PublicRedirectsSource PublicRedirects(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicRedirectsSource PublicRedirects(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), cache ?? TestReadCache.Create());
 
     /// <summary>The public catalog as one request sees it; <paramref name="cache"/> is shared to test its lifetime.</summary>
-    public PublicCatalogSource Site(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), Catalog, cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicCatalogSource Site(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), Catalog, cache ?? TestReadCache.Create());
 
     /// <summary>The public articles as one request sees them; <paramref name="cache"/> is shared to test its lifetime.</summary>
-    public PublicArticlesSource PublicArticles(IMemoryCache? cache = null) =>
-        new(new SqliteContentDb(Open()), Media, cache ?? new MemoryCache(new MemoryCacheOptions()));
+    public PublicArticlesSource PublicArticles(IReadCache? cache = null) =>
+        new(new SqliteContentDb(Open()), Media, cache ?? TestReadCache.Create());
 
     public ContentDbContext Open()
     {

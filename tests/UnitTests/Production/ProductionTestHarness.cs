@@ -1,14 +1,18 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
+using UnitTests.TestSupport;
 using Production.Application.Abstractions;
-using Production.Application.Colors;
-using Production.Application.Contracts;
-using Production.Application.Orders;
-using Production.Application.Orders.Embroidery;
-using Production.Application.Orders.QuoteSources;
-using Production.Application.Orders.Tracking;
 using Production.Infrastructure.Persistence;
+using Production.Application.Features.Colors.Shared;
+using Production.Application.Features.Orders.Queries.GetProductionEmbroideries;
+using Production.Application.Features.Orders.Shared;
+using Production.Application.Features.Orders.Shared.Validation;
+using Production.Application.Abstractions.Materials;
+using Production.Application.Abstractions.Sales;
+using Production.Application.Features.Orders.Shared.Items;
+using Production.Application.Features.Orders.Shared.Rules;
 
 namespace UnitTests.Production;
 
@@ -61,6 +65,15 @@ internal sealed class FakeProductionEmbroideryReader : IProductionEmbroideryRead
         IReadOnlyCollection<long> ids, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<long, ProductionEmbroideryResponse>>(Calculations
             .Where(x => ids.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value));
+}
+
+/// <summary>Crm clients by public id; a test adds the ones its orders use.</summary>
+internal sealed class FakeProductionCustomerReader : IProductionCustomerReader
+{
+    public Dictionary<Guid, long> Ids { get; } = [];
+
+    public Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken) =>
+        Task.FromResult(Ids.TryGetValue(publicId, out var id) ? id : (long?)null);
 }
 
 internal sealed class FakeProductionFabricReader : IProductionFabricReader
@@ -158,16 +171,23 @@ internal sealed class ProductionTestHarness : IDisposable
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
+        _connection.WithSearch();
         Db = new ProductionDbContext(new DbContextOptionsBuilder<ProductionDbContext>().UseSqlite(_connection).Options);
         Db.Database.EnsureCreated();
     }
 
     public ProductionDbContext Db { get; }
+
+    /// <summary>A second context on the same database: another request running at the same time.</summary>
+    public ProductionDbContext OtherRequest(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<ProductionDbContext>().UseSqlite(_connection).AddInterceptors(interceptors)
+            .Options);
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.Zero));
     public FakeProductionModelReader Models { get; } = new();
     public FakeProductionQuoteReader Quotes { get; } = new();
     public FakeProductionFabricReader Fabrics { get; } = new();
     public FakeProductionEmbroideryReader Embroideries { get; } = new();
+    public FakeProductionCustomerReader Customers { get; } = new();
     public FakeProductionColorReader ColorList { get; } = new();
     public FakeProductionStaffReader Staff { get; } = new();
     public IProductionStockReader Stock { get; set; } = new EmptyProductionStockReader();

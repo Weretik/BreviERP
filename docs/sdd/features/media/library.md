@@ -1,6 +1,6 @@
 # Photo library («Фото»)
 
-Folders and subfolders of photos on the Brevi CDN: upload, search by name or folder, rename, move and delete. Every photo gets its size and a WebP preview (480 px) on upload; the `brevierp-sync` step `media-thumbnails` (Mon–Fri 09:00) fills them for older photos. Products keep the photo id and read the URL through the host. [SDD](../../specs/media/001-media-library/README.md), [contract](../../contracts/media/media-library.openapi.yaml), [tables](../../architecture/data-model/media.md).
+Folders and subfolders of photos on the Brevi CDN: upload, search by name or folder, rename, move and delete. Every photo gets its size and a WebP preview (480 px) on upload; the `brevierp-sync` step `media-thumbnails` (Mon–Fri 09:00) fills them for older photos. Products keep the photo id and read the URL through the host. [SDD](../../specs/media/001-media-library/README.md), [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/media.md).
 
 ## Code structure
 
@@ -12,44 +12,45 @@ src/Modules/Media/
     MediaNames.cs      # name normalization shared by folders and photos
   Media.Application/Media.Application/
     Abstractions/      # IMediaDbContext, IMediaStorage (CDN), IMediaImageProcessor, IMediaUsageReader, MediaUploadSettings
-    Contracts/         # request/response DTOs
-    Folders/           # GetFolders, CreateFolder, UpdateFolder (rename/move), DeleteFolder; shared messages and validator
-    Files/             # SearchFiles, GetFile (+usages), UploadFile (signature check), UpdateFile, MoveFiles, DeleteFile, GetFilesByIds
-    Files/Images/      # MediaImagePreparer: size + preview upload, shared by upload and backfill
-    Files/BackfillImages/ # MediaImageBackfill: brevierp-sync previews for unprocessed photos
+    Features/Folders/  # Queries/GetMediaFolders; Commands/CreateMediaFolder, UpdateMediaFolder (rename/move), DeleteMediaFolder, EnsureMediaFolderPath; Shared/ messages, validator, MediaFolderResponse
+    Features/Files/    # Queries/SearchMediaFiles, GetMediaFile (+usages), GetMediaFilesByIds, GetMediaFilesBySourceKeys; Commands/UploadMediaFile (signature check), UpdateMediaFile, MoveMediaFiles, DeleteMediaFile
+    Features/Files/Shared/Images/ # MediaImagePreparer (size + preview upload, shared by upload and backfill), MediaImageBackfill (brevierp-sync previews)
   Media.Infrastructure/Media.Infrastructure/
     Persistence/       # MediaDbContext (schema media), configurations, migrations
-    Storage/           # AdmToolsMediaStorage (CDN adapter, download by public URL), options
-    Images/            # SkiaMediaImageProcessor (SkiaSharp: size, EXIF turn, WebP preview)
+    Integrations/AdmTools/ # AdmToolsMediaStorage (CDN adapter, download by public URL), options
+    Integrations/Skia/ # SkiaMediaImageProcessor (SkiaSharp: size, EXIF turn, WebP preview)
     DependencyInjection/
   Media.Api/Media.Api/
-    Folders/MediaFoldersController.cs   # /api/media/folders
-    Files/MediaFilesController.cs       # /api/media/files
-src/Bootstrapper/Host.Api/DependencyInjection/ServiceRegistration/
-  CatalogProductMediaReader.cs   # Catalog IProductMediaReader → Media GetMediaFilesByIdsQuery
-  MediaProductUsageReader.cs     # Media IMediaUsageReader → Catalog GetProductMediaUsagesQuery
-src/Bootstrapper/Host.Seed/Jobs/Sync/MediaThumbnailsSyncTask.cs # sync step media-thumbnails
+    Endpoints/Folders/  # /api/media/folders, one <UseCase>/ folder each
+    Endpoints/Files/    # /api/media/files; UploadMediaFileEndpoint binds multipart file + folderId
+  Media.Contracts/Media.Contracts/{Files,Imports,Storage}/   # IMediaFileReader, IMediaFileUploader, IMediaUrlImporter, ICdnStorage; port IMediaFileUsageSource (ADR-0019)
+  Media.Infrastructure/Media.Infrastructure/Contracts/       # their implementations
+src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/Adapters/Media/ProductMediaReader.cs  # Catalog IProductMediaReader → Media.Contracts
+src/Modules/Media/Media.Infrastructure/Media.Infrastructure/Contracts/Files/MediaUsageReader.cs  # Media IMediaUsageReader → every IMediaFileUsageSource
+src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/Adapters/Media/CatalogMediaUsage.cs  # products that use a photo
+src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Media/EmbroideryMediaUsage.cs  # embroidery «Макет» that use a photo
+src/Bootstrapper/Host.Seed/Jobs/Tasks/Maintenance/MediaThumbnailsTaskRunner.cs # task media-thumbnails
 ```
 
 ## Structure diagram
 
 ```mermaid
 flowchart LR
-  Admin[Brevi Admin] --> Controllers[Media controllers]
-  Controllers --> UseCases[Mediator use cases]
+  Admin[Brevi Admin] --> Endpoints[Media endpoints]
+  Endpoints --> UseCases[Mediator use cases]
   UseCases --> Db[(media schema)]
   UseCases --> Cdn[AdmToolsMediaStorage → CDN]
   UseCases --> Usage[IMediaUsageReader]
-  Usage -.host adapter.-> CatalogQuery[Catalog GetProductMediaUsagesQuery]
+  Usage --> Source[IMediaFileUsageSource port] -.implemented by.-> Users[Catalog products, Crm embroidery]
   CatalogHandlers[Catalog product handlers] --> Reader[IProductMediaReader]
-  Reader -.host adapter.-> MediaQuery[Media GetMediaFilesByIdsQuery]
+  Reader -.Media.Contracts.-> MediaQuery[Media GetMediaFilesByIdsQuery]
 ```
 
 ## Tests
 
 - `tests/UnitTests/Media/` — folder tree and handler scenarios on SQLite in memory with a fake CDN; `MediaImageTests` for size, previews, EXIF turn and backfill.
-- `tests/ArchitectureTests/MediaDependencyTests.cs` — layer references, own schema and history.
-- `tests/IntegrationTests/MediaLibraryMigrationTests.cs` — copy of old Catalog photos (needs `BREVIERP_CATALOG_TEST_CONNECTION`).
+- `tests/ArchitectureTests/Modules/Site/MediaDependencyTests.cs` — layer references, own schema and history.
+- `tests/IntegrationTests/Media/MediaLibraryMigrationTests.cs` — copy of old Catalog photos (needs `BREVIERP_CATALOG_TEST_CONNECTION`).
 
 Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Media`.
 

@@ -1,7 +1,8 @@
+using BuildingBlocks.Infrastructure.Database;
 using Crm.Domain.Embroidery.Saved;
-using Crm.Infrastructure.Persistence.Configurations.Quotes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 
 namespace Crm.Infrastructure.Persistence.Configurations.Embroidery;
 
@@ -13,7 +14,7 @@ public sealed class EmbroideryCalculationConfiguration : IEntityTypeConfiguratio
         b.ToTable("EmbroideryCalculations", t =>
             t.HasCheckConstraint("CK_EmbroideryCalculations_Quantity", "\"Quantity\" > 0"));
         b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedOnAdd();
+        b.Property(x => x.Id).HasConversion(x => x.Value, x => new EmbroiderySavedCalculationId(x)).ValueGeneratedOnAdd();
         b.Property(x => x.Name).HasMaxLength(EmbroiderySavedCalculation.NameMaxLength);
         b.Property(x => x.CustomerName).HasMaxLength(EmbroiderySavedCalculation.CustomerNameMaxLength);
         b.Property(x => x.CreatedByName).HasMaxLength(EmbroiderySavedCalculation.PersonNameMaxLength);
@@ -24,6 +25,7 @@ public sealed class EmbroideryCalculationConfiguration : IEntityTypeConfiguratio
         JsonColumns.Map(b.Property(x => x.Snapshot));
         JsonColumns.Map(b.Property(x => x.Result));
         b.HasIndex(x => x.CreatedAt);
+        b.HasSearchText(nameof(EmbroiderySavedCalculation.Name), nameof(EmbroiderySavedCalculation.CustomerName));
         b.HasIndex(x => x.CustomerPublicId);
         b.Property(x => x.LegacyId).HasMaxLength(EmbroiderySavedCalculation.LegacyIdMaxLength);
         b.HasIndex(x => x.LegacyId).IsUnique().HasFilter("\"LegacyId\" IS NOT NULL");

@@ -1,4 +1,7 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using Warehouse.Domain.Stock;
+using Warehouse.Domain.Stock.Movements;
+using Warehouse.Domain.Stock.Plans;
 
 namespace Warehouse.Application.Abstractions;
 
@@ -25,8 +28,9 @@ public interface IWarehouseProductionReader
     Task<IReadOnlyList<WarehouseLegacyOrder>> LegacyOrdersAsync(IReadOnlyCollection<string> legacyIds,
         CancellationToken cancellationToken);
 
-    /// <summary>Adds a line «Тканина» to the history of the item.</summary>
-    Task RecordFabricAsync(int orderId, int itemId, string text, string actorName, CancellationToken cancellationToken);
+    /// <summary>Adds a line «Тканина» made at <paramref name="at"/> to the history of the item, once.</summary>
+    Task RecordFabricAsync(int orderId, int itemId, string text, string actorName, DateTimeOffset at,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>A planned colour of an item: fabric, colour as typed, key, metres for the whole quantity, layer.</summary>
@@ -58,7 +62,7 @@ public sealed record WarehousePlanItem(
     DateTimeOffset OrderCreatedAt = default,
     DateOnly? DueDate = null)
 {
-    public FabricMovementTarget Target => new(OrderId, ItemId, OrderNumber, ModelName);
+    public FabricMovementTarget Target => new(new ProductionOrderId(OrderId), new ProductionItemId(ItemId), OrderNumber, ModelName);
 }
 
 public sealed record WarehouseLegacyOrder(string LegacyId, int OrderId, int Number,

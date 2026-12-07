@@ -1,4 +1,8 @@
+using Production.Domain.Staff;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
 using Production.Domain.Orders;
+using Production.Domain.Orders.Rules;
 
 namespace Production.Domain.Timesheet;
 
@@ -7,23 +11,24 @@ namespace Production.Domain.Timesheet;
 /// was absent; no row means the day is not marked yet. One row per worker and day; every change is kept in
 /// <see cref="WorkshopTimeChange"/>.
 /// </summary>
-public sealed class WorkshopTimeEntry
+public sealed class WorkshopTimeEntry : IAggregateRoot
 {
     public const int MaxMinutes = 1440;
     public const int Step = 15;
 
     private WorkshopTimeEntry() { }
 
-    public WorkshopTimeEntry(int employeeId, DateOnly workDate, int minutes, string actorName, DateTimeOffset now)
+    public static DomainResult<WorkshopTimeEntry> Create(WorkshopEmployeeId employeeId, DateOnly workDate, int minutes,
+        string actorName, DateTimeOffset now)
     {
-        EmployeeId = employeeId;
-        WorkDate = workDate;
-        Set(minutes, actorName, now);
-        Version = 1;
+        if (!IsValid(minutes)) return MinutesInvalid();
+        var entry = new WorkshopTimeEntry { EmployeeId = employeeId, WorkDate = workDate, Version = 1 };
+        entry.Set(minutes, actorName, now);
+        return entry;
     }
 
-    public int Id { get; private set; }
-    public int EmployeeId { get; private set; }
+    public WorkshopTimeEntryId Id { get; private set; }
+    public WorkshopEmployeeId EmployeeId { get; private set; }
     public DateOnly WorkDate { get; private set; }
     public int Minutes { get; private set; }
 
@@ -35,11 +40,16 @@ public sealed class WorkshopTimeEntry
 
     public static bool IsValid(int minutes) => minutes is >= 0 and <= MaxMinutes && minutes % Step == 0;
 
-    public void Change(int minutes, string actorName, DateTimeOffset now)
+    public DomainResult Change(int minutes, string actorName, DateTimeOffset now)
     {
+        if (!IsValid(minutes)) return MinutesInvalid();
         Set(minutes, actorName, now);
         Version++;
+        return DomainResult.Success();
     }
+
+    private static Error MinutesInvalid() =>
+        Error.Validation("production.time_minutes", "Час — від 0 до 24 годин, кроком 15 хвилин.", "minutes");
 
     private void Set(int minutes, string actorName, DateTimeOffset now)
     {
@@ -51,11 +61,11 @@ public sealed class WorkshopTimeEntry
 }
 
 /// <summary>One change of «Робочий час»: who changed the hours of a worker on a day, from what to what.</summary>
-public sealed class WorkshopTimeChange
+public sealed class WorkshopTimeChange : IAggregateRoot
 {
     private WorkshopTimeChange() { }
 
-    public WorkshopTimeChange(int employeeId, string employeeName, DateOnly workDate, int? beforeMinutes,
+    private WorkshopTimeChange(WorkshopEmployeeId employeeId, string employeeName, DateOnly workDate, int? beforeMinutes,
         int afterMinutes, string actorName, DateTimeOffset now)
     {
         EmployeeId = employeeId;
@@ -67,8 +77,12 @@ public sealed class WorkshopTimeChange
         ChangedByName = OrderText.Required(actorName, ProductionOrder.PersonMaxLength);
     }
 
-    public int Id { get; private set; }
-    public int EmployeeId { get; private set; }
+    public static WorkshopTimeChange Create(WorkshopEmployeeId employeeId, string employeeName, DateOnly workDate, int? beforeMinutes,
+        int afterMinutes, string actorName, DateTimeOffset now) =>
+        new(employeeId, employeeName, workDate, beforeMinutes, afterMinutes, actorName, now);
+
+    public WorkshopTimeChangeId Id { get; private set; }
+    public WorkshopEmployeeId EmployeeId { get; private set; }
     public string EmployeeName { get; private set; } = null!;
     public DateOnly WorkDate { get; private set; }
 

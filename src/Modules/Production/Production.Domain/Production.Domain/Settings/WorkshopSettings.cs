@@ -1,4 +1,8 @@
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Events;
+using BuildingBlocks.Domain.Results;
 using Production.Domain.Orders;
+using Production.Domain.Orders.Rules;
 
 namespace Production.Domain.Settings;
 
@@ -6,20 +10,23 @@ namespace Production.Domain.Settings;
 /// «Налаштування цеху»: one row. Where the bot posts new orders: the workshop group and, in a group with topics, the
 /// topic. Sending stays off until someone turns it on.
 /// </summary>
-public sealed class WorkshopSettings
+public sealed class WorkshopSettings : DomainEventSource, IAggregateRoot
 {
     public const int SingletonId = 1;
 
     private WorkshopSettings() { }
 
-    public WorkshopSettings(long? chatId, int? threadId)
+    private WorkshopSettings(long? chatId, int? threadId)
     {
-        Id = SingletonId;
+        Id = new WorkshopSettingsId(SingletonId);
         TelegramChatId = chatId;
         TelegramThreadId = threadId;
     }
 
-    public int Id { get; private set; }
+    public static WorkshopSettings Create(long? chatId, int? threadId) =>
+        new(chatId, threadId);
+
+    public WorkshopSettingsId Id { get; private set; }
     public bool TelegramEnabled { get; private set; }
     public long? TelegramChatId { get; private set; }
     public int? TelegramThreadId { get; private set; }
@@ -28,13 +35,17 @@ public sealed class WorkshopSettings
 
     public bool CanSendTelegram => TelegramEnabled && TelegramChatId is not null;
 
-    public void Update(bool enabled, long? chatId, int? threadId, string actorName, DateTimeOffset now)
+    public DomainResult Update(bool enabled, long? chatId, int? threadId, string actorName, DateTimeOffset now)
     {
-        if (enabled && chatId is null) throw new ArgumentException("A chat is needed to turn sending on.", nameof(chatId));
+        if (enabled && chatId is null)
+            return Error.Validation("production.telegram_chat_required", "Оберіть групу Telegram, щоб увімкнути надсилання.",
+                "telegramChatId");
         TelegramEnabled = enabled;
         TelegramChatId = chatId;
         TelegramThreadId = threadId;
         UpdatedByName = OrderText.Required(actorName, ProductionOrder.PersonMaxLength);
         UpdatedAt = now;
+        Raise(new WorkshopSettingsChanged(enabled));
+        return DomainResult.Success();
     }
 }

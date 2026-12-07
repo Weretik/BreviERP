@@ -1,11 +1,17 @@
+using BuildingBlocks.Api.Outbox;
 using System.Globalization;
-using Host.Api.DependencyInjection.ServiceRegistration.Web;
+using BuildingBlocks.Api.TrustedProxy;
+using Identity.Api.DependencyInjection;
 using Microsoft.AspNetCore.Localization;
+using Host.Api.DependencyInjection.Modules;
+using Host.Api.DependencyInjection.Http.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseDefaultServiceProvider(ServiceProviderValidation.Apply);
 
-builder.AddSerilog();
+builder.AddObservability();
 builder.Services.AddHostServices(builder.Configuration);
+builder.Services.WithoutBackgroundWorkForBuildTimeDocument();
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
     var supportedCultures = new[] { new CultureInfo("uk-UA"), new CultureInfo("ru-RU") };
@@ -16,16 +22,15 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 
 var app = builder.Build();
 
+// One global exception handler in every environment: Ukrainian ProblemDetails with traceId, no stack trace to the client.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
-    app.UseDeveloperExceptionPage();
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapOpenApi().AllowAnonymous();
+    app.MapApiDocument();
 }
 else
 {
-    app.UseExceptionHandler(opt => { });
     app.UseStatusCodePages();
     app.UseHsts();
 }
@@ -53,7 +58,8 @@ app.UseCookieCsrfProtection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapModuleEndpoints();
+app.MapHealthEndpoints();
+app.MapOutboxDispatch();
 
 app.Run();

@@ -1,0 +1,35 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
+using Catalog.Domain.Products;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Catalog.Domain.Products.Sewing.Composition;
+using Catalog.Domain.Products.Sewing.ValueObjects;
+using Catalog.Domain.Products.ValueObjects;
+
+
+namespace Catalog.Infrastructure.Persistence.Configurations.Sewing.Composition;
+
+public sealed class SewingMaterialLineConfiguration : IEntityTypeConfiguration<SewingMaterialLine>
+{
+    public void Configure(EntityTypeBuilder<SewingMaterialLine> builder)
+    {
+        builder.ToTable("SewingMaterialLines", "catalog", table =>
+        {
+            table.HasCheckConstraint("CK_SewingMaterialLines_Quantity_Positive", "\"Quantity\" > 0");
+            table.HasCheckConstraint("CK_SewingMaterialLines_SortOrder_NonNegative", "\"SortOrder\" >= 0");
+            table.HasCheckConstraint("CK_SewingMaterialLines_Reference", "(\"Kind\" = 1 AND \"FabricId\" > 0 AND \"AccessoryId\" IS NULL AND \"CostCode\" IS NULL AND \"Unit\" = 1) OR (\"Kind\" = 2 AND \"FabricId\" IS NULL AND \"AccessoryId\" > 0 AND \"CostCode\" IS NULL AND \"Unit\" IN (1, 2)) OR (\"Kind\" = 3 AND \"FabricId\" IS NULL AND \"AccessoryId\" IS NULL AND \"CostCode\" IS NOT NULL AND length(trim(\"CostCode\")) > 0 AND \"Unit\" = 3)");
+        });
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasConversion(x => x.Value, x => CompositionLineId.Create(x)).ValueGeneratedOnAdd().HasValueGenerator<CompositionLineIdValueGenerator>();
+        builder.Property(x => x.ProductId).HasConversion(x => x.Value, x => new ProductId(x)).IsRequired();
+        builder.Property(x => x.ArticleId).HasConversion(new ValueConverter<ArticleId?, long?>(x => x.HasValue ? x.Value.Value : null, x => x.HasValue ? new ArticleId(x.Value) : null));
+        builder.Property(x => x.Kind).HasConversion<int>().IsRequired();
+        builder.Ignore(x => x.ReferenceKey);
+        builder.Property(x => x.CostCode).HasMaxLength(80);
+        builder.Property(x => x.Quantity).HasPrecision(18, 6).IsRequired();
+        builder.Property(x => x.Unit).HasConversion<int>().IsRequired();
+        builder.Property(x => x.Comment).HasMaxLength(SewingMaterialLine.CommentMaxLength);
+        builder.HasOne<Product>().WithMany(x => x.MaterialLines).HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<SewingArticle>().WithMany().HasForeignKey(x => new { x.ProductId, x.ArticleId }).HasPrincipalKey(x => new { x.ProductId, ArticleId = x.Id }).OnDelete(DeleteBehavior.Cascade);
+    }
+}

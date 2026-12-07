@@ -1,3 +1,9 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using Production.Domain.Orders.ValueObjects;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
+using Production.Domain.Orders.Rules;
+
 namespace Production.Domain.Orders;
 
 /// <summary>«Не надіслано», «Надсилається», «Надіслано», «Помилка».</summary>
@@ -13,19 +19,22 @@ public enum TelegramDeliveryStatus
 /// The one message to the workshop group about an order. <see cref="Begin"/> moves it to «Надсилається» first and the
 /// row is a concurrency token, so two presses cannot send it twice; a sent message is never sent again.
 /// </summary>
-public sealed class ProductionTelegramDelivery
+public sealed class ProductionTelegramDelivery : IAggregateRoot
 {
     public const int ErrorMaxLength = 500;
 
     private ProductionTelegramDelivery() { }
 
-    public ProductionTelegramDelivery(int orderId)
+    private ProductionTelegramDelivery(ProductionOrderId orderId)
     {
         OrderId = orderId;
         Status = TelegramDeliveryStatus.NotSent;
     }
 
-    public int OrderId { get; private set; }
+    public static ProductionTelegramDelivery Create(ProductionOrderId orderId) =>
+        new(orderId);
+
+    public ProductionOrderId OrderId { get; private set; }
     public TelegramDeliveryStatus Status { get; private set; }
     public long? ChatId { get; private set; }
     public int? ThreadId { get; private set; }
@@ -38,15 +47,17 @@ public sealed class ProductionTelegramDelivery
 
     public bool CanSend => Status is TelegramDeliveryStatus.NotSent or TelegramDeliveryStatus.Failed;
 
-    public void Begin(long chatId, int? threadId, string actorName)
+    public DomainResult Begin(long chatId, int? threadId, string actorName)
     {
-        if (!CanSend) throw new InvalidOperationException("The message was already sent or is being sent.");
+        if (!CanSend)
+            return Error.Conflict("production.telegram_already_sent", "Повідомлення вже надіслано або його не можна надіслати.");
         Status = TelegramDeliveryStatus.Sending;
         ChatId = chatId;
         ThreadId = threadId;
         SentByName = OrderText.Required(actorName, ProductionOrder.PersonMaxLength);
         Attempts++;
         Version++;
+        return DomainResult.Success();
     }
 
     public void Succeed(long messageId, DateTimeOffset now)

@@ -1,6 +1,8 @@
 # «Менеджер сервісу»: embroidery price
 
-**Implemented:** stage 1 of [EMB-001](../../specs/crm/005-embroidery-price/README.md) (2026-11-04). «Ціна вишивки» computes the cost and two price categories («Категорія 1», «Категорія 2»; «Опт» removed and the old «Стандарт», «Терміново» renamed by the client corrections of 2026-11-08) of an embroidery on a garment or of chevrons, with the repeat price and the cut layout of stabilizer and fabric. Managers get prices only; Director and Admin also get the cost and edit «Налаштування». The embroiderer's rate comes from «Параметри ціноутворення». Stage 2 adds «Збережені»: a saved calculation keeps its form, frozen rates and result, with an optional client, search by name, client or «ВШ-0042»; only Director and Admin delete. Saving keeps one chosen category and its price (`Category`; an older calculation stands for «Стандарт», shown as «Категорія 1»). «Додати в КП» puts a saved calculation into a КП as one Embroidery row with that price in all three tiers. «Імпорт архіву» (Director and Admin) moves the old calculator's saved calculations with their dates, authors and old rates, checking that each gives its old prices. Stage 4: «Макет» — a photo of the design from «Медіа» on a saved calculation, which the workshop sees in the order; the photo cannot be deleted while used.
+**Implemented:** stage 1 of [EMB-001](../../specs/crm/005-embroidery-price/README.md) (2026-11-04). «Ціна вишивки» computes the cost and two price categories («Категорія 1», «Категорія 2»; «Опт» removed and the old «Стандарт», «Терміново» renamed by the client corrections of 2026-11-08) of an embroidery on a garment or of chevrons, with the repeat price and the cut layout of stabilizer and fabric. Prices need «Ціна вишивки» (`embroidery`); the cost and «Налаштування» need «Ціна вишивки: собівартість і налаштування» (`embroidery-settings`, Director and Admin by default; [ACC-002](../../specs/identity/002-access-rights/README.md) R-02). The embroiderer's rate comes from «Параметри ціноутворення». Stage 2 adds «Збережені»: a saved calculation keeps its form, frozen rates and result, with an optional client, search by name, client or «ВШ-0042»; deleting one needs the delete action of «Ціна вишивки». Saving keeps one chosen category and its price (`Category`; an older calculation stands for «Стандарт», shown as «Категорія 1»). «Додати в КП» puts a saved calculation into a КП as one Embroidery row with that price in all three tiers. «Імпорт архіву» (Director and Admin) moves the old calculator's saved calculations with their dates, authors and old rates, checking that each gives its old prices. Stage 4: «Макет» — a photo of the design from «Медіа» on a saved calculation, which the workshop sees in the order; the photo cannot be deleted while used.
+
+Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): the saved calculations list takes `customerPublicId`, `from` and `to` (creation date, Kyiv days).
 
 ## Code structure
 
@@ -16,27 +18,25 @@ src/Modules/Crm/
     Settings/EmbroiderySettingsRules.cs, EmbroiderySettingsDefaults.cs
     Saved/EmbroiderySavedCalculation.cs   saved record, number «ВШ-0042», name rule
     Saved/EmbroideryRateSnapshot.cs       stitch rate + settings content at saving
-  Crm.Application/Crm.Application/Embroidery/
-    Access/                               EmbroideryActor (Admin sees cost), messages
-    StitchRate/IEmbroideryStitchRateReader.cs  pricing parameter port
-    Persistence/IEmbroideryStore.cs       store port and settings lookup
-    Contracts/, Mapping/, Validation/
-    GetForm/ Calculate/ GetSettings/ SaveSettings/
-    Calculate/EmbroideryPricing.cs        shared pricing for calculate and save
-    SaveCalculation/ GetCalculations/ GetCalculation/ DeleteCalculation/  «Збережені»
-    ImportArchive/                        «Імпорт архіву» of the old calculator
-    Mockup/                               «Макет»: IEmbroideryMediaReader port, set command, usages for «Медіа»
-  Crm.Application/Crm.Application/Quotes/
-    AddEmbroidery/                        «Додати в КП» command
-    Embroidery/QuoteEmbroideryItems.cs    saved calculation → КП item, kept on save
-  Crm.Infrastructure/.../Configurations/Embroidery/  settings row, saved calculations
-  Crm.Api/Crm.Api/Embroidery/EmbroideryController.cs  /api/crm/embroidery
-src/Bootstrapper/Host.Api/Crm/EmbroideryStitchRateReader.cs  Reference adapter
-src/Bootstrapper/Host.Api/Crm/EmbroideryMediaReader.cs        Media adapter for «Макет»
-src/Bootstrapper/Host.Api/Production/ProductionEmbroideryReader.cs  saved calculations for the workshop
+  Crm.Application/Crm.Application/Abstractions/Embroidery/  IEmbroideryStore, IEmbroideryStitchRateReader (pricing parameter), IEmbroideryMediaReader
+  Crm.Application/Crm.Application/Features/Embroidery/
+    Queries/                              GetEmbroideryForm CalculateEmbroidery GetEmbroiderySettings
+                                          GetEmbroideryCalculations GetEmbroideryCalculation («Збережені») GetEmbroideryMockupUsages (for «Медіа»)
+    Commands/                             SaveEmbroiderySettings SaveEmbroideryCalculation DeleteEmbroideryCalculation
+                                          ImportEmbroideryArchive («Імпорт архіву» of the old calculator) SetEmbroideryMockup («Макет»)
+    Shared/Access/                        EmbroideryActor (`access:embroidery-settings:view` sees cost), messages
+    Shared/                               EmbroideryPricing (shared by calculate and save), responses, Mapping/, Validation/
+  Crm.Application/Crm.Application/Features/Quotes/
+    Commands/AddEmbroideryToQuote/        «Додати в КП» command
+    Shared/Embroidery/QuoteEmbroideryItems.cs  saved calculation → КП item, kept on save
+  Crm.Infrastructure/.../Persistence/Configurations/Embroidery/  settings row, saved calculations
+  Crm.Api/Crm.Api/Endpoints/Embroidery/  /api/crm/embroidery (EmbroideryEndpoints, one <UseCase>/ folder per use case; actor from Access/EmbroideryActorClaims)
+src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Reference/EmbroideryStitchRateReader.cs  Reference.Contracts adapter
+src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Media/EmbroideryMediaReader.cs        Media.Contracts adapter for «Макет»
+src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Contracts/Embroidery/EmbroideryCalculationReader.cs  Crm.Contracts IEmbroideryCalculationReader: saved calculations for the workshop and «Медіа»
 ```
 
-[API contract](../../contracts/crm/embroidery.openapi.yaml), [database ownership](../../architecture/data-model/crm.md).
+[API contract](../../contracts/openapi.json), [database ownership](../../architecture/data-model/crm.md).
 
 ## Tests
 

@@ -1,11 +1,15 @@
 using System.Text.Json;
 using Ardalis.Result;
 using Purchasing.Application.Abstractions;
-using Purchasing.Application.Contracts;
-using Purchasing.Application.Documents.Recognize;
-using Purchasing.Application.Documents.Save;
-using Purchasing.Application.Documents.Template;
-using Purchasing.Application.Register.GetInvoices;
+using Purchasing.Application.Features.Documents.Commands.RecognizeNewPurchaseFiles;
+using Purchasing.Application.Features.Documents.Commands.SaveCheckedPurchaseDocument;
+using Purchasing.Application.Features.Documents.Queries.GetPurchaseDocumentTemplate;
+using Purchasing.Application.Features.Documents.Shared;
+using Purchasing.Application.Features.Register.Queries.GetPurchaseInvoices;
+using Purchasing.Application.Features.Register.Shared;
+using Purchasing.Application.Abstractions.Sources;
+using Purchasing.Application.Features.Documents.Shared.Recognition;
+using Purchasing.Application.Features.Register.Queries.GetPurchaseInvoices.Results;
 
 namespace UnitTests.Purchasing;
 
@@ -28,7 +32,7 @@ public sealed class PurchaseRecognitionTests
             SheetRow.Of("391813865", messageId: "3", dateTime: "03.11.2026 10:00:00", fileLinks: "http://example.com/a.pdf"),
         ];
         await harness.Sync().RunAsync(CancellationToken.None);
-        fileId = harness.Fresh().Files.Single(x => x.Url == SheetRow.Dropbox).Id;
+        fileId = harness.Fresh().Files.Single(x => x.Url == SheetRow.Dropbox).Id.Value;
     }
 
     [TearDown]
@@ -38,13 +42,13 @@ public sealed class PurchaseRecognitionTests
         harness.Recognition().RecognizeAsync(id ?? fileId, By, CancellationToken.None);
 
     private async Task<PurchaseInvoicePage> ListAsync(PurchaseInvoiceFilter filter = PurchaseInvoiceFilter.All) =>
-        (await new GetPurchaseInvoicesQueryHandler(harness.Db, harness.Suppliers, harness.Payments)
+        (await new GetPurchaseInvoicesHandler(harness.Db, harness.Suppliers, harness.Payments)
             .Handle(new GetPurchaseInvoicesQuery(1, 50, null, filter), CancellationToken.None)).Value;
 
     private Task<Result<PurchaseDocumentSaveResponse>> SaveAsync(string json, bool replace = false)
     {
         using var parsed = JsonDocument.Parse(json);
-        return new SaveCheckedPurchaseDocumentCommandHandler(harness.Db, harness.Time)
+        return new SaveCheckedPurchaseDocumentHandler(harness.Db, harness.Time)
             .Handle(new SaveCheckedPurchaseDocumentCommand(fileId, parsed.RootElement.Clone(), replace, By), CancellationToken.None)
             .AsTask();
     }
@@ -81,7 +85,7 @@ public sealed class PurchaseRecognitionTests
         await RecognizeAsync();
 
         async Task<IEnumerable<string>> Uids(DateOnly? from = null, DateOnly? to = null, PurchaseDocumentVat? vat = null) =>
-            (await new GetPurchaseInvoicesQueryHandler(harness.Db, harness.Suppliers, harness.Payments)
+            (await new GetPurchaseInvoicesHandler(harness.Db, harness.Suppliers, harness.Payments)
                 .Handle(new GetPurchaseInvoicesQuery(1, 50, null, PurchaseInvoiceFilter.All, null, from, to, vat),
                     CancellationToken.None)).Value.Items.Select(x => x.SourceUid);
 
@@ -136,7 +140,7 @@ public sealed class PurchaseRecognitionTests
     [Test]
     public async Task Excel_is_skipped_with_a_reason_and_a_dropbox_failure_is_recorded()
     {
-        var excel = harness.Fresh().Files.Single(x => x.Url == Excel).Id;
+        var excel = harness.Fresh().Files.Single(x => x.Url == Excel).Id.Value;
         var skipped = await RecognizeAsync(excel);
         Assert.That(skipped.Value.Result, Is.EqualTo(PurchaseRecognitionResult.Skipped));
 
@@ -176,7 +180,7 @@ public sealed class PurchaseRecognitionTests
     public async Task Recognize_new_takes_untried_safe_files_newest_first_and_stops_when_the_ai_is_off()
     {
         harness.Recognizer.Answers.Enqueue(FakeRecognizer.Json(PurchaseDocumentRulesTests.VatOnTop));
-        var handler = new RecognizeNewPurchaseFilesCommandHandler(harness.Db, harness.Recognition());
+        var handler = new RecognizeNewPurchaseFilesHandler(harness.Db, harness.Recognition());
 
         var first = (await handler.Handle(new RecognizeNewPurchaseFilesCommand(By, 1), CancellationToken.None)).Value;
         Assert.That((first.Recognized, first.Remaining, first.StopReason), Is.EqualTo((1, 1, (string?)null)));
@@ -184,8 +188,8 @@ public sealed class PurchaseRecognitionTests
         var second = (await handler.Handle(new RecognizeNewPurchaseFilesCommand(By), CancellationToken.None)).Value;
         Assert.That((second.Skipped, second.Remaining), Is.EqualTo((1, 0)), "the Excel file is tried once and skipped");
 
-        var excel = harness.Fresh().Files.Single(x => x.Url == Excel).Id;
-        Assert.That(harness.Fresh().RecognitionAttempts.Select(x => x.FileId), Is.EquivalentTo(new[] { fileId, excel }));
+        var excel = harness.Fresh().Files.Single(x => x.Url == Excel).Id.Value;
+        Assert.That(harness.Fresh().RecognitionAttempts.Select(x => x.FileId).AsEnumerable().Select(x => x.Value), Is.EquivalentTo(new[] { fileId, excel }));
 
         harness.Sheet.Rows.Add(SheetRow.Of("391813866", messageId: "4", fileLinks: "https://www.dropbox.com/scl/fi/n/new.pdf?dl=0"));
         await harness.Sync().RunAsync(CancellationToken.None);
@@ -233,7 +237,7 @@ public sealed class PurchaseRecognitionTests
         harness.Recognizer.Answers.Enqueue(FakeRecognizer.Json(wrong));
         await RecognizeAsync();
 
-        var template = (await new GetPurchaseDocumentTemplateQueryHandler(harness.Db)
+        var template = (await new GetPurchaseDocumentTemplateHandler(harness.Db)
             .Handle(new GetPurchaseDocumentTemplateQuery(fileId), CancellationToken.None)).Value;
 
         using var json = JsonDocument.Parse(template);

@@ -1,3 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
 using System.Text.RegularExpressions;
 
 namespace Content.Domain.SiteSettings;
@@ -7,21 +10,24 @@ namespace Content.Domain.SiteSettings;
 /// the search consoles and the picture shown when a page without its own picture is shared. One row; staff connect
 /// the services themselves, the site only places the codes.
 /// </summary>
-public sealed partial class SiteSeoSettings
+public sealed partial class SiteSeoSettings : IAggregateRoot
 {
     public const int SingletonId = 1;
     public const int VerificationMaxLength = 100;
 
     private SiteSeoSettings() { }
 
-    public SiteSeoSettings(string updatedBy, DateTimeOffset now)
+    private SiteSeoSettings(string updatedBy, DateTimeOffset now)
     {
-        Id = SingletonId;
+        Id = new SiteSeoSettingsId(SingletonId);
         UpdatedBy = updatedBy;
         UpdatedAtUtc = now;
     }
 
-    public int Id { get; private set; }
+    public static SiteSeoSettings Create(string updatedBy, DateTimeOffset now) =>
+        new(updatedBy, now);
+
+    public SiteSeoSettingsId Id { get; private set; }
 
     /// <summary>Google Analytics 4 measurement id, <c>G-XXXXXXX</c>.</summary>
     public string? GoogleAnalyticsId { get; private set; }
@@ -36,7 +42,7 @@ public sealed partial class SiteSeoSettings
     public string? BingSiteVerification { get; private set; }
 
     /// <summary>The picture of the «Фото» library for sharing; the id of another module, no FK.</summary>
-    public int? DefaultOgPhotoId { get; private set; }
+    public MediaFileId? DefaultOgPhotoId { get; private set; }
 
     public int Revision { get; private set; }
 
@@ -44,23 +50,28 @@ public sealed partial class SiteSeoSettings
 
     public string UpdatedBy { get; private set; } = null!;
 
-    public void Replace(string? googleAnalyticsId, string? googleTagManagerId, string? googleSiteVerification,
-        string? bingSiteVerification, int? defaultOgPhotoId, string updatedBy, DateTimeOffset now)
+    public DomainResult Replace(string? googleAnalyticsId, string? googleTagManagerId, string? googleSiteVerification,
+        string? bingSiteVerification, MediaFileId? defaultOgPhotoId, string updatedBy, DateTimeOffset now)
     {
-        GoogleAnalyticsId = Clean(googleAnalyticsId)?.ToUpperInvariant();
-        GoogleTagManagerId = Clean(googleTagManagerId)?.ToUpperInvariant();
-        GoogleSiteVerification = Clean(googleSiteVerification);
-        BingSiteVerification = Clean(bingSiteVerification);
-        if (GoogleAnalyticsId is not null && !IsAnalyticsId(GoogleAnalyticsId)) throw new ArgumentException("Invalid GA4 id.");
-        if (GoogleTagManagerId is not null && !IsTagManagerId(GoogleTagManagerId)) throw new ArgumentException("Invalid GTM id.");
-        if (GoogleSiteVerification is not null && !IsVerification(GoogleSiteVerification))
-            throw new ArgumentException("Invalid Google verification.");
-        if (BingSiteVerification is not null && !IsVerification(BingSiteVerification))
-            throw new ArgumentException("Invalid Bing verification.");
+        var analyticsId = Clean(googleAnalyticsId)?.ToUpperInvariant();
+        var tagManagerId = Clean(googleTagManagerId)?.ToUpperInvariant();
+        var googleVerification = Clean(googleSiteVerification);
+        var bingVerification = Clean(bingSiteVerification);
+        if (analyticsId is not null && !IsAnalyticsId(analyticsId)) return SiteSeoSettingsErrors.InvalidAnalyticsId();
+        if (tagManagerId is not null && !IsTagManagerId(tagManagerId)) return SiteSeoSettingsErrors.InvalidTagManagerId();
+        if (googleVerification is not null && !IsVerification(googleVerification))
+            return SiteSeoSettingsErrors.InvalidVerification("GoogleSiteVerification");
+        if (bingVerification is not null && !IsVerification(bingVerification))
+            return SiteSeoSettingsErrors.InvalidVerification("BingSiteVerification");
+        GoogleAnalyticsId = analyticsId;
+        GoogleTagManagerId = tagManagerId;
+        GoogleSiteVerification = googleVerification;
+        BingSiteVerification = bingVerification;
         DefaultOgPhotoId = defaultOgPhotoId;
         Revision++;
         UpdatedBy = updatedBy;
         UpdatedAtUtc = now;
+        return DomainResult.Success();
     }
 
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

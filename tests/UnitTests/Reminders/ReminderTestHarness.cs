@@ -1,15 +1,18 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Reminders.Application.Abstractions;
-using Reminders.Application.Dispatch;
-using Reminders.Application.Telegram;
-using Reminders.Application.Telegram.HandleUpdate;
 using Reminders.Domain.Chats;
 using Reminders.Domain.Schedules;
 using Reminders.Domain.Tasks;
 using Reminders.Infrastructure.Persistence;
+using Reminders.Application.Features.Dispatch.Shared;
+using Reminders.Application.Features.Telegram.Commands.HandleTelegramUpdate;
+using Reminders.Application.Features.Telegram.Shared;
+using Reminders.Application.Abstractions.Telegram;
+using Reminders.Application.Features.Telegram.Shared.Chats;
 
 namespace UnitTests.Reminders;
 
@@ -82,7 +85,13 @@ internal sealed class ReminderTestHarness
 
     public ReminderDispatcher Dispatcher() => new(Db, Telegram, Clock, new ReminderOccurrenceGenerator(Db), NullLogger<ReminderDispatcher>.Instance);
 
-    public ReminderButtonHandler Buttons() => new(Db, Telegram, Clock);
+    public ReminderButtonHandler Buttons() => Buttons(Db);
+
+    public ReminderButtonHandler Buttons(RemindersDbContext db) => new(db, Telegram, Clock);
+
+    /// <summary>Another request on the same database, as a second person's press.</summary>
+    public RemindersDbContext OtherRequest(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<RemindersDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
 
     public async Task<ReminderChat> ApprovedGroupAsync()
     {
@@ -96,7 +105,7 @@ internal sealed class ReminderTestHarness
     public async Task<ReminderTask> TaskAsync(ReminderChat chat, DueRule due, DateOnly activeFrom, string title = "Реєстрація ПН")
     {
         var task = ReminderTask.Create(title, ReminderOrganization.PpBrevi,
-            new ReminderSchedule(ReminderPeriodicity.Monthly, due, 5), chat.Id, activeFrom, true, Clock.Now);
+            new ReminderSchedule(ReminderPeriodicity.Monthly, due, 5), chat.Id, activeFrom, true, Clock.Now).Value;
         Db.Tasks.Add(task);
         await Db.SaveChangesAsync();
         return task;

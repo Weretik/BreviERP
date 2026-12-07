@@ -1,3 +1,6 @@
+using BuildingBlocks.Application.Outbox;
+using BuildingBlocks.Infrastructure.Database;
+using BuildingBlocks.Infrastructure.Outbox;
 using Production.Application.Abstractions;
 using Production.Domain.FabricNorms;
 using Production.Domain.Forecast;
@@ -19,8 +22,8 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
     public DbSet<WorkshopEmployee> Employees => Set<WorkshopEmployee>();
     public DbSet<ModelFabricNorm> FabricNorms => Set<ModelFabricNorm>();
     public DbSet<ProductionOrder> Orders => Set<ProductionOrder>();
-    public DbSet<ProductionOrderChange> OrderChanges => Set<ProductionOrderChange>();
-    public DbSet<ProductionOrderFile> OrderFiles => Set<ProductionOrderFile>();
+    public IQueryable<ProductionOrderChange> OrderChanges => Set<ProductionOrderChange>().AsNoTracking();
+    public IQueryable<ProductionOrderFile> OrderFiles => Set<ProductionOrderFile>().AsNoTracking();
     public DbSet<ProductionTelegramDelivery> TelegramDeliveries => Set<ProductionTelegramDelivery>();
     public DbSet<WorkshopSettings> Settings => Set<WorkshopSettings>();
     public DbSet<ProductionWork> Work => Set<ProductionWork>();
@@ -33,10 +36,16 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
     public DbSet<PayrollAdjustment> PayrollAdjustments => Set<PayrollAdjustment>();
     public DbSet<PayrollIssued> PayrollIssued => Set<PayrollIssued>();
     public DbSet<WorkshopArchiveRecord> Archive => Set<WorkshopArchiveRecord>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.AddTypedIds(typeof(ProductionOrder).Assembly);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema(Schema);
+        builder.AddTrigramSearch();
         builder.ApplyConfigurationsFromAssembly(typeof(ProductionDbContext).Assembly);
+        builder.AddOutbox();
     }
 }

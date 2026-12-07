@@ -1,7 +1,13 @@
+using BuildingBlocks.Domain.Identifiers.Products;
+using Media.Domain.Folders;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Events;
+using BuildingBlocks.Domain.Results;
+
 namespace Media.Domain.Files;
 
 /// <summary>A photo stored on the CDN. It is created only after the CDN accepted the file, so every row has a working URL.</summary>
-public sealed class MediaFile
+public sealed class MediaFile : DomainEventSource, IAggregateRoot
 {
     public const int FileNameMaxLength = 255;
     public const int AltMaxLength = 300;
@@ -9,9 +15,29 @@ public sealed class MediaFile
 
     private MediaFile() { }
 
-    public MediaFile(
+    /// <summary>
+    /// A new photo. The file name is the staff's input and is checked as a rule; size, type and storage values come from
+    /// the server and are guarded.
+    /// </summary>
+    public static DomainResult<MediaFile> Create(
         string fileName,
-        int? folderId,
+        MediaFolderId? folderId,
+        string contentType,
+        long sizeInBytes,
+        string storageProvider,
+        string storageKey,
+        string publicUrl,
+        DateTimeOffset now,
+        string? sourceKey = null)
+    {
+        var name = MediaNames.Normalize(fileName, FileNameMaxLength, "fileName");
+        if (name.IsFailure) return name.Error!;
+        return new MediaFile(name.Value, folderId, contentType, sizeInBytes, storageProvider, storageKey, publicUrl, now, sourceKey);
+    }
+
+    private MediaFile(
+        string fileName,
+        MediaFolderId? folderId,
         string contentType,
         long sizeInBytes,
         string storageProvider,
@@ -21,7 +47,7 @@ public sealed class MediaFile
         string? sourceKey = null)
     {
         if (sizeInBytes <= 0) throw new ArgumentOutOfRangeException(nameof(sizeInBytes));
-        FileName = MediaNames.Normalize(fileName, FileNameMaxLength);
+        FileName = fileName;
         FolderId = folderId;
         ContentType = Required(contentType, nameof(contentType));
         SizeInBytes = sizeInBytes;
@@ -31,9 +57,10 @@ public sealed class MediaFile
         SourceKey = NormalizeSourceKey(sourceKey);
         CreatedAt = now;
         UpdatedAt = now;
+        if (SourceKey is null) Raise(new MediaFileRecorded(this, MediaFileAction.Uploaded));
     }
 
-    public int Id { get; private set; }
+    public MediaFileId Id { get; private set; }
 
     /// <summary>The name staff see and search by; the original file name until renamed.</summary>
     public string FileName { get; private set; } = null!;
@@ -42,7 +69,7 @@ public sealed class MediaFile
     public string? Alt { get; private set; }
 
     /// <summary>Null when the photo lies in the library root.</summary>
-    public int? FolderId { get; private set; }
+    public MediaFolderId? FolderId { get; private set; }
 
     public string ContentType { get; private set; } = null!;
     public long SizeInBytes { get; private set; }
@@ -65,19 +92,30 @@ public sealed class MediaFile
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public void Update(string fileName, string? alt, int? folderId, DateTimeOffset now)
+    public DomainResult Update(string fileName, string? alt, MediaFolderId? folderId, DateTimeOffset now)
     {
-        FileName = MediaNames.Normalize(fileName, FileNameMaxLength);
-        Alt = NormalizeAlt(alt);
+        var name = MediaNames.Normalize(fileName, FileNameMaxLength, "fileName");
+        if (name.IsFailure) return name.Error!;
+        var trimmedAlt = string.IsNullOrWhiteSpace(alt) ? null : alt.Trim();
+        if (trimmedAlt?.Length > AltMaxLength) return MediaErrors.AltTooLong(AltMaxLength);
+        Raise(new MediaFileRecorded(this, folderId == FolderId ? MediaFileAction.Changed : MediaFileAction.Moved,
+            FileName, Alt));
+        FileName = name.Value;
+        Alt = trimmedAlt;
+        FolderId = folderId;
+        UpdatedAt = now;
+        return DomainResult.Success();
+    }
+
+    public void MoveTo(MediaFolderId? folderId, DateTimeOffset now)
+    {
+        if (folderId != FolderId) Raise(new MediaFileRecorded(this, MediaFileAction.Moved));
         FolderId = folderId;
         UpdatedAt = now;
     }
 
-    public void MoveTo(int? folderId, DateTimeOffset now)
-    {
-        FolderId = folderId;
-        UpdatedAt = now;
-    }
+    /// <summary>Tells «Журнал дій» that the photo is being deleted; call it before removing it.</summary>
+    public void MarkDeleted() => Raise(new MediaFileRecorded(this, MediaFileAction.Deleted));
 
     /// <summary>Records the image size and preview. Unreadable images keep null values but count as processed.</summary>
     public void SetImage(int? width, int? height, string? thumbnailStorageKey, string? thumbnailUrl, DateTimeOffset now)
@@ -90,14 +128,6 @@ public sealed class MediaFile
         ThumbnailStorageKey = thumbnailStorageKey?.Trim();
         ThumbnailUrl = thumbnailUrl?.Trim();
         ImageProcessedAt = now;
-    }
-
-    private static string? NormalizeAlt(string? alt)
-    {
-        if (string.IsNullOrWhiteSpace(alt)) return null;
-        var trimmed = alt.Trim();
-        if (trimmed.Length > AltMaxLength) throw new ArgumentException($"Alt must not exceed {AltMaxLength} characters.", nameof(alt));
-        return trimmed;
     }
 
     private static string? NormalizeSourceKey(string? sourceKey)

@@ -1,10 +1,13 @@
-using Crm.Application.Tasks.GetTaskBoard;
-using Crm.Application.Tasks.Access;
-using Crm.Application.Tasks.ChangeTaskStatus;
-using Crm.Application.Tasks.Contracts;
-using Crm.Application.Tasks.CreateTask;
-using Crm.Application.Tasks.GetTasks;
+using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Tasks;
+using Crm.Application.Features.Tasks.Commands.ChangeTaskStatus;
+using Crm.Application.Features.Tasks.Commands.CreateTask;
+using Crm.Application.Features.Tasks.Queries.GetTaskBoard;
+using Crm.Application.Features.Tasks.Queries.GetTasks;
+using Crm.Application.Features.Tasks.Shared;
+using Crm.Application.Features.Tasks.Shared.Access;
+using Crm.Domain.Tasks.Enums;
+using Crm.Domain.Tasks.ValueObjects;
 
 namespace UnitTests.Crm.Tasks;
 
@@ -12,11 +15,11 @@ namespace UnitTests.Crm.Tasks;
 public sealed class ManagerTaskRulesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 4, 10, 0, 0, TimeSpan.Zero);
-    private static readonly ManagerTaskPerson Director = new(1, "Директор");
+    private static readonly ManagerTaskPerson Director = new(new UserId(1), "Директор");
     private static readonly TaskActor Admin = new(1, true);
 
     private static ManagerTask Task(int dueInHours = 24, bool urgent = false) =>
-        new(new ManagerTaskDraft(" Передзвонити ", "  ", new ManagerTaskPerson(17, "Ольга"), Now.AddHours(dueInHours),
+        ManagerTask.Create(new ManagerTaskDraft(" Передзвонити ", "  ", new ManagerTaskPerson(new UserId(17), "Ольга"), Now.AddHours(dueInHours),
             urgent, null, "ignored", [new ManagerTaskStepDraft(" Крок ", false)]), Director, Now);
 
     private static SaveTaskInput Input(string title = "Передзвонити", int assignee = 17, int steps = 1) =>
@@ -69,7 +72,7 @@ public sealed class ManagerTaskRulesTests
     [Test]
     public void SidePanelRules()
     {
-        var validator = new CreateTaskCommandValidator();
+        var validator = new CreateTaskValidator();
         Assert.That(validator.Validate(new CreateTaskCommand(Admin, Input())).IsValid, Is.True);
         Assert.That(validator.Validate(new CreateTaskCommand(Admin, Input(title: "  "))).IsValid, Is.False);
         Assert.That(validator.Validate(new CreateTaskCommand(Admin, Input(title: new string('a', 201)))).IsValid, Is.False);
@@ -86,15 +89,16 @@ public sealed class ManagerTaskRulesTests
     [TestCase("Overdue", false)]
     [TestCase("done", false)]
     public void OnlyKnownStatusNames(string status, bool valid) =>
-        Assert.That(new ChangeTaskStatusCommandValidator()
+        Assert.That(new ChangeTaskStatusValidator()
             .Validate(new ChangeTaskStatusCommand(Admin, 1, 1, status)).IsValid, Is.EqualTo(valid));
 
     [TestCase(null, true)]
     [TestCase("Overdue", true)]
-    [TestCase("All", false)]
+    [TestCase("All", true)]
+    [TestCase("Everything", false)]
     [TestCase("2", false)]
     public void OnlyKnownListFilters(string? filter, bool valid) =>
-        Assert.That(new GetTasksQueryValidator().Validate(new GetTasksQuery(Admin, null, filter, null)).IsValid,
+        Assert.That(new GetTasksValidator().Validate(new GetTasksQuery(Admin, null, filter, null)).IsValid,
             Is.EqualTo(valid));
 
     [Test]

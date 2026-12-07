@@ -4,6 +4,7 @@ using Reminders.Domain.Identifiers;
 using Reminders.Domain.Occurrences;
 using Reminders.Domain.Tasks;
 
+
 namespace Reminders.Infrastructure.Persistence.Configurations;
 
 public sealed class ReminderOccurrenceConfiguration : IEntityTypeConfiguration<ReminderOccurrence>
@@ -16,6 +17,7 @@ public sealed class ReminderOccurrenceConfiguration : IEntityTypeConfiguration<R
         b.Property(x => x.TaskId).HasConversion(x => x.Value, x => new ReminderTaskId(x));
         b.Property(x => x.Periodicity).HasConversion<int>();
         b.Property(x => x.Status).HasConversion<int>();
+        b.Property(x => x.Version).IsConcurrencyToken();
         b.OwnsOne(x => x.ClosedBy, a => ConfigureActor(a, "ClosedBy"));
         b.OwnsOne(x => x.PostponedBy, a => ConfigureActor(a, "PostponedBy"));
         b.HasMany(x => x.Actions).WithOne().HasForeignKey("OccurrenceId").IsRequired().OnDelete(DeleteBehavior.Cascade);
@@ -25,7 +27,6 @@ public sealed class ReminderOccurrenceConfiguration : IEntityTypeConfiguration<R
         b.HasIndex(x => new { x.TaskId, x.PeriodStart }).IsUnique();
         b.HasIndex(x => new { x.Status, x.DueDate });
         b.Ignore(x => x.Period);
-        b.Ignore(x => x.DomainEvents);
     }
 
     internal static void ConfigureActor<T>(OwnedNavigationBuilder<T, ReminderActor> actor, string prefix) where T : class

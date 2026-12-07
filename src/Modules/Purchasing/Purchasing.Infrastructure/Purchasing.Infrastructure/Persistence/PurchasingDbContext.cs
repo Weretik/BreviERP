@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Purchasing.Application.Abstractions;
 using Purchasing.Domain.Documents;
@@ -24,7 +25,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
     public DbSet<PurchaseCheckedDocument> CheckedDocuments => Set<PurchaseCheckedDocument>();
     public DbSet<PurchaseCheckedDocumentHistory> CheckedDocumentHistory => Set<PurchaseCheckedDocumentHistory>();
     public DbSet<PurchaseRecognitionAttempt> RecognitionAttempts => Set<PurchaseRecognitionAttempt>();
-    public DbSet<PurchasePayment> Payments => Set<PurchasePayment>();
+    public IQueryable<PurchasePayment> Payments => Set<PurchasePayment>().AsNoTracking();
 
     public async Task<IPurchaseWriteScope?> TryBeginWriteAsync(CancellationToken cancellationToken)
     {
@@ -37,9 +38,13 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
         return null;
     }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.AddTypedIds(typeof(PurchaseMessage).Assembly);
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema(Schema);
+        builder.AddTrigramSearch();
         builder.ApplyConfigurationsFromAssembly(typeof(PurchasingDbContext).Assembly);
     }
 }

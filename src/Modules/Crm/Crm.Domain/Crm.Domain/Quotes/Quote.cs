@@ -1,17 +1,42 @@
+using BuildingBlocks.Domain;
+using BuildingBlocks.Domain.Identifiers.Orders;
+using BuildingBlocks.Domain.Identifiers.People;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
+using Crm.Domain.Quotes.Enums;
+using Crm.Domain.Quotes.Errors;
+using Crm.Domain.Quotes.Items;
+using Crm.Domain.Quotes.ValueObjects;
+
 namespace Crm.Domain.Quotes;
 
 /// <summary>
 /// A commercial proposal (КП). The author never changes; the responsible person sees and edits it (R-01, R-02).
-/// <see cref="Version"/> grows with every change and guards against stale saves (R-12).
+/// <see cref="Version"/> grows with every change and guards against stale saves (R-12). Every history line a person
+/// adds is also raised as <see cref="QuoteRecorded"/> for «Журнал дій» (ACT-001).
 /// </summary>
-public sealed class Quote
+public sealed class Quote : DomainEventSource, IAggregateRoot
 {
     private readonly List<QuoteItem> _items = [];
-    private readonly List<QuoteEvent> _events = [];
+    private readonly List<QuoteEvent> _newEvents = [];
+
+    /// <summary>The fields before the first change of this command, for the changed fields of «Журнал дій».</summary>
+    private QuoteSnapshot? _before;
 
     private Quote() { }
 
-    public Quote(QuoteNumber number, QuoteKind kind, QuotePerson author, QuoteHeader header,
+    /// <summary>A new draft; the author is also responsible.</summary>
+    public static DomainResult<Quote> Create(QuoteNumber number, QuoteKind kind, QuotePerson author, QuoteHeader header,
+        IEnumerable<QuoteItem> items, DateTimeOffset now, RequestKey? request = null)
+    {
+        var valid = CheckHeader(header);
+        if (valid.IsFailure) return valid.Error!;
+        var quote = new Quote(number, kind, author, header, items, now) { CreateRequestId = request?.Id, CreateRequestHash = request?.Hash };
+        quote.RaiseRecorded(QuoteEventKind.Created, null);
+        return quote;
+    }
+
+    private Quote(QuoteNumber number, QuoteKind kind, QuotePerson author, QuoteHeader header,
         IEnumerable<QuoteItem> items, DateTimeOffset now)
     {
         Number = number.ToString();
@@ -29,10 +54,10 @@ public sealed class Quote
         Version = 1;
         ApplyHeader(header);
         _items.AddRange(items);
-        Record(QuoteEventKind.Created, author, null, now);
+        AddHistory(QuoteEventKind.Created, author, null, now);
     }
 
-    public long Id { get; private set; }
+    public QuoteId Id { get; private set; }
     public string Number { get; private set; } = null!;
     public int NumberYear { get; private set; }
     public int NumberMonth { get; private set; }
@@ -43,16 +68,23 @@ public sealed class Quote
     /// <summary>«Внутрішня назва клієнта / запиту»; only staff see it.</summary>
     public string InternalName { get; private set; } = null!;
 
-    /// <summary>A Crm customer (KeepinCRM client).</summary>
-    public long? CustomerId { get; private set; }
+    /// <summary>A Crm customer (KeepinCRM client); set together with <see cref="CustomerPublicId"/>.</summary>
+    public CustomerId? CustomerId { get; private set; }
+
+    /// <summary>The same customer's public id: the client card lists its КП by it (CARD-001 R-02).</summary>
+    public Guid? CustomerPublicId { get; private set; }
+
+    /// <summary>The linked customer, or null for a КП typed by hand.</summary>
+    public QuoteCustomer? Customer =>
+        CustomerId is { } id && CustomerPublicId is { } publicId ? new QuoteCustomer(id, publicId) : null;
 
     public string? RecipientName { get; private set; }
     public string? CompanyName { get; private set; }
     public string? ClientComment { get; private set; }
     public string? ManagerNote { get; private set; }
-    public int AuthorUserId { get; private set; }
+    public UserId AuthorUserId { get; private set; }
     public string AuthorName { get; private set; } = null!;
-    public int ResponsibleUserId { get; private set; }
+    public UserId ResponsibleUserId { get; private set; }
     public string ResponsibleName { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -93,22 +125,31 @@ public sealed class Quote
 
     public int Version { get; private set; }
 
+    /// <summary>The create or copy attempt; a repeat with the same id returns this КП (unique).</summary>
+    public Guid? CreateRequestId { get; private init; }
+    /// <summary>Hash of what the create request asked for; a repeat with other data answers 409.</summary>
+    public string? CreateRequestHash { get; private init; }
+
     public IReadOnlyList<QuoteItem> Items => _items;
 
     /// <summary>History lines added in this change; saved ones are read by a separate query.</summary>
-    public IReadOnlyList<QuoteEvent> Events => _events;
+    /// <summary>
+    /// History lines this change adds. The saved «Історія змін» is its own records (read through <c>QuoteEvents</c>)
+    /// and is never loaded with the КП, because it grows with every edit.
+    /// </summary>
+    public IReadOnlyList<QuoteEvent> NewEvents => _newEvents;
 
     /// <summary>
     /// «Копіювати КП» (R-24): a new draft with the same header, introduction and items with their saved prices. The
     /// person who copies becomes its author and responsible.
     /// </summary>
-    public Quote CopyAs(QuoteNumber number, QuotePerson author, DateTimeOffset now)
+    public Quote CopyAs(QuoteNumber number, QuotePerson author, DateTimeOffset now, RequestKey? request = null)
     {
         var copy = new Quote(number, Kind, author,
-            new QuoteHeader(InternalName, CustomerId, RecipientName, CompanyName, ClientComment, ManagerNote),
-            _items.OrderBy(x => x.Position).Select(x => x.Copy()), now);
-        if (Introduction is { } introduction) copy.SetIntroduction(introduction);
-        copy._events.Clear(); // the copy starts its history with «Копія КП N» instead of «Створено»
+            new QuoteHeader(InternalName, Customer, RecipientName, CompanyName, ClientComment, ManagerNote),
+            _items.OrderBy(x => x.Position).Select(x => x.Copy()), now) { CreateRequestId = request?.Id, CreateRequestHash = request?.Hash };
+        if (Introduction is { } introduction) copy.ApplyIntroduction(introduction);
+        copy._newEvents.Clear(); // the copy starts its history with «Копія КП N» instead of «Створено»
         copy.Record(QuoteEventKind.Copied, author, $"Копія КП {Number}", now);
         return copy;
     }
@@ -117,31 +158,54 @@ public sealed class Quote
     /// A КП transferred from the old calculator (R-25): its number, people, dates, status and items as they were there,
     /// with its history: created, the given lines (letters, transfers) and the import line with <paramref name="note"/>.
     /// </summary>
-    public static Quote Import(QuoteImportedState state, QuoteHeader header, IEnumerable<QuoteItem> items,
+    public static DomainResult<Quote> Import(QuoteImportedState state, QuoteHeader header, IEnumerable<QuoteItem> items,
         QuoteIntroduction? introduction, IEnumerable<QuoteImportedEvent> events, QuotePerson importedBy, string note,
         DateTimeOffset now)
     {
+        var valid = CheckHeader(header);
+        if (valid.IsFailure) return valid.Error!;
         var quote = new Quote(state.Number, state.Kind, state.Author, header, items, state.CreatedAt)
         {
             ResponsibleUserId = state.Responsible.UserId,
             ResponsibleName = state.Responsible.Name,
             UpdatedAt = state.UpdatedAt,
         };
-        if (introduction is not null) quote.SetIntroduction(introduction);
+        if (introduction is not null) quote.ApplyIntroduction(introduction);
         if (state.Sent)
         {
             quote.Status = QuoteStatus.Sent;
             quote.LastSentAt = state.LastSentAt ?? state.UpdatedAt;
         }
 
-        foreach (var line in events) quote.Record(line.Kind, line.Actor, line.Details, line.At);
-        quote.Record(QuoteEventKind.Imported, importedBy, note, now);
+        foreach (var line in events) quote.AddHistory(line.Kind, line.Actor, line.Details, line.At);
+        quote.AddHistory(QuoteEventKind.Imported, importedBy, note, now);
         return quote;
     }
 
-    /// <summary>Adds a history line; the caller records what the change was.</summary>
-    public void Record(QuoteEventKind kind, QuotePerson actor, string? details, DateTimeOffset at) =>
-        _events.Add(new QuoteEvent(kind, actor, details, at));
+    /// <summary>Adds a history line and raises it for «Журнал дій»; the caller records what the change was.</summary>
+    public void Record(QuoteEventKind kind, QuotePerson actor, string? details, DateTimeOffset at)
+    {
+        AddHistory(kind, actor, details, at);
+        RaiseRecorded(kind, details);
+    }
+
+    /// <summary>«Видалити КП»: the last event of the КП, raised before the handler removes it.</summary>
+    public void MarkDeleted() => Raise(new QuoteDeleted(Id.Value, Number, InternalName));
+
+    /// <summary>The fields «Журнал дій» compares.</summary>
+    public QuoteSnapshot Snapshot() => new(InternalName, CustomerPublicId, RecipientName, CompanyName, ClientComment,
+        ManagerNote, _items.Count, IntroLayout, RecipientEmail, LetterName, LetterSubject, LetterBody);
+
+    private void AddHistory(QuoteEventKind kind, QuotePerson actor, string? details, DateTimeOffset at) =>
+        _newEvents.Add(new QuoteEvent(kind, actor, details, at));
+
+    private void RaiseRecorded(QuoteEventKind kind, string? details)
+    {
+        Raise(new QuoteRecorded(this, kind, details, _before, Snapshot()));
+        _before = null;
+    }
+
+    private void Remember() => _before ??= Snapshot();
 
     /// <summary>A КП of the removed «Архів» that a production order keeps returns to the list (R-23).</summary>
     public void ReturnFromLegacyArchive(QuotePerson person, DateTimeOffset now)
@@ -154,28 +218,39 @@ public sealed class Quote
     }
 
     /// <summary>Replaces the header and the whole item list in one change.</summary>
-    public void Update(QuoteHeader header, IEnumerable<QuoteItem> items, DateTimeOffset now)
+    public DomainResult Update(QuoteHeader header, IEnumerable<QuoteItem> items, DateTimeOffset now)
     {
+        var valid = CheckHeader(header);
+        if (valid.IsFailure) return valid;
+        Remember();
         ApplyHeader(header);
         _items.Clear();
         _items.AddRange(items);
         Touch(now);
+        return DomainResult.Success();
     }
 
     /// <summary>Appends one item after the others («Додати в КП»).</summary>
-    public void AddItem(QuoteItem item, DateTimeOffset now)
+    public DomainResult AddItem(QuoteItem item, DateTimeOffset now)
     {
-        if (_items.Count >= QuoteLimits.MaxItems)
-            throw new InvalidOperationException($"A КП holds at most {QuoteLimits.MaxItems} items.");
+        if (_items.Count >= QuoteLimits.MaxItems) return QuoteErrors.TooManyItems();
+        Remember();
         _items.Add(item);
         Touch(now);
+        return DomainResult.Success();
     }
 
     /// <summary>The fields only an introduction has; the caller replaces the header and items in the same change.</summary>
-    public void SetIntroduction(QuoteIntroduction introduction)
+    public DomainResult SetIntroduction(QuoteIntroduction introduction)
     {
-        if (Kind != QuoteKind.Introduction)
-            throw new InvalidOperationException("Only a «КП для знайомства» has a layout.");
+        if (Kind != QuoteKind.Introduction) return QuoteErrors.NotIntroduction();
+        Remember();
+        ApplyIntroduction(introduction);
+        return DomainResult.Success();
+    }
+
+    private void ApplyIntroduction(QuoteIntroduction introduction)
+    {
         IntroLayout = introduction.Layout;
         RecipientEmail = QuoteText.Normalize(introduction.RecipientEmail)?.ToLowerInvariant();
         LetterName = QuoteText.Normalize(introduction.LetterName);
@@ -206,12 +281,14 @@ public sealed class Quote
         Version++;
     }
 
+    private static DomainResult CheckHeader(QuoteHeader header) =>
+        DomainResult.Ensure(!string.IsNullOrWhiteSpace(header.InternalName), QuoteErrors.InternalNameRequired);
+
     private void ApplyHeader(QuoteHeader header)
     {
-        if (string.IsNullOrWhiteSpace(header.InternalName))
-            throw new ArgumentException("A КП needs an internal client or request name.", nameof(header));
         InternalName = header.InternalName.Trim();
-        CustomerId = header.CustomerId;
+        CustomerId = header.Customer?.Id;
+        CustomerPublicId = header.Customer?.PublicId;
         RecipientName = QuoteText.Normalize(header.RecipientName);
         CompanyName = QuoteText.Normalize(header.CompanyName);
         ClientComment = QuoteText.Normalize(header.ClientComment);
@@ -255,7 +332,7 @@ public sealed record QuoteImportedEvent(QuoteEventKind Kind, QuotePerson Actor, 
 /// <summary>The fields above the items (R-04).</summary>
 public sealed record QuoteHeader(
     string InternalName,
-    long? CustomerId,
+    QuoteCustomer? Customer,
     string? RecipientName,
     string? CompanyName,
     string? ClientComment,

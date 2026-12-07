@@ -2,9 +2,6 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     </PropertyGroup>
     
@@ -13,33 +10,33 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Seeders\Fabrics\Data\fabric.json">
-            <Link>Seeders\Fabrics\Data\fabric.json</Link>
+        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\Fabrics\Data\fabric.json">
+            <Link>Persistence\Seeding\Fabrics\Data\fabric.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Seeders\GarmentAccessories\Data\garment-accessory.json">
-            <Link>Seeders\GarmentAccessories\Data\garment-accessory.json</Link>
+        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\GarmentAccessories\Data\garment-accessory.json">
+            <Link>Persistence\Seeding\GarmentAccessories\Data\garment-accessory.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Seeders\GarmentParts\Data\garment_part.json">
-            <Link>Seeders\GarmentParts\Data\garment_part.json</Link>
+        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\GarmentParts\Data\garment_part.json">
+            <Link>Persistence\Seeding\GarmentParts\Data\garment_part.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Seeders\GarmentPartOperations\Data\garment_part_operation.json">
-            <Link>Seeders\GarmentPartOperations\Data\garment_part_operation.json</Link>
+        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\GarmentPartOperations\Data\garment_part_operation.json">
+            <Link>Persistence\Seeding\GarmentPartOperations\Data\garment_part_operation.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Catalog\Catalog.Infrastructure\Catalog.Infrastructure\Seeders\ProductCategories\Data\product_category.json">
-            <Link>Seeders\ProductCategories\Data\product_category.json</Link>
+        <Content Include="..\..\Modules\Catalog\Catalog.Infrastructure\Catalog.Infrastructure\Persistence\Seeding\ProductCategories\Data\product_category.json">
+            <Link>Persistence\Seeding\ProductCategories\Data\product_category.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Seeders\Suppliers\Data\supplier.json">
-            <Link>Seeders\Suppliers\Data\supplier.json</Link>
+        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\Suppliers\Data\supplier.json">
+            <Link>Persistence\Seeding\Suppliers\Data\supplier.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
@@ -51,10 +48,6 @@
       </Content>
     </ItemGroup>
 
-    <ItemGroup>
-        <!-- The daily «leads» step needs the managers of Host.Api to take leads named in the sheet (LEAD-001). -->
-        <Compile Include="..\Host.Api\Crm\TaskStaffReader.cs" Link="Crm\TaskStaffReader.cs" />
-    </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
@@ -66,6 +59,8 @@
       <ProjectReference Include="..\..\Modules\Identity\Identity.Infrastructure\Identity.Infrastructure\Identity.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Reference.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Reminders\Reminders.Infrastructure\Reminders.Infrastructure\Reminders.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Scheduling\Scheduling.Infrastructure\Scheduling.Infrastructure\Scheduling.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\ActivityLog\ActivityLog.Infrastructure\ActivityLog.Infrastructure\ActivityLog.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Media\Media.Infrastructure\Media.Infrastructure\Media.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Production\Production.Infrastructure\Production.Infrastructure\Production.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Purchasing\Purchasing.Infrastructure\Purchasing.Infrastructure\Purchasing.Infrastructure.csproj" />
@@ -75,7 +70,11 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
+      <PackageReference Include="Mediator.SourceGenerator">
+        <PrivateAssets>all</PrivateAssets>
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      </PackageReference>
+      <PackageReference Include="Serilog.AspNetCore" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     </ItemGroup>
 </Project>

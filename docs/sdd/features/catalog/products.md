@@ -2,6 +2,8 @@
 
 **Static code review:** 2026-10-16. **Module:** catalog.
 
+Supplier card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/v1/products?supplierId=` lists PPE and sewing products whose supplier is that supplier.
+
 Create, read, full replacement, and deletion of Sewing and PPE products.
 
 The «Товари» page ([CAT-006](../../specs/catalog/006-products-page/README.md)) lists products per type with their working fields kept in the product catalog profile: code (model ID or PPE site article), section from Reference «Типи і розділи», season, active, the director's check and date, the link to the current public site (quotes take photos from it, temporary) and the short description for a quote. Site texts, SEO and photos stay in the database for the planned [Content module](../../specs/content/001-site-content/README.md).
@@ -12,7 +14,7 @@ The one-time sheet import ([CAT-010](../../specs/catalog/010-sheet-product-impor
 
 The «Товари» list is one server request per page ([CAT-013](../../specs/catalog/013-product-list-page/README.md)): `GET /api/v1/products/overview` searches, filters, sorts and pages the rows and returns them with their published prices, fabric variants (with fabric names) and, only when a price is missing, the reasons; `GET /api/v1/products/{id}/overview` returns one row for the card. Nothing is recalculated for the list; PPE rows get the live rule price. Sewing prices are published automatically after every change of their inputs ([CAT-012](../../specs/catalog/012-sewing-price-auto-publication/README.md), see [Sewing pricing](sewing-pricing.md)).
 
-Product photos ([CAT-018](../../specs/catalog/018-product-photos-and-old-site-import/README.md)): `GET/PUT /api/v1/products/{id}/photos` list and save the card tab «Фото» (order, main photo; saving is Admin only); the «Товари» row carries `mainPhotoUrl`, and `active=true|false` filters active or switched-off rows. `POST /api/v1/products/old-site-photo-import` brings old-site photos into the Media folder «Старий сайт» by source key and creates missing sewing models switched off; a dry run first, then parts of 20.
+Product photos ([CAT-018](../../specs/catalog/018-product-photos-and-old-site-import/README.md)): `GET/PUT /api/v1/products/{id}/photos` list and save the card tab «Фото» (order, main photo; saving needs the edit action of «Товари», ACC-002); the «Товари» row carries `mainPhotoUrl`, and `active=true|false` filters active or switched-off rows. `POST /api/v1/products/old-site-photo-import` brings old-site photos into the Media folder «Старий сайт» by source key and creates missing sewing models switched off; a dry run first, then parts of 20.
 
 Products and composition lines have no review, «required» or check marks ([CAT-014](../../specs/catalog/014-remove-review-marks/README.md)): nothing blocks a price on review.
 
@@ -20,7 +22,7 @@ The [Sewing Article/composition extension](sewing-composition.md) adds fabric va
 
 ## Structure and Relationships
 
-[ProductsController](../../../../src/Modules/Catalog/Catalog.Api/Catalog.Api/Controllers/ProductsController.cs) invokes the [create handler](../../../../src/Modules/Catalog/Catalog.Application/Catalog.Application/Features/Product/Create/CreateProductCommandHandler.cs) and the replace/delete/read handlers. [Product](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Entities/Product.cs) owns categories, photos, description, and either [Sewing](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Entities/Sewing/SewingProductDetails.cs) or [PPE](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Entities/Ppe/PpeProductDetails.cs) details. The handler validates IDs in Reference through the read boundary, and [CatalogDbContext](../../../../src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/DataBase/CatalogDbContext.cs) persists the aggregate.
+[ProductsEndpoints](../../../../src/Modules/Catalog/Catalog.Api/Catalog.Api/Endpoints/Product/ProductsEndpoints.cs) invokes the [create handler](../../../../src/Modules/Catalog/Catalog.Application/Catalog.Application/Features/Product/Commands/CreateProduct/CreateProductHandler.cs) and the replace/delete/read handlers. [Product](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Product.cs) owns categories, photos, description, and either [Sewing](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Sewing/SewingProductDetails.cs) or [PPE](../../../../src/Modules/Catalog/Catalog.Domain/Catalog.Domain/Products/Ppe/PpeProductDetails.cs) details. The handler validates IDs in Reference through the read boundary, and [CatalogDbContext](../../../../src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/Persistence/CatalogDbContext.cs) persists the aggregate.
 
 ## Code Structure
 
@@ -29,45 +31,46 @@ Verified entry points and key feature components are shown; the tree does not li
 ```text
 src/
 └── Modules/Catalog/
-    ├── Catalog.Api/Catalog.Api/Controllers/ProductsController.cs  # HTTP entry point
-    ├── Catalog.Api/Catalog.Api/Controllers/ProductOverviewController.cs  # «Товари» page API
+    ├── Catalog.Api/Catalog.Api/Endpoints/Product/ProductsEndpoints.cs  # HTTP entry point (Minimal API group, one <UseCase>/ folder per use case)
+    ├── Catalog.Api/Catalog.Api/Endpoints/Overview/ProductOverviewEndpoints.cs  # «Товари» page API
+    ├── Catalog.Api/Catalog.Api/Endpoints/Shared/PagedInfoResponse.cs  # page numbers of the product list response
     ├── Catalog.Application/Catalog.Application/Features/Product/
-    │   ├── Create/CreateProductCommandHandler.cs  # use case handler
-    │   ├── Delete/DeleteProductCommandHandler.cs  # use case handler
-    │   ├── GetAdminDetail/GetAdminProductDetailQueryHandler.cs  # use case handler
-    │   ├── GetAdminList/GetAdminProductsQueryHandler.cs  # use case handler
-    │   ├── Overview/CodeCheck/GetProductCodeCheckQueryHandler.cs  # free code and next MOD-XXX
-    │   ├── Overview/Create/CreateCatalogProductCommandHandler.cs  # «Новий ЗІЗ» / «Нова модель»
-    │   ├── Overview/GetList/GetProductOverviewPageQueryHandler.cs  # «Товари» page (CAT-013)
-    │   ├── Overview/GetList/ProductOverviewListing.cs  # search, filters, sort, page
-    │   ├── Overview/GetOne/GetProductOverviewItemQueryHandler.cs  # one row for the card
-    │   ├── Overview/Shared/Items/ProductOverviewItemReader.cs  # rows with published prices
-    │   ├── Overview/Shared/SewingModelCodes.cs  # next MOD-XXX
-    │   ├── Overview/Update/UpdateProductOverviewCommandHandler.cs  # «Товари» page fields
-    │   ├── Overview/Shared/ProductSlugCandidates.cs  # slug choices for a new product
-    │   ├── Photos/SetPhotos/SetProductPhotosCommandHandler.cs  # tab «Фото» save (CAT-018)
-    │   ├── Photos/SkuIndex/GetProductSkuIndexQueryHandler.cs  # products by sale SKU for imports
-    │   ├── OldSitePhotoImport/ImportOldSitePhotosCommandHandler.cs  # old-site photos and models (CAT-018)
-    │   ├── SheetImport/ImportSheetProductsCommandHandler.cs  # sheet import (CAT-010)
-    │   ├── SheetImport/Planning/SheetImportPlanner.cs  # pure plan and report
-    │   └── Update/ReplaceProductCommandHandler.cs  # use case handler
-    ├── Catalog.Domain/Catalog.Domain/Products/Entities/
+    │   ├── Commands/CreateProduct/CreateProductHandler.cs  # use case handler
+    │   ├── Commands/DeleteProduct/DeleteProductHandler.cs  # use case handler
+    │   ├── Queries/GetAdminProductDetail/GetAdminProductDetailHandler.cs  # use case handler
+    │   ├── Queries/GetAdminProducts/GetAdminProductsHandler.cs  # use case handler
+    │   ├── Queries/GetProductCodeCheck/GetProductCodeCheckHandler.cs  # free code and next MOD-XXX
+    │   ├── Commands/CreateCatalogProduct/CreateCatalogProductHandler.cs  # «Новий ЗІЗ» / «Нова модель»
+    │   ├── Queries/GetProductOverviewPage/GetProductOverviewPageHandler.cs  # «Товари» page (CAT-013)
+    │   ├── Queries/GetProductOverviewPage/ProductOverviewListing.cs  # search, filters, sort, page
+    │   ├── Queries/GetProductOverviewItem/GetProductOverviewItemHandler.cs  # one row for the card
+    │   ├── Shared/Overview/Items/ProductOverviewItemReader.cs  # rows with published prices
+    │   ├── Shared/Overview/SewingModelCodes.cs  # next MOD-XXX
+    │   ├── Commands/UpdateProductOverview/UpdateProductOverviewHandler.cs  # «Товари» page fields
+    │   ├── Shared/Overview/ProductSlugCandidates.cs  # slug choices for a new product
+    │   ├── Commands/SetProductPhotos/SetProductPhotosHandler.cs  # tab «Фото» save (CAT-018)
+    │   ├── Queries/GetProductSkuIndex/GetProductSkuIndexHandler.cs  # products by sale SKU for imports
+    │   ├── Commands/ImportOldSitePhotos/ImportOldSitePhotosHandler.cs  # old-site photos and models (CAT-018)
+    │   ├── Commands/ImportSheetProducts/ImportSheetProductsHandler.cs  # sheet import (CAT-010)
+    │   ├── Commands/ImportSheetProducts/SheetImportPlanner.cs  # pure plan and report
+    │   └── Commands/ReplaceProduct/ReplaceProductHandler.cs  # use case handler
+    ├── Catalog.Domain/Catalog.Domain/Products/
     │   ├── Ppe/PpeProductDetails.cs  # domain model
     │   ├── Product.cs  # domain model
     │   ├── Product.Overview.cs  # code and «Товари» page fields
     │   ├── Product.PhotoList.cs  # photo order and main photo (CAT-018)
     │   ├── ProductCatalogProfile.cs  # sheet row fields, section ID
     │   └── Sewing/SewingProductDetails.cs  # domain model
-    ├── Catalog.Infrastructure/Catalog.Infrastructure/Products/SheetImport/SheetProductImportStore.cs  # one-transaction import write
-    ├── Catalog.Infrastructure/Catalog.Infrastructure/Products/Overview/ProductOverviewVariantReader.cs  # variants, fabrics, prices in one query
-    └── Catalog.Infrastructure/Catalog.Infrastructure/DataBase/CatalogDbContext.cs  # data context
+    ├── Catalog.Infrastructure/Catalog.Infrastructure/Persistence/Repositories/Products/SheetProductImportStore.cs  # one-transaction import write
+    ├── Catalog.Infrastructure/Catalog.Infrastructure/Persistence/Repositories/Products/ProductOverviewVariantReader.cs  # variants, fabrics, prices in one query
+    └── Catalog.Infrastructure/Catalog.Infrastructure/Persistence/CatalogDbContext.cs  # data context
 ```
 
 ## Structure Diagram
 
 ```mermaid
 flowchart LR
-    A["ProductsController"] --> B["Create, replace, delete, and read handlers"]
+    A["ProductsEndpoints"] --> B["Create, replace, delete, and read handlers"]
     B --> C["Reference ID validation"]
     B --> D["Product"]
     D --> E["Categories, photos, and description"]
@@ -80,8 +83,8 @@ flowchart LR
 
 ## Tests
 
-- `tests/UnitTests/Product*Tests.cs` (incl. `ProductOverviewTests.cs`, `ProductOverviewListingTests.cs`), `tests/UnitTests/CatalogProductCreation*Tests.cs`, `tests/UnitTests/CatalogSheetImport*Tests.cs`, `tests/UnitTests/GetProductListRequestMapperTests.cs`, `tests/UnitTests/UnitTest1.cs` (ProductDomainTests), `tests/UnitTests/ProductPhotoListTests.cs`, `tests/UnitTests/OldSitePhotoImportTests.cs`
-- `tests/IntegrationTests/ProductsApiTests.cs`, `tests/IntegrationTests/ProductDeletionTests.cs`, `tests/IntegrationTests/CatalogProductPersistenceTests.cs`, `tests/IntegrationTests/GetAdminProductsSpecTests.cs`, `tests/IntegrationTests/CatalogSheetImportStoreTests.cs` (list page, prices and automatic publication), `tests/IntegrationTests/ProductPhotoPersistenceTests.cs`
+- `tests/UnitTests/Catalog/Products/Product*Tests.cs` (incl. `ProductOverviewTests.cs`, `ProductOverviewListingTests.cs`), `tests/UnitTests/Catalog/Products/CatalogProductCreation*Tests.cs`, `tests/UnitTests/Catalog/SheetImport/CatalogSheetImport*Tests.cs`, `tests/UnitTests/Catalog/Products/Overview/GetProductListRequestMapperTests.cs`, `tests/UnitTests/Catalog/Products/ProductDomainTests.cs` (ProductDomainTests), `tests/UnitTests/Catalog/Products/Photos/ProductPhotoListTests.cs`, `tests/UnitTests/Catalog/Products/Photos/OldSitePhotoImportTests.cs`
+- `tests/IntegrationTests/Catalog/Products/ProductsApiTests.cs`, `tests/IntegrationTests/Catalog/Products/ProductDeletionTests.cs`, `tests/IntegrationTests/Catalog/Products/CatalogProductPersistenceTests.cs`, `tests/IntegrationTests/Catalog/Products/GetAdminProductsSpecTests.cs`, `tests/IntegrationTests/Catalog/SheetImport/CatalogSheetImportStoreTests.cs` (list page, prices and automatic publication), `tests/IntegrationTests/Catalog/Products/ProductPhotoPersistenceTests.cs`
 
 Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter Product` (covers `CatalogProductCreation`); `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter Product` (slow; needs `BREVIERP_CATALOG_TEST_CONNECTION`).
 
@@ -89,4 +92,4 @@ Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter Product` (co
 
 ## Related Sources
 
-[OpenAPI](../../contracts/catalog/product-catalog.openapi.yaml) · [Overview OpenAPI](../../contracts/catalog/product-overview.openapi.yaml) · [Photos OpenAPI](../../contracts/catalog/product-photos.openapi.yaml) · [Current SDD](../../specs/catalog/001-product-page/README.md).
+[OpenAPI](../../contracts/openapi.json) · [Overview OpenAPI](../../contracts/openapi.json) · [Photos OpenAPI](../../contracts/openapi.json) · [Current SDD](../../specs/catalog/001-product-page/README.md).

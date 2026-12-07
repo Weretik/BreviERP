@@ -1,6 +1,10 @@
+using Crm.Domain.Leads.Identifiers;
+using BuildingBlocks.Infrastructure.Database;
 using Crm.Domain.Leads;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Crm.Domain.Leads.Enums;
+
 
 namespace Crm.Infrastructure.Persistence.Configurations.Leads;
 
@@ -15,7 +19,7 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
             t.HasCheckConstraint("CK_Leads_Owner", "(\"OwnerUserId\" IS NULL) = (\"OwnerName\" IS NULL)");
         });
         b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedOnAdd();
+        b.Property(x => x.Id).HasConversion(x => x.Value, x => new LeadId(x)).ValueGeneratedOnAdd();
         b.Property(x => x.NameKey).HasMaxLength(LeadLimits.ShortText);
         b.HasIndex(x => x.NameKey).IsUnique();
         b.HasIndex(x => x.SourceId);
@@ -48,6 +52,8 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         b.HasIndex(x => new { x.OwnerUserId, x.Stage, x.NextContactAt });
         b.HasIndex(x => new { x.Stage, x.OwnerUserId });
         b.HasIndex(x => x.Category);
+        b.HasSearchText(nameof(Lead.Company), nameof(Lead.Region), nameof(Lead.Industry), nameof(Lead.Contacts),
+            nameof(Lead.OwnerName));
 
         b.HasMany(x => x.Calls).WithOne().HasForeignKey(x => x.LeadId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Calls).HasField("_calls").UsePropertyAccessMode(PropertyAccessMode.Field);

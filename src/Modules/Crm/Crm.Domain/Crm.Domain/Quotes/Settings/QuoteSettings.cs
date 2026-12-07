@@ -1,23 +1,28 @@
+using BuildingBlocks.Domain.Identifiers.People;
+using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
+using Crm.Domain.Quotes.Errors;
+
 namespace Crm.Domain.Quotes.Settings;
 
 /// <summary>
 /// «Налаштування КП» (R-13): one record for the company, edited only by Director and Admin.
 /// <see cref="Version"/> guards against two people saving at once.
 /// </summary>
-public sealed class QuoteSettings
+public sealed class QuoteSettings : DomainEventSource, IAggregateRoot
 {
     public const int SingletonId = 1;
 
     private QuoteSettings() { }
 
-    public QuoteSettings(QuoteSettingsContent content, string updatedByName, DateTimeOffset now)
+    public static DomainResult<QuoteSettings> Create(QuoteSettingsContent content, string updatedByName, DateTimeOffset now)
     {
-        Id = SingletonId;
-        Version = 0;
-        Apply(content, updatedByName, now);
+        var settings = new QuoteSettings { Id = new QuoteSettingsId(SingletonId), Version = 0 };
+        var applied = settings.Apply(content, updatedByName, now);
+        return applied.IsFailure ? applied.Error! : settings;
     }
 
-    public int Id { get; private set; }
+    public QuoteSettingsId Id { get; private set; }
     public QuoteCompanyDetails Company { get; private set; } = null!;
     public QuoteEmailTemplate Email { get; private set; } = null!;
     public QuotePdfTexts Pdf { get; private set; } = null!;
@@ -31,14 +36,12 @@ public sealed class QuoteSettings
     public QuoteSettingsContent Content =>
         new(Company, Email, Pdf, Introduction, LetterVariants, StaffContacts);
 
-    public void Apply(QuoteSettingsContent content, string updatedByName, DateTimeOffset now)
+    public DomainResult Apply(QuoteSettingsContent content, string updatedByName, DateTimeOffset now)
     {
-        if (string.IsNullOrWhiteSpace(content.Company.Name))
-            throw new ArgumentException("Company name is required.", nameof(content));
-        if (content.Introduction.Advantages.Count != QuoteSettingsLimits.AdvantagesCount)
-            throw new ArgumentException("The introduction catalogue has exactly five advantages.", nameof(content));
+        if (string.IsNullOrWhiteSpace(content.Company.Name)) return QuoteErrors.CompanyNameRequired();
+        if (content.Introduction.Advantages.Count != QuoteSettingsLimits.AdvantagesCount) return QuoteErrors.AdvantagesCount();
         if (content.StaffContacts.Select(x => x.UserId).Distinct().Count() != content.StaffContacts.Count)
-            throw new ArgumentException("One contact per staff member.", nameof(content));
+            return QuoteErrors.StaffContactRepeated();
 
         Company = content.Company;
         Email = content.Email;
@@ -49,10 +52,12 @@ public sealed class QuoteSettings
         UpdatedByName = updatedByName;
         UpdatedAt = now;
         Version++;
+        Raise(new QuoteSettingsChanged(Version));
+        return DomainResult.Success();
     }
 
     /// <summary>The saved contact of a staff member, or null to use their account name, phone and email.</summary>
-    public QuoteStaffContact? ContactOf(int userId) => StaffContacts.FirstOrDefault(x => x.UserId == userId);
+    public QuoteStaffContact? ContactOf(UserId userId) => StaffContacts.FirstOrDefault(x => x.UserId == userId);
 }
 
 /// <summary>Everything the settings page edits.</summary>

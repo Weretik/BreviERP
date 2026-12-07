@@ -1,6 +1,10 @@
+using BuildingBlocks.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Warehouse.Domain.Stock;
+using Warehouse.Domain.Stock.Movements;
+using Warehouse.Domain.Stock.Plans;
+
 
 namespace Warehouse.Infrastructure.Persistence.Configurations;
 
@@ -50,10 +54,14 @@ internal sealed class FabricMovementConfiguration : IEntityTypeConfiguration<Fab
         builder.Property(x => x.Revision).HasDefaultValue(0).IsConcurrencyToken();
         builder.HasIndex(x => new { x.StockId, x.Id });
         builder.HasIndex(x => x.OperationDate);
+        builder.HasIndex(x => new { x.SupplierId, x.OperationDate });
         builder.HasIndex(x => x.ItemId);
         builder.HasIndex(x => x.LegacyId).IsUnique();
         builder.HasIndex(x => x.OperationId);
         builder.HasIndex(x => x.IssueLineId);
+        builder.HasSearchText(nameof(FabricMovement.SupplierName), nameof(FabricMovement.Document),
+            nameof(FabricMovement.ModelName), nameof(FabricMovement.Destination), nameof(FabricMovement.Note),
+            nameof(FabricMovement.CreatedByName));
     }
 }
 

@@ -1,3 +1,12 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
+using BuildingBlocks.Domain.Identifiers.Products;
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
+using BuildingBlocks.Domain.Results;
+using Production.Domain.Orders.Enums;
+using Production.Domain.Orders.Errors;
+using Production.Domain.Orders.Rules;
+using Production.Domain.Orders.ValueObjects;
+
 namespace Production.Domain.Orders;
 
 /// <summary>
@@ -20,7 +29,31 @@ public sealed class ProductionItem
 
     private ProductionItem() { }
 
-    public ProductionItem(int position, ItemSource source, ItemDetails details, decimal? plannedFabricMeters)
+    /// <summary>A new item; the details are the manager's input and are checked as rules.</summary>
+    public static DomainResult<ProductionItem> Create(int position, ItemSource source, ItemDetails details,
+        decimal? plannedFabricMeters)
+    {
+        var valid = Check(details);
+        return valid.IsFailure ? valid.Error! : new ProductionItem(position, source, details, plannedFabricMeters);
+    }
+
+    /// <summary>The first broken rule of the details a manager typed, or success.</summary>
+    public static DomainResult Check(ItemDetails details)
+    {
+        if (details.Quantity is <= 0 or > MaxQuantity) return ProductionOrderErrors.QuantityOutOfRange();
+        if (details.AdditionalColors.Count(x => !string.IsNullOrWhiteSpace(x)) > MaxAdditionalColors)
+            return ProductionOrderErrors.TooManyColors();
+        if (details.Applications.Count > MaxApplications) return ProductionOrderErrors.TooManyApplications();
+        return DomainResult.Combine(
+            OrderText.Check(details.MainColor, ColorMaxLength, "mainColor", required: true),
+            DomainResult.Combine(details.AdditionalColors
+                .Select(x => OrderText.Check(x, ColorMaxLength, "additionalColors")).ToArray()),
+            OrderText.Check(details.SizesText, LongTextMaxLength, "sizesText"),
+            OrderText.Check(details.TechnicalChanges, LongTextMaxLength, "technicalChanges"),
+            OrderText.Check(details.Comment, LongTextMaxLength, "comment"));
+    }
+
+    private ProductionItem(int position, ItemSource source, ItemDetails details, decimal? plannedFabricMeters)
     {
         Position = position;
         QuoteItemId = source.QuoteItemId;
@@ -38,19 +71,19 @@ public sealed class ProductionItem
         PlannedFabricMeters = plannedFabricMeters;
     }
 
-    public int Id { get; private set; }
-    public int OrderId { get; private set; }
+    public ProductionItemId Id { get; private set; }
+    public ProductionOrderId OrderId { get; private set; }
     public int Position { get; private set; }
-    public long? QuoteItemId { get; private set; }
-    public long? QuoteOptionId { get; private set; }
-    public int? ProductId { get; private set; }
-    public long? ArticleId { get; private set; }
+    public QuoteItemId? QuoteItemId { get; private set; }
+    public QuoteOptionId? QuoteOptionId { get; private set; }
+    public ProductId? ProductId { get; private set; }
+    public ArticleId? ArticleId { get; private set; }
 
     /// <summary>Catalog model code (MOD-…); null for a «Виріб з нуля» of the КП.</summary>
     public string? ModelCode { get; private set; }
 
     public string ModelName { get; private set; } = null!;
-    public int? FabricId { get; private set; }
+    public FabricId? FabricId { get; private set; }
 
     /// <summary>Reference fabric code (FAB-…).</summary>
     public string? FabricCode { get; private set; }
@@ -93,7 +126,8 @@ public sealed class ProductionItem
     public ItemSource Source => new(QuoteItemId, QuoteOptionId, ProductId, ArticleId, ModelCode, ModelName, FabricId,
         FabricCode, FabricName, SewingRate, ReportUnitPrice);
 
-    public void Update(ItemDetails details, decimal? plannedFabricMeters)
+    /// <summary>The caller checked <paramref name="details"/> with <see cref="Check"/>.</summary>
+    internal void Update(ItemDetails details, decimal? plannedFabricMeters)
     {
         Apply(details);
         PlannedFabricMeters = plannedFabricMeters;
@@ -149,13 +183,13 @@ public sealed class ProductionItem
 
 /// <summary>What the КП and Catalog gave the item when the order was created.</summary>
 public sealed record ItemSource(
-    long? QuoteItemId,
-    long? QuoteOptionId,
-    int? ProductId,
-    long? ArticleId,
+    QuoteItemId? QuoteItemId,
+    QuoteOptionId? QuoteOptionId,
+    ProductId? ProductId,
+    ArticleId? ArticleId,
     string? ModelCode,
     string ModelName,
-    int? FabricId,
+    FabricId? FabricId,
     string? FabricCode,
     string? FabricName,
     decimal? SewingRate,
