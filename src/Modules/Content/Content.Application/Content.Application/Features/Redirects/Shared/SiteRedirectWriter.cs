@@ -10,13 +10,13 @@ namespace Content.Application.Features.Redirects.Shared;
 /// </summary>
 public static class SiteRedirectWriter
 {
-    /// <summary>Product pages: <c>/uk/product/&lt;slug&gt;</c>.</summary>
+    /// <summary>Product pages: <c>/product/&lt;slug&gt;</c> and <c>/ru/product/&lt;slug&gt;</c>.</summary>
     public const string Products = "/product";
 
-    /// <summary>Site categories: <c>/uk/catalog/&lt;slug&gt;</c>.</summary>
+    /// <summary>Site categories: <c>/catalog/&lt;slug&gt;</c> and <c>/ru/catalog/&lt;slug&gt;</c>.</summary>
     public const string Categories = "/catalog";
 
-    /// <summary>Articles: <c>/uk/articles/&lt;slug&gt;</c>.</summary>
+    /// <summary>Articles: <c>/articles/&lt;slug&gt;</c> and <c>/ru/articles/&lt;slug&gt;</c>.</summary>
     public const string Articles = "/articles";
 
     public static async Task<DomainResult> SlugChangedAsync(IContentDbContext db, string section, string oldSlug, string newSlug,

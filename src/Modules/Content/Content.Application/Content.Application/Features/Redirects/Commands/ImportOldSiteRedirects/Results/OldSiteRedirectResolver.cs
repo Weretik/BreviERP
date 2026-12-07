@@ -9,7 +9,7 @@ internal sealed record ResolverProduct(string Name, string? PageSlug, string? Ca
 
 /// <summary>
 /// Finds the page of the new site for an address of the old site (CNT-005 R-04). An address under <c>/ru/</c> is
-/// resolved without that prefix and sent to the Russian page. The last part of the address is tried as an article,
+/// resolved without that prefix and sent to the Russian page; any other goes to the Ukrainian page, which has no prefix. The last part of the address is tried as an article,
 /// a site category and a product (its old-site link); then the deepest part that is a site category. A product
 /// without a page goes to its first site category.
 /// </summary>
@@ -26,32 +26,32 @@ internal sealed class OldSiteRedirectResolver(
 
     public (string? To, string Note) Resolve(string from)
     {
-        var locale = "uk";
+        var locale = "";
         var rest = from;
         if (from == "/ru" || from.StartsWith("/ru/", StringComparison.Ordinal))
         {
-            locale = "ru";
+            locale = "/ru";
             rest = from[3..];
         }
 
         var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return ($"/{locale}", "Головна");
+        if (parts.Length == 0) return (locale.Length == 0 ? SiteRedirectRules.Home : locale, "Головна");
         var last = parts[^1];
-        if (articleSlugs.Contains(last)) return ($"/{locale}{SiteRedirectWriter.Articles}/{last}", Article);
-        if (categorySlugs.Contains(last)) return ($"/{locale}{SiteRedirectWriter.Categories}/{last}", Category);
+        if (articleSlugs.Contains(last)) return ($"{locale}{SiteRedirectWriter.Articles}/{last}", Article);
+        if (categorySlugs.Contains(last)) return ($"{locale}{SiteRedirectWriter.Categories}/{last}", Category);
         if (productsByLastPart.TryGetValue(last, out var product))
         {
             if (product.PageSlug is not null)
-                return ($"/{locale}{SiteRedirectWriter.Products}/{product.PageSlug}", Limit($"Товар «{product.Name}»"));
+                return ($"{locale}{SiteRedirectWriter.Products}/{product.PageSlug}", Limit($"Товар «{product.Name}»"));
             if (product.CategorySlug is not null)
-                return ($"/{locale}{SiteRedirectWriter.Categories}/{product.CategorySlug}",
+                return ($"{locale}{SiteRedirectWriter.Categories}/{product.CategorySlug}",
                     Limit($"Розділ товару «{product.Name}»"));
         }
 
         for (var i = parts.Length - 2; i >= 0; i--)
         {
             if (categorySlugs.Contains(parts[i]))
-                return ($"/{locale}{SiteRedirectWriter.Categories}/{parts[i]}", NearestCategory);
+                return ($"{locale}{SiteRedirectWriter.Categories}/{parts[i]}", NearestCategory);
         }
 
         return (null, NotFound);

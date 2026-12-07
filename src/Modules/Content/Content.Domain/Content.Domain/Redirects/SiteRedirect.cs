@@ -20,8 +20,9 @@ public enum SiteRedirectSource
 
 /// <summary>
 /// A permanent (301) redirect of the public site (CNT-005): a visitor or a search engine that asks for
-/// <see cref="FromPath"/> is sent to <see cref="ToPath"/>, a page of the new site. Both paths are normalized by
-/// <see cref="SiteRedirectRules.Normalize"/>.
+/// <see cref="FromPath"/> is sent to <see cref="ToPath"/>, a page of the new site. <see cref="FromPath"/> is normalized
+/// by <see cref="SiteRedirectRules.Normalize"/>, <see cref="ToPath"/> by <see cref="SiteRedirectRules.NormalizeTarget"/>
+/// (Ukrainian pages without a prefix, Russian under <c>/ru</c>).
 /// </summary>
 public sealed class SiteRedirect : IAggregateRoot
 {
@@ -55,7 +56,7 @@ public sealed class SiteRedirect : IAggregateRoot
         string updatedBy, DateTimeOffset now)
     {
         if (SiteRedirectRules.Normalize(fromPath) != fromPath) return SiteRedirectErrors.InvalidFromPath();
-        if (SiteRedirectRules.Normalize(toPath) != toPath || !SiteRedirectRules.IsSitePath(toPath))
+        if (!SiteRedirectRules.IsSitePath(toPath))
             return SiteRedirectErrors.InvalidToPath();
         if (fromPath == toPath) return SiteRedirectErrors.ToItself();
         FromPath = fromPath;

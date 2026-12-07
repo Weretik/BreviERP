@@ -7,8 +7,17 @@ public static class SiteRedirectRules
     public const int NoteMaxLength = 200;
     public const int MaxRedirects = 10_000;
 
-    /// <summary>The locale prefixes of the new site; every target starts with one of them.</summary>
-    public static readonly IReadOnlyList<string> SiteLocales = ["/uk", "/ru"];
+    /// <summary>
+    /// The language prefixes of the new site: Ukrainian pages have none (<c>/catalog/x</c>), Russian pages are under
+    /// <c>/ru</c> (<c>/ru/catalog/x</c>).
+    /// </summary>
+    public static readonly IReadOnlyList<string> SiteLocales = ["", "/ru"];
+
+    /// <summary>The prefix Ukrainian pages had before 2026-12-07; the site answers it with a 301 to the address without it.</summary>
+    public const string RetiredUkrainianPrefix = "/uk";
+
+    /// <summary>The home page of the new site, a target only.</summary>
+    public const string Home = "/";
 
     /// <summary>
     /// The path of an address as the site compares it: a full link loses its scheme and host, the query and fragment
@@ -45,11 +54,32 @@ public static class SiteRedirectRules
         return path;
     }
 
-    /// <summary>A normalized path of the new site: <c>/uk</c>, <c>/ru</c> or a page under one of them.</summary>
-    public static bool IsSitePath(string? path) =>
-        path is not null && SiteLocales.Any(locale => path == locale || path.StartsWith(locale + "/", StringComparison.Ordinal));
+    /// <summary>
+    /// The path of a target page as it is kept: <see cref="Normalize"/>, the site root is <see cref="Home"/>, and an
+    /// address with the retired <c>/uk</c> prefix loses it (<c>/uk/catalog/x</c> → <c>/catalog/x</c>, <c>/uk</c> →
+    /// <c>/</c>), so a link copied from an old preview still works. Null when the address is not a path.
+    /// </summary>
+    public static string? NormalizeTarget(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        var path = Normalize(address);
+        if (path is null) return IsRoot(address) ? Home : null;
+        if (path == RetiredUkrainianPrefix) return Home;
+        return path.StartsWith(RetiredUkrainianPrefix + "/", StringComparison.Ordinal)
+            ? path[RetiredUkrainianPrefix.Length..]
+            : path;
+    }
 
-    /// <summary>The same page of the new site in another language: <c>/uk/a</c> → <c>/ru/a</c>.</summary>
-    public static string InLocale(string sitePath, string locale) =>
-        IsSitePath(sitePath) ? "/" + locale + sitePath[3..] : sitePath;
+    /// <summary>A target as <see cref="NormalizeTarget"/> keeps it: the home page or a normalized page path.</summary>
+    public static bool IsSitePath(string? path) => path is not null && NormalizeTarget(path) == path;
+
+    private static bool IsRoot(string address)
+    {
+        var value = address.Trim();
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            value = uri.AbsolutePath;
+        var cut = value.IndexOfAny(['?', '#']);
+        if (cut >= 0) value = value[..cut];
+        return value.Length > 0 && value.All(c => c == '/');
+    }
 }

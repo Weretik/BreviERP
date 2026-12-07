@@ -12,7 +12,7 @@ public sealed class SaveSiteRedirectHandler(IContentDbContext db, TimeProvider c
         CancellationToken cancellationToken)
     {
         var from = SiteRedirectRules.Normalize(command.FromPath)!;
-        var to = SiteRedirectRules.Normalize(command.ToPath)!;
+        var to = SiteRedirectRules.NormalizeTarget(command.ToPath)!;
         SiteRedirect? redirect = null;
         if (command.Id is { } id)
         {
