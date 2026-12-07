@@ -17,7 +17,7 @@ public sealed class ImportOldSiteRedirectsHandler(
     public const string Unresolved = "Unresolved";
 
     public const string BadAddress = "Некоректна адреса.";
-    public const string BadTarget = "Нова адреса у файлі не є сторінкою нового сайту (/uk або /ru).";
+    public const string BadTarget = "Нова адреса у файлі не є адресою сторінки нового сайту.";
     public const string LivePage = "Це адреса сторінки нового сайту; переадресація не потрібна.";
     public const string ManualKept = "Переадресацію змінено вручну; її збережено.";
 
@@ -51,9 +51,9 @@ public sealed class ImportOldSiteRedirectsHandler(
             }
             else
             {
-                to = SiteRedirectRules.Normalize(item.To);
+                to = SiteRedirectRules.NormalizeTarget(item.To);
                 note = OldSiteRedirectResolver.ByFile;
-                if (!SiteRedirectRules.IsSitePath(to)) (to, note) = (null, BadTarget);
+                if (to is null) note = BadTarget;
             }
 
             if (to is null)

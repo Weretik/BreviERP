@@ -11,9 +11,9 @@ public sealed class SaveSiteRedirectValidator : AbstractValidator<SaveSiteRedire
         RuleFor(x => x.Id).GreaterThan(0).When(x => x.Id is not null);
         RuleFor(x => x.FromPath).Must(path => SiteRedirectRules.Normalize(path) is not null)
             .WithMessage(RedirectMessages.FromInvalid);
-        RuleFor(x => x.ToPath).Must(path => SiteRedirectRules.IsSitePath(SiteRedirectRules.Normalize(path)))
+        RuleFor(x => x.ToPath).Must(path => SiteRedirectRules.NormalizeTarget(path) is not null)
             .WithMessage(RedirectMessages.ToInvalid);
-        RuleFor(x => x).Must(x => SiteRedirectRules.Normalize(x.FromPath) != SiteRedirectRules.Normalize(x.ToPath))
+        RuleFor(x => x).Must(x => SiteRedirectRules.Normalize(x.FromPath) != SiteRedirectRules.NormalizeTarget(x.ToPath))
             .WithMessage(RedirectMessages.SameAddress).OverridePropertyName("ToPath");
         RuleFor(x => x.Note).MaximumLength(SiteRedirectRules.NoteMaxLength).WithMessage(RedirectMessages.NoteTooLong);
         RuleFor(x => x.UpdatedBy).NotEmpty();
