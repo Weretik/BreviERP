@@ -20,7 +20,7 @@ src/Modules/Crm/
     ManagerTaskLimits.cs
     KeepinCrm/                     TSK-002: KeepinCrmTaskId, synced version, import and refresh
   Crm.Application/Crm.Application/Abstractions/Tasks/   ITaskStore, ITaskStaffReader (assignees, Manager role; Crm.Infrastructure/Adapters/Identity)
-    KeepinCrm/                     TSK-002 ports: task source, client/lead links, import lock
+    KeepinCrm/                     TSK-002 ports: task source, client links, lead links (lock: shared IKeepinCrmReadLock)
   Crm.Application/Crm.Application/Features/Tasks/
     Commands/                      CreateTask EditTask ChangeTaskStatus SetTaskUrgent MarkTaskStep DeleteTask
                                    ImportTasksFromKeepinCrm (+ Source/: records, mapper, staff matcher; TSK-002)
@@ -32,7 +32,9 @@ src/Modules/Crm/
   Crm.Infrastructure/Crm.Infrastructure/Persistence/
     Tasks/                         three tables, cascade steps and events
     CrmDbContext.cs                implements ITaskStore
-  Crm.Infrastructure/Crm.Infrastructure/Integrations/KeepinCrm/Tasks/   TSK-002: GET /tasks source, parser, options, lock, links
+  Crm.Infrastructure/Crm.Infrastructure/Integrations/KeepinCrm/Tasks/   TSK-002: GET /tasks source on the shared KeepinCrmPageClient, parser, options
+  Crm.Infrastructure/Crm.Infrastructure/Adapters/Counterparties/KeepinCrmTaskCustomerLinks.cs   TSK-002: KeepinCRM client id → client (ICustomerDirectory)
+  Crm.Infrastructure/Crm.Infrastructure/Persistence/Repositories/KeepinCrmTaskLeadLinks.cs      TSK-002: KeepinCRM client id → lead
   Crm.Api/Crm.Api/Endpoints/Tasks/
     ManagerTasksEndpoints.cs       /api/crm/tasks
     <UseCase>/                     endpoint and its request (status, urgent, step)

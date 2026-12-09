@@ -39,6 +39,9 @@ Feature: [Suppliers](../../features/counterparties/suppliers.md) (module Counter
 | --- | --- | --- |
 | `KeepinCrm:ApiKey` | API and `brevierp-sync`, Secret Manager `keepincrm-api-key` | Yes |
 | `KeepinCrm:BaseUrl` | Optional, default `https://api.keepincrm.com/v1/` | No |
+| `KeepinCrm:RequestsPerMinute` | Optional, default 80: the pace of one run of any KeepinCRM reader (KeepinCRM allows 100 per key) | No |
+
+Every KeepinCRM step and button (suppliers, clients, leads, deals, manager tasks) reads through one shared page client and holds one PostgreSQL advisory lock while it runs, so only one reads KeepinCRM at a time; a run started meanwhile fails with «Інший обмін з KeepinCRM … уже виконується…» (409 on a button) and changes nothing. The daily job runs its steps one after another, so they never meet.
 
 The key is the same one the client's Google Sheet script kept in Script Properties as `KEEPINCRM_API_KEY`. The deploy workflow always attaches the secret to the API and the job; a deploy fails if it is missing. Create it once: Cloud Run → `brevierp-api` → Edit → Variables & Secrets → Reference a secret, name `KeepinCrm__ApiKey`, Create new secret `keepincrm-api-key`, version `latest` (this also grants the runtime service account access). Locally: `dotnet user-secrets set "KeepinCrm:ApiKey" "<key>" --project src/Bootstrapper/Host.Api/Host.Api.csproj`.
 

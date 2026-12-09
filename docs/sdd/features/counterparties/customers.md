@@ -29,7 +29,7 @@ src/Modules/Counterparties/
     Contracts/Customers/CustomerDirectory.cs
     Persistence/Repositories/Customers/  read repository, write session and root locks, mutation journal (idempotency), KeepinCRM sync store
     Persistence/Configurations/Customers/, Persistence/Migrations/  schema counterparties
-    Integrations/KeepinCrm/Clients/   KeepinCRM clients HTTP source and parser (shared KeepinCrmOptions)
+    Integrations/KeepinCrm/Clients/   KeepinCRM clients source on the shared KeepinCrmPageClient (BuildingBlocks) and parser (KeepinCrmOptions); the sync holds the shared KeepinCRM read lock
   Counterparties.Api/Counterparties.Api/
     Access/                           CounterpartiesAccess policy, CustomerActorClaims
     Endpoints/Customers/

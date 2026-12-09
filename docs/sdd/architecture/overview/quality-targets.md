@@ -80,6 +80,7 @@ Baseline measured on 2026-11-19 from 19 days of Cloud Run request logs (the newe
 7. **No budget alert,** no monthly cost figure, and no spending limit recorded for the AI recognition.
 8. **Core Web Vitals** of the public site were never checked; freshness tasks were not checked as enabled.
 9. **`claude-readonly` cannot read Cloud Run settings** (`run.services.get` denied); the settings above come from the deploy audit log. Give it `roles/run.viewer` to read them directly.
+10. **KeepinCRM import volumes not measured (open, 2026-12-09).** The deal and manager task imports ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [TSK-002](../../specs/crm/009-keepincrm-tasks/README.md)) run inside the request and read every page at 25 rows a page and 80 requests a minute (KeepinCRM allows 100 per key; one shared lock lets one KeepinCRM run read at a time). Expected: about 4 000 rows (2 minutes) fit the accepted long-operation exception; about 10 000 rows (5 minutes) reach the Cloud Run request timeout. There is no key in development, so the counts are unknown; the first real run's result (`received`) gives them. Above about 4 000 rows, the import moves to a «Фонові задачі» step.
 
 ## Measurement plan
 

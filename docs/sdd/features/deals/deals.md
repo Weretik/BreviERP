@@ -17,12 +17,12 @@ src/Modules/Deals/
     ValueObjects/   # DealDetails, DealCustomer, DealTotal (currency, kopecks), DealLineContent
     KeepinCrm/      # KeepinCrmAgreementId, Deal.KeepinCrm.cs: ImportFromKeepinCrm, RefreshFromKeepinCrm (changed or not)
   Deals.Application/Deals.Application/
-    Abstractions/            # IDealsDbContext, IDealRepository; KeepinCrm/: agreement source, customer lookup, import lock
+    Abstractions/            # IDealsDbContext, IDealRepository; KeepinCrm/: agreement source, customer lookup (lock: shared IKeepinCrmReadLock)
     Features/Deals/Commands/ImportDealsFromKeepinCrm/   # handler (lock, read all, one lookup, upsert, one save); Source/: agreement model, mapper
     Features/Deals/Queries/{GetDeals,GetDeal}/          # list with search, stage, client; card with lines; validators
   Deals.Infrastructure/Deals.Infrastructure/
     Persistence/                 # DealsDbContext (schema deals), configurations, repository, migrations
-    Integrations/KeepinCrm/      # GET /agreements?page=N: HTTP source (pace, one retry on 429), tolerant parser, options, advisory lock
+    Integrations/KeepinCrm/      # GET /agreements?page=N on the shared KeepinCrmPageClient (BuildingBlocks), tolerant parser, options
     Adapters/Counterparties/     # KeepinCrmCustomerLookup over Counterparties.Contracts ICustomerDirectory
   Deals.Api/Deals.Api/
     Endpoints/
