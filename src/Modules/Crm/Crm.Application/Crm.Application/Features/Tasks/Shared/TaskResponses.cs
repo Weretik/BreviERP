@@ -3,7 +3,10 @@ namespace Crm.Application.Features.Tasks.Shared;
 
 public sealed record TaskPersonResponse(int UserId, string Name);
 
-/// <summary>A table row or a kanban card. <paramref name="Lane"/> is `Overdue`, `Urgent`, `Active` or `Done`.</summary>
+/// <summary>
+/// A table row or a kanban card. <paramref name="Lane"/> is `Overdue`, `Urgent`, `Active` or `Done`;
+/// <paramref name="IsFromKeepinCrm"/> marks a task imported from KeepinCRM (TSK-002).
+/// </summary>
 public sealed record TaskSummaryResponse(
     long Id,
     string Number,
@@ -20,7 +23,8 @@ public sealed record TaskSummaryResponse(
     DateTimeOffset? CompletedAt,
     DateTimeOffset UpdatedAt,
     int Version,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsFromKeepinCrm);
 
 public sealed record TaskPageResponse(IReadOnlyList<TaskSummaryResponse> Items, int Page, int PageSize, int Total);
 
@@ -52,7 +56,8 @@ public sealed record TaskDetailResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     int Version,
-    long? LeadId = null);
+    long? LeadId = null,
+    bool IsFromKeepinCrm = false);
 
 /// <summary>Counts for the metric strip and the filter chips (R-09).</summary>
 /// <param name="OnTimePercent">Share of tasks done in the last 30 days that were done by their due time; null when none.</param>

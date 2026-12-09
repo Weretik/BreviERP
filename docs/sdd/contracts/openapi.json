@@ -12318,6 +12318,48 @@
         }
       }
     },
+    "/api/crm/tasks/keepincrm-import": {
+      "post": {
+        "tags": [
+          "ManagerTasks"
+        ],
+        "summary": "Import manager tasks from KeepinCRM",
+        "description": "Page access:manager-tasks, action edit («Оновити з KeepinCRM»; Admin and the director by default). Reads every KeepinCRM task (GET /tasks, 25 a page, paced under KeepinCRM's 100 requests a minute) and adds or refreshes manager tasks by the KeepinCRM task id in one save: open tasks and tasks completed in the last 90 days; older completed ones are skipped. A task changed in Brevi since its import is left as it is. The KeepinCRM client links the task to a client of «Клієнти», else to a lead; the responsible and the creator are matched to Brevi managers by e-mail, then by name, else they are whoever pressed the button. 409 while another import runs; 503 when KeepinCRM cannot be read, and then nothing in Brevi changes.",
+        "operationId": "importManagerTasksFromKeepinCrm",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportTasksFromKeepinCrmResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/crm/my-day": {
       "get": {
         "tags": [
@@ -28074,6 +28116,58 @@
           "deleteMissing": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "ImportTasksFromKeepinCrmResponse": {
+        "required": [
+          "received",
+          "added",
+          "updated",
+          "unchanged",
+          "changedInBrevi",
+          "oldCompletedSkipped",
+          "assigneeNotFound",
+          "linkedToCustomer",
+          "linkedToLead"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changedInBrevi": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oldCompletedSkipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "assigneeNotFound": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linkedToCustomer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linkedToLead": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -46774,7 +46868,8 @@
           "createdAt",
           "updatedAt",
           "version",
-          "leadId"
+          "leadId",
+          "isFromKeepinCrm"
         ],
         "type": "object",
         "properties": {
@@ -46866,6 +46961,10 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "isFromKeepinCrm": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -47104,7 +47203,8 @@
           "completedAt",
           "updatedAt",
           "version",
-          "createdAt"
+          "createdAt",
+          "isFromKeepinCrm"
         ],
         "type": "object",
         "properties": {
@@ -47169,6 +47269,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isFromKeepinCrm": {
+            "type": "boolean"
           }
         }
       },

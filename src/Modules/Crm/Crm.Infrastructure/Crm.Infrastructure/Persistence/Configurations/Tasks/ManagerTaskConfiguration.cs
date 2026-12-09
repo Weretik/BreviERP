@@ -34,6 +34,8 @@ public sealed class ManagerTaskConfiguration : IEntityTypeConfiguration<ManagerT
         b.HasSearchText(nameof(ManagerTask.Title), nameof(ManagerTask.CustomerName), nameof(ManagerTask.AssigneeName));
         // The lead of a «Подзвонити» task (LEAD-001 R-08), without a foreign key: tasks never block leads.
         b.HasIndex(x => new { x.LeadId, x.Status });
+        // TSK-002: a KeepinCRM task becomes at most one task; a repeated or racing import cannot add it twice.
+        b.HasIndex(x => x.KeepinCrmTaskId).IsUnique().HasFilter("\"KeepinCrmTaskId\" IS NOT NULL");
 
         // A Crm customer by its public id, without a foreign key: the KeepinCRM sync may replace customers.
         b.HasMany(x => x.Steps).WithOne().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
