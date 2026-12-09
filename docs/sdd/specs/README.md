@@ -22,6 +22,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Catalog  | [016 Sewing card in one request](catalog/016-sewing-card-one-request/README.md) | backend implemented 2026-11-04 |
 | Catalog  | [017 PPE supplier price import («Імпорт цін»)](catalog/017-ppe-supplier-price-import/README.md) | stages 1–3 backend implemented 2026-11-04 |
 | Catalog  | [018 Product photos, old-site photo import and the active switch](catalog/018-product-photos-and-old-site-import/README.md) | implemented 2026-11-04 |
+| Catalog  | [020 Model passports («Паспорти моделей»), PDF documents in the Media library](catalog/020-model-passports/README.md) | stage 1 (backend) implemented 2026-12-09 ([audit](catalog/020-model-passports/audit.md)); Admin in brevi-web |
 | Content  | [001 «Контент сайту» site content](content/001-site-content/README.md) | planned only (draft) |
 | Content  | [002 «Контент → Товари» product pages for the site](content/002-product-pages/README.md) | stage 1 (module, admin API) implemented 2026-11-11 |
 | Content  | [003 «Контент → Розділи» categories of the site](content/003-site-categories/README.md) | stages 1–5 implemented 2026-11-11 (stages 2 and 5 in brevi-web) |
@@ -51,6 +52,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Reference | [005 Product sections from the Calculator sheet](reference/005-product-sections-sheet/README.md) | backend implemented 2026-11-03 |
 | Reference | [006 Colours «Кольори», picked from the list in the workshop](reference/006-fabric-colors/README.md) | backend implemented 2026-11-11 |
 | Media | [001 «Фото» photo library with folders](media/001-media-library/README.md) | stage 1 backend implemented 2026-11-03 |
+| Media | PDF documents and the tab «Паспорти моделей»: see [Catalog 020](catalog/020-model-passports/README.md) | stage 1 (backend) implemented 2026-12-09 |
 | Production | [001 «Швейний цех»: module, head of the workshop, references](production/001-workshop-references/README.md) | stage 1 implemented 2026-11-04 |
 | Production | [002 Production orders from КП](production/002-production-orders/README.md) | stage 2 implemented 2026-11-04 |
 | Production | [003 Stages, shipments, files, Telegram](production/003-order-tracking/README.md) | stage 3 implemented 2026-11-04 |

@@ -10,7 +10,7 @@ public sealed class SearchMediaFilesHandler(IMediaDbContext db)
 {
     public async ValueTask<Result<MediaFilePage>> Handle(SearchMediaFilesQuery query, CancellationToken cancellationToken)
     {
-        var files = db.Files.AsNoTracking();
+        var files = db.Files.AsNoTracking().Where(x => x.Kind == query.Kind);
         if (query.FolderId is { } folderValue)
         {
             var folderId = new MediaFolderId(folderValue);

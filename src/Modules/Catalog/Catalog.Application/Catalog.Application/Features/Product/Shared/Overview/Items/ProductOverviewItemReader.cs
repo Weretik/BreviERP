@@ -135,7 +135,8 @@ public sealed class ProductOverviewItemReader(
         IReadOnlyList<string> problems, IReadOnlyList<ProductOverviewVariant> variantList)
         => new(x.Id, ProductOverviewTypes.Name(x.Type), x.Type == ProductType.Ppe ? x.SaleSku : x.ModelCode, x.Name,
             x.SectionId, x.Season, x.IsActive, x.CurrentSiteUrl, x.QuoteDescription,
-            x.UpdatedAt ?? x.CreatedAt, prices, pricesUpdatedAt, problems, variantList);
+            x.UpdatedAt ?? x.CreatedAt, prices, pricesUpdatedAt, problems, variantList,
+            HasPassport: x.Type == ProductType.Sewing && x.HasPassport);
 
     private sealed record PpePrice(ProductPriceTiers? Prices, DateTimeOffset? UpdatedAt, IReadOnlyList<string> Blockers);
 }

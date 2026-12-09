@@ -3,7 +3,10 @@ using Media.Domain.Files;
 
 namespace Media.Application.Features.Activity.EventHandlers;
 
-/// <summary>How photos read in «Журнал дій» (ACT-001): uploaded, renamed or given a new alt text, moved, deleted.</summary>
+/// <summary>
+/// How photos and PDF documents (CAT-020) read in «Журнал дій» (ACT-001): uploaded, renamed or given a new alt text,
+/// moved, deleted.
+/// </summary>
 public sealed class MediaFileActivity : IActivityDescriber
 {
     public ActivityDescription? Describe(object domainEvent)
@@ -21,7 +24,8 @@ public sealed class MediaFileActivity : IActivityDescriber
             MediaFileAction.Moved => (ActivityActions.Changed, "Перенесено в іншу папку"),
             _ => (ActivityActions.Changed, null),
         };
-        return new ActivityDescription(action, "media-file", "Фото", file.Id.ToString(), file.FileName, summary,
+        var typeTitle = file.Kind == MediaFileKind.Document ? "Документ" : "Фото";
+        return new ActivityDescription(action, "media-file", typeTitle, file.Id.ToString(), file.FileName, summary,
             changes.Items, "Media");
     }
 }

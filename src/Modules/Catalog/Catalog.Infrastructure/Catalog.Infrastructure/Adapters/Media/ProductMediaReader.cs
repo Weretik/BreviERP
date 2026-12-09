@@ -14,5 +14,5 @@ internal sealed class ProductMediaReader(IMediaFileReader files) : IProductMedia
     public async Task<IReadOnlyDictionary<int, ProductMediaFile>> GetFilesAsync(IReadOnlyCollection<int> mediaFileIds,
         CancellationToken cancellationToken) =>
         (await files.GetByIdsAsync(mediaFileIds, cancellationToken)).ToDictionary(x => x.Id,
-            x => new ProductMediaFile(x.Id, x.FileName, x.PublicUrl, x.ThumbnailUrl));
+            x => new ProductMediaFile(x.Id, x.FileName, x.PublicUrl, x.ThumbnailUrl, x.IsDocument, x.PageCount, x.ContentUrl));
 }

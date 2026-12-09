@@ -14,6 +14,7 @@ namespace Catalog.Application.Features.Product.Queries.GetProductOverviewPage;
 /// <param name="WithoutPrice">Only rows without a price.</param>
 /// <param name="Page">1-based.</param>
 /// <param name="Active">Only active (true) or only inactive (false) rows; null shows both.</param>
+/// <param name="WithoutPassport">Only sewing models without a PDF passport (CAT-020).</param>
 public sealed record GetProductOverviewPageQuery(
     ProductType Type,
     string? Search,
@@ -24,7 +25,8 @@ public sealed record GetProductOverviewPageQuery(
     bool Descending,
     int Page,
     int PageSize,
-    bool? Active = null) : IQuery<Result<ProductOverviewPage>>
+    bool? Active = null,
+    bool WithoutPassport = false) : IQuery<Result<ProductOverviewPage>>
 {
     public const int MaxPageSize = 100;
     public const int SearchMaxLength = 200;

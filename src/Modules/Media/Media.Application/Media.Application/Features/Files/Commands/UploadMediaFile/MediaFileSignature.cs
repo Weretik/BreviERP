@@ -1,12 +1,13 @@
 namespace Media.Application.Features.Files.Commands.UploadMediaFile;
 
-/// <summary>Checks that the file bytes really are the declared image type.</summary>
-internal static class ImageFileSignature
+/// <summary>Checks that the file bytes really are the declared type: an image, or a PDF starting with «%PDF-».</summary>
+internal static class MediaFileSignature
 {
     private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] WebpRiffSignature = [0x52, 0x49, 0x46, 0x46];
     private static readonly byte[] WebpSignature = [0x57, 0x45, 0x42, 0x50];
+    private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
 
     public static async Task<bool> IsValidAsync(Stream stream, string contentType, CancellationToken cancellationToken)
     {
@@ -26,6 +27,7 @@ internal static class ImageFileSignature
                 "image/jpeg" => StartsWith(buffer, bytesRead, JpegSignature),
                 "image/png" => StartsWith(buffer, bytesRead, PngSignature),
                 "image/webp" => IsWebp(buffer, bytesRead),
+                UploadMediaFileCommand.PdfContentType => StartsWith(buffer, bytesRead, PdfSignature),
                 _ => false
             };
         }

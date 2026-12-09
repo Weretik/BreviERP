@@ -16,4 +16,5 @@ public sealed record ProductOverviewReadModel(
     string? QuoteDescription,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
-    int? MainPhotoFileId = null);
+    int? MainPhotoFileId = null,
+    bool HasPassport = false);

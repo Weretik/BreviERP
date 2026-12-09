@@ -1,4 +1,5 @@
 using Media.Application.Abstractions;
+using Media.Domain.Files;
 
 namespace Media.Application.Features.Files.Shared.Images;
 
@@ -7,6 +8,7 @@ public sealed record MediaImageBackfillReport(int Processed, int WithoutPreview,
 /// <summary>
 /// Nightly step: fills dimensions and previews for photos uploaded before previews existed or whose preview failed.
 /// Works through at most <c>limit</c> photos per run, oldest first; a failed photo is logged and retried next night.
+/// Documents (PDF) have no preview and are skipped (CAT-020).
 /// </summary>
 public sealed class MediaImageBackfill(
     IMediaDbContext db,
@@ -17,7 +19,7 @@ public sealed class MediaImageBackfill(
 {
     public async Task<MediaImageBackfillReport> RunAsync(int limit, CancellationToken cancellationToken)
     {
-        var ids = await db.Files.Where(x => x.ImageProcessedAt == null)
+        var ids = await db.Files.Where(x => x.ImageProcessedAt == null && x.Kind == MediaFileKind.Photo)
             .OrderBy(x => x.Id).Select(x => x.Id).Take(limit).ToListAsync(cancellationToken);
 
         int processed = 0, withoutPreview = 0, failed = 0;
@@ -41,7 +43,7 @@ public sealed class MediaImageBackfill(
             }
         }
 
-        var remaining = await db.Files.CountAsync(x => x.ImageProcessedAt == null, cancellationToken);
+        var remaining = await db.Files.CountAsync(x => x.ImageProcessedAt == null && x.Kind == MediaFileKind.Photo, cancellationToken);
         return new MediaImageBackfillReport(processed, withoutPreview, failed, remaining);
     }
 }

@@ -18,6 +18,7 @@ public sealed class GetProductOverviewPageHandler(ProductOverviewItemReader read
             query.Page, query.PageSize, matching.Count, all.Count,
             ProductOverviewListing.CountSections(all),
             all.Count(x => x.Prices is null),
-            all.Count(x => !x.IsActive)));
+            all.Count(x => !x.IsActive),
+            all.Count(ProductOverviewListing.IsSewingWithoutPassport)));
     }
 }

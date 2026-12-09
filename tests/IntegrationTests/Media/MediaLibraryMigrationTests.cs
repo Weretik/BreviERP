@@ -54,7 +54,7 @@ public sealed class MediaLibraryMigrationTests
             .UseNpgsql(_testConnectionString, x => x.MigrationsHistoryTable("__EFMigrationsHistory", MediaDbContext.Schema)).Options);
         await media.Database.MigrateAsync();
 
-        var folder = await media.Folders.SingleAsync();
+        var folder = await media.Folders.SingleAsync(x => x.Name == "Товари");
         var files = await media.Files.OrderBy(x => x.Id).ToListAsync();
         var nextId = await media.Database
             .SqlQueryRaw<int>("SELECT nextval(pg_get_serial_sequence('media.\"Files\"', 'Id'))::int AS \"Value\"").SingleAsync();
@@ -73,7 +73,7 @@ public sealed class MediaLibraryMigrationTests
     }
 
     [Test]
-    public async Task New_database_without_catalog_gets_an_empty_library()
+    public async Task New_database_without_catalog_gets_only_the_passport_folder()
     {
         await using var media = new MediaDbContext(new DbContextOptionsBuilder<MediaDbContext>()
             .UseNpgsql(_testConnectionString, x => x.MigrationsHistoryTable("__EFMigrationsHistory", MediaDbContext.Schema)).Options);
@@ -81,7 +81,8 @@ public sealed class MediaLibraryMigrationTests
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await media.Folders.CountAsync(), Is.Zero);
+            // CAT-020: the system folder of model passports exists before the first bulk drop.
+            Assert.That(await media.Folders.Select(x => x.Name).ToListAsync(), Is.EqualTo(new[] { "Паспорти моделей" }));
             Assert.That(await media.Files.CountAsync(), Is.Zero);
         });
     }

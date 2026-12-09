@@ -10,8 +10,8 @@ internal static class UploadMediaFileEndpoint
 {
     public static void Map(RouteGroupBuilder group) =>
         group.MapPost("", HandleAsync).WithName("uploadMediaFile").RequireRateLimiting("Upload")
-            .WithSummary("Upload one photo into a folder")
-            .WithDescription("The file is stored on the CDN first; the library row is created only after the CDN accepted it. Upload several photos with several requests.").Produces<MediaFileResponse>()
+            .WithSummary("Upload one photo or PDF document into a folder")
+            .WithDescription("JPG, PNG, WebP or PDF (CAT-020). The file is stored on the CDN first; the library row is created only after the CDN accepted it. A PDF becomes kind=document with its page count and no preview; without folderId it goes to the folder «Паспорти моделей». Upload several files with several requests.").Produces<MediaFileResponse>()
             .Accepts<IFormFile>("multipart/form-data").ProducesProblem(StatusCodes.Status400BadRequest)
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(MediaAccess.MaxRequestBytes),

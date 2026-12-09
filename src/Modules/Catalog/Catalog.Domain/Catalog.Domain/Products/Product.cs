@@ -55,7 +55,7 @@ public partial class Product : BaseAuditableEntity<ProductId>, IAggregateRoot
     public DomainResult Update(string name, string ruName, ProductSlug slug, ProductType type, DateTimeOffset updatedAt)
     {
         if (type == ProductType.Ppe && Type == ProductType.Sewing &&
-            (_articles.Count != 0 || _materialLines.Count != 0 || _operationLines.Count != 0))
+            (_articles.Count != 0 || _materialLines.Count != 0 || _operationLines.Count != 0 || PassportMediaFileId is not null))
             return ProductErrors.TypeSpecificDataInvalid();
         Pending();
         var applied = ApplyIdentity(name, ruName, slug, type);

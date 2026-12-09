@@ -45,6 +45,7 @@ public partial class Product
         nameof(AddArticle) or nameof(UpdateArticle) or nameof(RemoveArticle) or nameof(ReplaceArticles) => "артикули",
         nameof(ReplaceComposition) or nameof(ReplaceArticleComposition) or nameof(SetArticleFabric) => "склад",
         nameof(SetPpeSupplier) => "постачальник ЗІЗ",
+        nameof(AttachPassport) or nameof(RemovePassport) => "паспорт",
         _ when method.Contains("Photo", StringComparison.Ordinal) => "фото",
         _ => null
     };
