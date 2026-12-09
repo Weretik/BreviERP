@@ -12,7 +12,8 @@ namespace IntegrationTests.Counterparties;
 
 /// <summary>
 /// CP-001 release 1: the first Counterparties migration copies clients (crm) and suppliers (reference) with the same ids,
-/// the sequences continue after them, a second run changes nothing, and the old tables stay for a rollback.
+/// the identities start past the old crm sequences with a gap, a second run changes nothing, the old tables stay for a
+/// rollback, and the operator's catch-up script copies what the previous API wrote after the copy.
 /// </summary>
 [NonParallelizable]
 public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
@@ -25,18 +26,15 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
 
     protected override bool MigrateOnSetUp => false;
 
-    [Test]
-    public async Task Copies_with_the_same_ids_continues_the_sequences_and_a_second_run_is_a_no_op()
-    {
-        await using (var crm = Crm())
-            await crm.GetService<IMigrator>().MigrateAsync(CrmBeforeMove);
-        await using (var reference = Reference())
-            await reference.GetService<IMigrator>().MigrateAsync(ReferenceBeforeMove);
-        await Execute(OldRows);
+    /// <summary>Each test starts from the previous release: no schema of the three modules.</summary>
+    [SetUp]
+    public Task DropModuleSchemas() =>
+        Execute("DROP SCHEMA IF EXISTS counterparties CASCADE; DROP SCHEMA IF EXISTS crm CASCADE; DROP SCHEMA IF EXISTS reference CASCADE;");
 
-        await using (var crm = Crm()) await crm.Database.MigrateAsync();
-        await using (var reference = Reference()) await reference.Database.MigrateAsync();
-        await using (var db = Context()) await db.Database.MigrateAsync();
+    [Test]
+    public async Task Copies_with_the_same_ids_starts_past_the_old_sequences_and_a_second_run_is_a_no_op()
+    {
+        await MigrateFromThePreviousReleaseAsync();
 
         await using (var db = Context())
         {
@@ -58,19 +56,18 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
         Assert.That(counts, Is.EqualTo(new[] { 2L, 1, 1, 1, 1, 2 }));
         Assert.That(await Scalar<string>("SELECT \"KeepinCrmId\" FROM counterparties.\"Suppliers\" WHERE \"Id\" = 9"), Is.EqualTo("220810"));
 
-        // The identity sequence continues after the largest copied id.
-        await using (var db = Context())
-        {
-            var next = Customer.Create("organization", "ТОВ «Новий»", null, null, new UserId(1)).Value;
-            db.Customers.Add(next);
-            await db.SaveChangesAsync();
-            Assert.That(next.Id, Is.EqualTo(new CustomerId(58)));
-        }
+        // The identity starts past the old sequence (60, ahead of the largest copied id 57) plus the gap, so an id the
+        // previous API still hands out never meets an id of the new module; a table without a used sequence starts past
+        // its largest copied id.
+        Assert.That(await NewCustomerIdAsync(), Is.EqualTo(new CustomerId(OldCustomerSequence + InitialCounterparties.IdentityGap)));
+        Assert.That(await Starts(), Is.EqualTo(new[] { 1060L, 1005, 1008, 1003, 1012 }));
 
         // A second run of the copy (the idempotent script applied twice) adds and changes nothing.
         await Execute(InitialCounterparties.CopySql);
         await using (var db = Context()) await db.Database.MigrateAsync();
         Assert.That(await Counts(), Is.EqualTo(new[] { 3L, 1, 1, 1, 1, 2 }));
+        Assert.That(await Starts(), Is.EqualTo(new[] { 1060L, 1005, 1008, 1003, 1012 }));
+        Assert.That(await NewCustomerIdAsync(), Is.EqualTo(new CustomerId(1061)));
 
         // Release 1 keeps the old tables for a rollback; only the fabric and accessory foreign keys to suppliers are gone.
         Assert.Multiple(async () =>
@@ -83,6 +80,103 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
                 "('IX_FabricsReference_ProviderId', 'IX_GarmentAccessoriesReference_SupplierId')"), Is.EqualTo(2));
         });
     }
+
+    [Test]
+    public async Task Catch_up_copies_late_rows_of_the_previous_api_under_the_right_parent_and_is_idempotent()
+    {
+        await MigrateFromThePreviousReleaseAsync();
+        var newCustomer = await NewCustomerIdAsync(); // the new API is live: it takes 1060
+
+        // The previous API, still serving until traffic moves, writes after the copy through the old sequences.
+        await Execute(LateRows);
+        var catchUp = await File.ReadAllTextAsync(SpecFile("catch-up.sql"));
+        await Execute(catchUp);
+        await Execute(catchUp);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(newCustomer, Is.EqualTo(new CustomerId(1060)));
+            Assert.That(await Scalar<string>("SELECT \"DisplayName\" FROM counterparties.\"Customers\" WHERE \"Id\" = 61"),
+                Is.EqualTo("ТОВ «Пізній»"));
+            Assert.That(await Scalar<long>("SELECT \"CustomerId\" FROM counterparties.\"CustomerContacts\" WHERE \"Id\" = 6"),
+                Is.EqualTo(61));
+            Assert.That(await Scalar<long>("SELECT \"CustomerId\" FROM counterparties.\"CustomerContacts\" WHERE \"Id\" = 7"),
+                Is.EqualTo(41));
+            Assert.That(await Scalar<long>("SELECT \"ContactId\" FROM counterparties.\"ContactChannels\" WHERE \"Id\" = 9"),
+                Is.EqualTo(6));
+            Assert.That(await Scalar<string>("SELECT \"Name\" FROM counterparties.\"Suppliers\" WHERE \"Id\" = 10"),
+                Is.EqualTo("Пізній постачальник"));
+            Assert.That(await Counts(), Is.EqualTo(new[] { 4L, 3, 2, 1, 1, 3 }));
+        });
+
+        // Nothing is left for the operator: the check lists no missing row, clash, used-up gap or late change.
+        await Execute(await File.ReadAllTextAsync(SpecFile("row-count-check.sql")));
+        Assert.That(await Scalar<long>("SELECT count(*) FROM crm.\"CustomerContacts\" o WHERE NOT EXISTS " +
+            "(SELECT 1 FROM counterparties.\"CustomerContacts\" n WHERE n.\"Id\" = o.\"Id\")"), Is.Zero);
+    }
+
+    private const int OldCustomerSequence = 60;
+
+    /// <summary>Crm and Reference at the release before CP-001 with its rows, then every migration of this release.</summary>
+    private async Task MigrateFromThePreviousReleaseAsync()
+    {
+        await using (var crm = Crm())
+            await crm.GetService<IMigrator>().MigrateAsync(CrmBeforeMove);
+        await using (var reference = Reference())
+            await reference.GetService<IMigrator>().MigrateAsync(ReferenceBeforeMove);
+        await Execute(OldRows);
+        // The previous API had already handed out client ids up to 60 (rows 58–60 were deleted or never saved).
+        await Execute($"SELECT setval(pg_get_serial_sequence('crm.\"Customers\"', 'Id'), {OldCustomerSequence})");
+
+        await using (var crm = Crm()) await crm.Database.MigrateAsync();
+        await using (var reference = Reference()) await reference.Database.MigrateAsync();
+        await using (var db = Context()) await db.Database.MigrateAsync();
+    }
+
+    private async Task<CustomerId> NewCustomerIdAsync()
+    {
+        await using var db = Context();
+        var next = Customer.Create("organization", "ТОВ «Новий " + Guid.NewGuid().ToString("N")[..6] + "»", null, null,
+            new UserId(1)).Value;
+        db.Customers.Add(next);
+        await db.SaveChangesAsync();
+        return next.Id;
+    }
+
+    private async Task<long[]> Starts()
+    {
+        string[] tables = ["Customers", "CustomerContacts", "ContactChannels", "CustomerExternalIdentities", "MutationRequests"];
+        var starts = new List<long>();
+        foreach (var table in tables)
+            starts.Add(await Scalar<long>("SELECT seqstart FROM pg_sequence WHERE seqrelid = " +
+                $"pg_get_serial_sequence('counterparties.\"{table}\"', 'Id')::regclass"));
+        return [.. starts];
+    }
+
+    private static string SpecFile(string name)
+    {
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "BreviERP.sln"))) root = root.Parent;
+        Assert.That(root, Is.Not.Null);
+        return Path.Combine(root!.FullName, "docs", "sdd", "specs", "counterparties", "001-counterparties-module", name);
+    }
+
+    /// <summary>
+    /// What the previous API writes after the copy: a client and its contact and channel through the old sequences, a
+    /// contact of a copied client, and a supplier with the next free id.
+    /// </summary>
+    private const string LateRows = """
+        INSERT INTO crm."Customers" ("PublicId", "Kind", "DisplayName", "NormalizedName", "LegalName", "TaxIdentity", "OwnerId", "Active", "Revision", "CreatedAt", "UpdatedAt", "MergedIntoId", "KeepinSyncedAt")
+        VALUES ('5b0d7a61-2c1e-4a8f-9a77-61e0c7d5b061', 'organization', 'ТОВ «Пізній»', 'тов пізній', null, null, 1, true, 1, now(), now(), null, null);
+        SELECT setval(pg_get_serial_sequence('crm."CustomerContacts"', 'Id'), 5);
+        INSERT INTO crm."CustomerContacts" ("PublicId", "CustomerId", "Name", "Position", "Active", "IsPrimary")
+        VALUES ('5b0d7a61-2c1e-4a8f-9a77-61e0c7d5b006', 61, 'Ірина', null, true, true),
+               ('5b0d7a61-2c1e-4a8f-9a77-61e0c7d5b007', 41, 'Петро', null, true, false);
+        SELECT setval(pg_get_serial_sequence('crm."ContactChannels"', 'Id'), 8);
+        INSERT INTO crm."ContactChannels" ("ContactId", "Kind", "Value", "NormalizedValue")
+        VALUES (6, 'phone', '+380 67 000 00 09', '380670000009');
+        INSERT INTO reference."Suppliers" ("Id", "Name", "IsActive", "KeepinCrmId") VALUES (10, 'Пізній постачальник', true, null);
+        """;
 
     private const string OldRows = """
         INSERT INTO crm."Customers" ("Id", "PublicId", "Kind", "DisplayName", "NormalizedName", "LegalName", "TaxIdentity", "OwnerId", "Active", "Revision", "CreatedAt", "UpdatedAt", "MergedIntoId", "KeepinSyncedAt")
