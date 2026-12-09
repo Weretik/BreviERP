@@ -5,6 +5,7 @@ using Ai.Api.DependencyInjection;
 using Catalog.Api.DependencyInjection;
 using Content.Api.DependencyInjection;
 using Crm.Api.DependencyInjection;
+using Deals.Api.DependencyInjection;
 using Identity.Api.DependencyInjection;
 using Media.Api.DependencyInjection;
 using Production.Api.DependencyInjection;
@@ -32,6 +33,7 @@ public static class ModuleRegistrationsExtensions
         services.AddAccountingModule(configuration);
         services.AddCatalogModule(configuration);
         services.AddCrmModule(configuration);
+        services.AddDealsModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
         services.AddMediaModule(configuration);
@@ -60,6 +62,7 @@ public static class ModuleRegistrationsExtensions
         app.MapProductionEndpoints();
         app.MapAccountingEndpoints();
         app.MapCrmEndpoints();
+        app.MapDealsEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();
 

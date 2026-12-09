@@ -1,0 +1,31 @@
+namespace Deals.Domain.Deals;
+
+/// <summary>Rules of «Угоди» (DEAL-001); codes are stable, messages are shown as they are.</summary>
+public static class DealErrors
+{
+    public static Error TitleRequired { get; } =
+        Error.Validation("Deals.Deal.Title.Required", "Угода має мати назву.", "title");
+
+    public static Error TitleTooLong { get; } = Error.Validation("Deals.Deal.Title.TooLong",
+        $"Назва угоди може мати до {Deal.TitleMaxLength} символів.", "title");
+
+    public static Error NameTooLong { get; } = Error.Validation("Deals.Deal.Name.TooLong",
+        $"Ім'я клієнта, відповідального, воронки чи етапу може мати до {Deal.NameMaxLength} символів.");
+
+    public static Error CurrencyInvalid { get; } = Error.Validation("Deals.Deal.Currency.Invalid",
+        "Валюта угоди має бути кодом із трьох латинських літер, наприклад UAH.", "currency");
+
+    public static Error LineTitleRequired { get; } =
+        Error.Validation("Deals.Line.Title.Required", "Рядок угоди має мати назву.", "lines");
+
+    public static Error LineTitleTooLong { get; } = Error.Validation("Deals.Line.Title.TooLong",
+        $"Назва рядка угоди може мати до {DealLine.TitleMaxLength} символів.", "lines");
+
+    public static Error LineQuantityNegative { get; } = Error.Validation("Deals.Line.Quantity.Negative",
+        "Кількість у рядку угоди не може бути від'ємною.", "lines");
+
+    public static Error TooManyLines { get; } = Error.Validation("Deals.Line.TooMany",
+        $"Угода може мати до {Deal.MaxLines} рядків.", "lines");
+
+    public static Error NotFound { get; } = Error.NotFound("Deals.Deal.NotFound", "Угоду не знайдено.");
+}

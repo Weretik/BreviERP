@@ -1,0 +1,113 @@
+using Ardalis.Result;
+using Deals.Application.Abstractions.KeepinCrm;
+using Deals.Application.Features.Deals.Queries.GetDeal;
+using Deals.Application.Features.Deals.Queries.GetDeals;
+using static UnitTests.Deals.Application.DealsTestHarness;
+
+namespace UnitTests.Deals.Application;
+
+/// <summary>«Угоди» list and card (DEAL-001 R-07, R-08).</summary>
+public sealed class DealQueriesTests
+{
+    private static readonly Guid Client = Guid.NewGuid();
+    private DealsTestHarness _harness = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        _harness = new DealsTestHarness();
+        _harness.Customers.Customers["7"] = new KeepinCrmCustomerMatch(Client, "ТОВ «Брев»");
+        _harness.KeepinCrmReturns(
+            Agreement(1, title: "#725 - Замовлення з сайту", stage: "В роботі", jobs: [Job("Книга"), Job("Ручка", 1m, 5m)]),
+            Agreement(2, title: "Пошиття курток", stage: "Виконано", clientId: "8", clientName: "Марія Коваль"),
+            Agreement(3, title: "Халати для кухні", stage: "В роботі", clientId: "9", clientName: "Олег’s кафе"));
+        Assert.That((await _harness.ImportAsync()).IsSuccess, Is.True);
+    }
+
+    [TearDown]
+    public void TearDown() => _harness.Dispose();
+
+    private async Task<DealsPageDto> ListAsync(GetDealsQuery query)
+    {
+        await using var db = _harness.NewContext();
+        var result = await new GetDealsHandler(db).Handle(query, CancellationToken.None);
+        Assert.That(result.IsSuccess, Is.True);
+        return result.Value;
+    }
+
+    [Test]
+    public async Task The_list_is_newest_opened_first_and_paged()
+    {
+        var first = await ListAsync(new GetDealsQuery(PageSize: 2));
+        var second = await ListAsync(new GetDealsQuery(Page: 2, PageSize: 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Total, Is.EqualTo(3));
+            Assert.That(first.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 1, 2 }));
+            Assert.That(second.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 3 }));
+            Assert.That(first.Items[0].CustomerId, Is.EqualTo(Client));
+            Assert.That(first.Items[0].Total, Is.EqualTo(500m));
+        });
+    }
+
+    [TestCase("замовлення сайту", 1L)]
+    [TestCase("КОВАЛЬ", 2L)]
+    [TestCase("олег's", 3L)]
+    public async Task Search_finds_every_word_in_title_or_client(string search, long expected) =>
+        Assert.That((await ListAsync(new GetDealsQuery(Search: search))).Items.Select(x => x.KeepinCrmAgreementId),
+            Is.EqualTo(new long?[] { expected }));
+
+    [Test]
+    public async Task Search_treats_wildcards_as_text() =>
+        Assert.That((await ListAsync(new GetDealsQuery(Search: "%"))).Total, Is.Zero);
+
+    [Test]
+    public async Task Stage_and_client_filters_combine()
+    {
+        var stage = await ListAsync(new GetDealsQuery(Stage: "В роботі"));
+        var client = await ListAsync(new GetDealsQuery(CustomerId: Client));
+        var both = await ListAsync(new GetDealsQuery(Stage: "Виконано", CustomerId: Client));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stage.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 1, 3 }));
+            Assert.That(client.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 1 }));
+            Assert.That(both.Total, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task The_card_has_every_field_and_the_lines_in_order()
+    {
+        var id = (await ListAsync(new GetDealsQuery(Search: "сайту"))).Items.Single().Id;
+        await using var db = _harness.NewContext();
+
+        var deal = (await new GetDealHandler(db).Handle(new GetDealQuery(id), CancellationToken.None)).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(deal.Title, Is.EqualTo("#725 - Замовлення з сайту"));
+            Assert.That(deal.CustomerName, Is.EqualTo("ТОВ «Брев»"));
+            Assert.That(deal.ResponsibleName, Is.EqualTo("Олена"));
+            Assert.That(deal.FunnelName, Is.EqualTo("Продажі"));
+            Assert.That(deal.KeepinCrmAgreementId, Is.EqualTo(1));
+            Assert.That(deal.Lines.Select(x => (x.Position, x.Title, x.Total)),
+                Is.EqualTo(new[] { (1, "Книга", 246.24m), (2, "Ручка", 5m) }));
+        });
+    }
+
+    [Test]
+    public async Task An_unknown_deal_is_not_found()
+    {
+        await using var db = _harness.NewContext();
+
+        var result = await new GetDealHandler(db).Handle(new GetDealQuery(Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
+            Assert.That(result.Errors, Is.EqualTo(new[] { "Угоду не знайдено." }));
+        });
+    }
+}
