@@ -1,11 +1,11 @@
 using System.Xml.Linq;
 namespace ArchitectureTests.Modules.Office;
 
-/// <summary>«Контрагенти» (CP-001, ADR-0022): clients and suppliers use the other modules only through their Contracts.</summary>
+/// <summary>«Контрагенти» (CP-001, ADR-0023): clients and suppliers use the other modules only through their Contracts.</summary>
 public sealed class CounterpartiesDependencyTests
 {
     private static readonly string[] OtherModules =
-        ["Accounting", "Ai", "Catalog", "Content", "Crm", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Scheduling", "Warehouse"];
+        ["Accounting", "Ai", "Catalog", "Content", "Crm", "Deals", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Scheduling", "Warehouse"];
 
     [Test]
     public void Counterparties_layers_reference_no_other_module_internals_or_upper_layers()

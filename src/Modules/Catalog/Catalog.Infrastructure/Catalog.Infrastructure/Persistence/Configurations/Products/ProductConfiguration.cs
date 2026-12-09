@@ -38,6 +38,9 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.ModelCode).HasMaxLength(80);
         builder.Property(x => x.CompositionVersion).HasDefaultValue(0L).IsConcurrencyToken();
         builder.HasIndex(x => x.ModelCode).IsUnique();
+        // A Media library document (CAT-020); no foreign key between schemas, like product photos.
+        builder.Property(x => x.PassportMediaFileId).HasConversion(x => x!.Value.Value, x => new MediaFileId(x));
+        builder.HasIndex(x => x.PassportMediaFileId).HasFilter("\"PassportMediaFileId\" IS NOT NULL");
         builder.HasSearchText(nameof(Product.Name), nameof(Product.RuName));
 
         builder.Property(x => x.DescriptionUk).HasMaxLength(20_000).IsRequired();

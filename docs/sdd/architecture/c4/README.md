@@ -1,6 +1,6 @@
 # C4 diagrams
 
-**Checked against code:** 2026-11-16 (`src/`, `.github/workflows/deploy-cloudrun.yml`, `Host.Api/appsettings.json`, project references, brevi-web `apps/`).
+**Checked against code:** 2026-12-09 (`src/`, `.github/workflows/deploy-cloudrun.yml`, `Host.Api/appsettings.json`, project references, brevi-web `apps/`).
 
 Three levels of the [C4 model](https://c4model.com): who uses Brevi and what it talks to (context), which deployable parts it has (containers), and which modules are inside the API (components). The diagrams are Mermaid and render on GitHub. Why each part looks the way it does is in the [ADRs](../decisions/README.md).
 
@@ -15,7 +15,7 @@ flowchart TB
 
     brevi["<b>Brevi ERP</b><br/>[Software system]<br/>Pricing, КП, CRM, production, warehouse,<br/>accounting, public site"]
 
-    keepin["<b>KeepinCRM</b><br/>[External]<br/>Clients and suppliers"]
+    keepin["<b>KeepinCRM</b><br/>[External]<br/>Clients, suppliers and deals"]
     sheets["<b>Google Sheets</b><br/>[External]<br/>«финансы», «Лиды Brevi»"]
     suppliers["<b>Supplier sites</b><br/>[External]<br/>PPE price lists"]
     telegram["<b>Telegram</b><br/>[External]<br/>Existing bot and staff group"]
@@ -25,7 +25,7 @@ flowchart TB
 
     client -->|"Reads the site, sends a request, phones"| brevi
     staff -->|"Works in the admin"| brevi
-    brevi -->|"Imports clients and suppliers"| keepin
+    brevi -->|"Imports clients, suppliers and deals"| keepin
     brevi -->|"Imports invoices and leads"| sheets
     brevi -->|"Imports prices"| suppliers
     brevi -->|"Reminders, orders, site requests"| telegram
@@ -89,6 +89,7 @@ flowchart LR
         crm["<b>Crm</b><br/>КП, leads, tasks,<br/>site requests, embroidery"]
         counterparties["<b>Counterparties</b><br/>«Контрагенти»: clients<br/>and suppliers"]
         content["<b>Content</b><br/>site pages, categories, articles, SEO"]
+        deals["<b>Deals</b><br/>«Угоди» from KeepinCRM"]
     end
 
     subgraph make["Making"]
@@ -120,6 +121,7 @@ flowchart LR
     warehouse --> production & reference & counterparties
     purchasing --> ai & accounting & counterparties
     content --> catalog & reference & media
+    deals --> counterparties
     catalog --> reference & media & counterparties
     reference --> counterparties
     accounting --> counterparties
@@ -128,6 +130,7 @@ flowchart LR
     ext ==>|"ACL Integrations/GoogleSheets"| crm
     crm ==>|"ACL Integrations/Gmail, Pdf"| ext
     ext ==>|"ACL Integrations/KeepinCrm (clients, suppliers)"| counterparties
+    ext ==>|"ACL Integrations/KeepinCrm (temporary)"| deals
     ext ==>|"ACL Integrations/PpeSupplierSites, PpeSupplierFiles"| catalog
     ext ==>|"ACL Integrations/GoogleSheets, Dropbox"| purchasing
     ai ==>|"ACL Integrations/OpenAi"| ext
@@ -137,7 +140,7 @@ flowchart LR
     sales & make & money & platform --> bb
 ```
 
-This diagram is the context map. A thin arrow from A to B means A's Infrastructure references `B.Contracts` (checked from the `.csproj` files on 2026-12-09); Crm, Production and Warehouse also use `Identity.Contracts` for staff names. The arrows form no cycle ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)): when an upstream module needs something of a downstream one, it declares a port in its own `Contracts` and the downstream module implements it, so the arrow still points downstream. Catalog implements Reference's pricing ports and Media's photo usage, Crm implements Media's photo usage, Production implements Crm's `IQuoteOrderLinks`, Crm implements Counterparties' `ICustomerUsageSource` and Reference its `ISupplierUsageSource` ([ADR-0022](../decisions/0022-counterparties-module.md)), Warehouse implements Production's `IStockFacts`, and Identity implements ActivityLog's `IActivityActorNames` (the names in «Журнал дій»). No module references another module's Application, Domain or Infrastructure, and there are no foreign keys between schemas ([ADR-0001](../decisions/0001-modular-monolith.md), [ADR-0006](../decisions/0006-module-contracts.md)). The exact references are in the [module map](../overview/modules.md). Thick arrows cross the system edge: an anti-corruption layer in the module's `Infrastructure/Integrations/<System>` translates the outside model, and messages out go through the outbox, sent by the scheduler tick. The architecture test `Modules_do_not_depend_on_each_other_in_a_cycle` fails on any new cycle.
+This diagram is the context map. A thin arrow from A to B means A's Infrastructure references `B.Contracts` (checked from the `.csproj` files on 2026-12-09); Crm, Production and Warehouse also use `Identity.Contracts` for staff names. The arrows form no cycle ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)): when an upstream module needs something of a downstream one, it declares a port in its own `Contracts` and the downstream module implements it, so the arrow still points downstream. Deals reads clients through `Counterparties.Contracts` `ICustomerDirectory` ([ADR-0022](../decisions/0022-deals-module.md), [ADR-0023](../decisions/0023-counterparties-module.md)). Catalog implements Reference's pricing ports and Media's photo usage, Crm implements Media's photo usage, Production implements Crm's `IQuoteOrderLinks`, Crm implements Counterparties' `ICustomerUsageSource` and Reference its `ISupplierUsageSource` ([ADR-0023](../decisions/0023-counterparties-module.md)), Warehouse implements Production's `IStockFacts`, and Identity implements ActivityLog's `IActivityActorNames` (the names in «Журнал дій»). No module references another module's Application, Domain or Infrastructure, and there are no foreign keys between schemas ([ADR-0001](../decisions/0001-modular-monolith.md), [ADR-0006](../decisions/0006-module-contracts.md)). The exact references are in the [module map](../overview/modules.md). Thick arrows cross the system edge: an anti-corruption layer in the module's `Infrastructure/Integrations/<System>` translates the outside model, and messages out go through the outbox, sent by the scheduler tick. The architecture test `Modules_do_not_depend_on_each_other_in_a_cycle` fails on any new cycle.
 
 ## Dynamic: an action reaches «Журнал дій»
 

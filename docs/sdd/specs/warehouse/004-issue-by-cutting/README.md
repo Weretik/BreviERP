@@ -22,7 +22,7 @@ Out:
 | --- | --- |
 | Who | WorkshopChief and Admin (`CanMoveStock`), on an open order (status «Нове»). A closed order answers 409. |
 | Products cut | `issuedQuantity` n, from 1 to the item quantity N. The products are not counted against each other: the TZ allows several cuts of one item. |
-| Lines | From 1 to 20 lines, each a pair the stock holds (`fabricCode` + `color`), with metres > 0. The balance may go below zero. A line names the planned part it covers (`planFabricCode` + `planColorKey`), or no part for additional fabric. An additional line may carry a role (`layer`: Upper, Lining, Insulation or Fleece). |
+| Lines | From 1 to 20 lines, each a pair the stock holds (`fabricCode` + `color`), with metres > 0. The metres of one pair in a request may not exceed the pair's stock: otherwise the whole issue is refused with «Не вистачає X м: на складі Y м.» and nothing is recorded (the balance never goes below zero here; a one-off issue without an order still may). A line names the planned part it covers (`planFabricCode` + `planColorKey`), or no part for additional fabric. An additional line may carry a role (`layer`: Upper, Lining, Insulation or Fleece). |
 | Purpose | The server decides the purpose of each line. A line on the planned pair (canonical code and colour key) is «планова». A line on another pair for a part is «заміна». A line with no part is «додаткова». |
 | Comparison plan | The plan of a part for this cut is round(P × n / N) to hundredths, half up (A16: 30 m × 4 / 10 = 12 m). It is counted once per part, however many lines cover it. The fact is the sum of the part's lines; the difference is fact minus plan. Fact per product is shown to 3 decimals. |
 | Coverage | Each part covers min(comparison plan, plan not yet covered). The coverage goes to the part's lines in order, each up to its metres, and the last line takes the rest. The reservation of a «Нове» item is its plan minus coverage. |
@@ -74,7 +74,7 @@ Older issues have no saved plan: the first new issue of such an item saves today
 
 | TZ | Test |
 | --- | --- |
-| A13–A15, A19 | `WarehouseStockHandlerTests.Plan_is_split_by_colour_and_an_issue_covers_the_plan_of_the_products_cut`: planned, replacement and additional lines, coverage of 2 of 3 products, a part not in the plan, a pair the stock never held, below zero. |
+| A13–A15, A19 | `WarehouseStockHandlerTests.Plan_is_split_by_colour_and_an_issue_covers_the_plan_of_the_products_cut`: planned, replacement and additional lines, coverage of 2 of 3 products, a part not in the plan, a pair the stock never held, the whole balance issued; `WarehouseIssueByCuttingTests.An_issue_larger_than_the_stock_is_refused_with_the_shortage_and_changes_nothing`: shortage refused. |
 | A16, A17 | `WarehouseIssueByCuttingTests.Two_lines_of_one_part_are_compared_with_its_plan_once`, `The_plan_of_a_cut_is_rounded_half_up_to_hundredths` |
 | A18, §5.2 | `The_plan_is_saved_at_the_first_issue_and_changes_only_by_refresh` |
 | A20, A21 | `A_repeat_moves_nothing_and_more_products_than_the_item_has_are_refused` |

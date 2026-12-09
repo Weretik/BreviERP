@@ -83,7 +83,7 @@ public sealed class WarehouseStockHandlerTests
     {
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Opening", 10m);
-        await Receive(workshop, Chief, "Opening", 0.2m, "Сірий");
+        await Receive(workshop, Chief, "Opening", 0.5m, "Сірий");
         var order = (await ProductionOrderHandlerTests.Create(workshop.Workshop, OrderManager, ProductionOrderHandlerTests.Input())).Value;
         var itemId = order.Items[0].Id;
         var before = await List(workshop, Chief);
@@ -122,7 +122,7 @@ public sealed class WarehouseStockHandlerTests
             Assert.That((dark.Plan, dark.Actual, dark.Difference), Is.EqualTo((4.4m, 4m, -0.4m)));
             Assert.That(Pair(after, "Темно-сірий").Meters, Is.EqualTo(5m));
             Assert.That(parts["темно-сірий"].StockAvailable, Is.EqualTo(2.8m));
-            Assert.That(Pair(after, "Сірий").Meters, Is.EqualTo(-0.3m), "the balance may go below zero");
+            Assert.That(Pair(after, "Сірий").Meters, Is.EqualTo(0m), "the whole balance is issued, never more");
             Assert.That(byManager.Status, Is.EqualTo(ResultStatus.Forbidden));
             Assert.That(unknownPart.Status, Is.EqualTo(ResultStatus.Invalid));
             Assert.That(notHeld.Status, Is.EqualTo(ResultStatus.Invalid));

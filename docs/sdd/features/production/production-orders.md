@@ -32,6 +32,7 @@ src/Modules/Production/
         Validation/              # item details and application validators, shared rules
         OrderTracking.cs         # stages, shipments, status changes
         ProductionOrderFiltering.cs, OrderCards.cs (order + files + Telegram mark), QuoteItemResolver.cs
+        Items/ItemDescriptions.cs  # «Опис» of an item (category, season, fabric properties, «Збережена комплектація»), read through the Catalog and Reference ports
         OrderMapping.cs, OrderNorms.cs, OrderNumbers.cs, OrderActors.cs, OrderMessages.cs, inputs and responses
     Features/Settings/           # GetWorkshopSettings, UpdateWorkshopSettings, SendWorkshopTelegramTest; Shared/WorkshopSettingsReading
   Production.Infrastructure/.../Persistence/Configurations/ProductionOrderConfiguration.cs, ProductionTrackingConfiguration.cs, JsonColumn.cs
@@ -76,3 +77,7 @@ flowchart LR
 Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Production`.
 
 **Data:** [production schema](../../architecture/data-model/production.md)
+
+## «Опис» of an item (order page and print form)
+
+Every item of the order card (`getProductionOrder` and every command that returns the card) carries `description`: `category` (read from the model name), `season` (Catalog model), `fabricComposition` and `fabricDensity` (from «Тканини» by the item's fabric code, null when not set), `compositionConfirmed` and `composition`, the rows of «Збережена комплектація»: `purpose` (Верх, Підкладка, Утеплювач, Фліс), `materialCode`, `materialName`, `color` (Верх only), `normPerItem` and `plan` (norm × quantity; the plan of «Верх» is the fabric plan by colour, the same as «Склад тканин» uses; both null for a «Верх» without a norm, which then shows the item's planned metres). The extra layers come from the Catalog «Комплектація» of the model and its fabric variant. `compositionConfirmed` is false when the Catalog model has no composition or the workshop has no norm: the form then shows «Склад збереженого КП не підтверджено». Already on the card: `number` (the form shows `Ц-` and the number), `createdAt`, `managerName`, `shipments` of an item with dates; work records with dates are in `getProductionItemWork`. The model passport is not part of it.

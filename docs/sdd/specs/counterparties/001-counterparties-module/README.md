@@ -1,6 +1,6 @@
 # CP-001 — «Контрагенти»: clients and suppliers in one module (Counterparties)
 
-**Status:** accepted by the product owner 2026-12-09; release 1 (expand) implemented 2026-12-09; release 2 (contract) planned. **Date:** 2026-12-09. **Module:** new module `Counterparties`, schema `counterparties`, own migration history `counterparties.__EFMigrationsHistory` ([module rules](../../../standards/module-rules.md), [ADR-0022](../../../architecture/decisions/0022-counterparties-module.md)). Takes over the clients of [CRM-002](../../crm/002-keepincrm-clients/README.md) and the suppliers of [REF-001](../../reference/001-suppliers-keepincrm/README.md); the cards of [CARD-001](../../crm/008-counterparty-cards/README.md) keep working.
+**Status:** accepted by the product owner 2026-12-09; release 1 (expand) implemented 2026-12-09; release 2 (contract) planned. **Date:** 2026-12-09. **Module:** new module `Counterparties`, schema `counterparties`, own migration history `counterparties.__EFMigrationsHistory` ([module rules](../../../standards/module-rules.md), [ADR-0023](../../../architecture/decisions/0023-counterparties-module.md)). Takes over the clients of [CRM-002](../../crm/002-keepincrm-clients/README.md) and the suppliers of [REF-001](../../reference/001-suppliers-keepincrm/README.md); the cards of [CARD-001](../../crm/008-counterparty-cards/README.md) keep working.
 
 ## Why
 
@@ -47,10 +47,10 @@ Out: no change of behaviour, request or response shapes, validation messages or 
 
 ## Decisions
 
-- **Own module and schema** (not growing Crm or Reference): see [ADR-0022](../../../architecture/decisions/0022-counterparties-module.md).
+- **Own module and schema** (not growing Crm or Reference): see [ADR-0023](../../../architecture/decisions/0023-counterparties-module.md).
 - **Contracts and ports.** `Counterparties.Contracts` offers `ICustomerDirectory` (search, lookups, `FindActiveAsync`, `FindActiveByKeepinIdsAsync`, `CustomerRef`), `ISupplierDirectory` (`ListAsync`, `FindByNameAsync`), `ISupplierRegistry` (`ResolveAsync`, `SupplierNameResolution`) and `SupplierInfo`. It declares the ports `ICustomerUsageSource` (ids of clients in use), which Crm implements over its КП, and `ISupplierUsageSource` (is a supplier in use), which Reference (fabrics, accessories), Catalog (PPE products, supplier offers, price sources), Warehouse (fabric movements) and Purchasing (purchase messages) implement; each adapter sits beside the module's existing adapters or repositories, never in a new one-file folder ([ADR-0019](../../../architecture/decisions/0019-module-graph-without-cycles.md)): Crm depends on Counterparties, never the other way.
 - **Crm** reads clients through its own port `ICrmCustomerReader` (adapter `Adapters/Counterparties/CrmCustomerReader`), so КП, tasks and embroidery keep their `QuoteCustomer` without a Crm copy of the client table.
-- **Accounting, Production, Purchasing, Warehouse, Catalog** switch their adapters from `Crm.Contracts.Customers` / `Reference.Contracts.Suppliers` to `Counterparties.Contracts`. Production keeps its client adapter in `Adapters/Crm/` (that folder is about the sales side; a one-file `Adapters/Counterparties/` is not allowed).
+- **Accounting, Production, Purchasing, Warehouse, Catalog** switch their adapters from `Crm.Contracts.Customers` / `Reference.Contracts.Suppliers` to `Counterparties.Contracts`. Production keeps its client adapter in `Adapters/Crm/` (that folder is about the sales side; a one-file `Adapters/Counterparties/` is not allowed). Deals (merged from `master` with [DEAL-001](../../deals/001-deals-from-keepincrm/README.md)) reads clients by KeepinCRM id through the same `ICustomerDirectory`; its only adapter folder `Adapters/Crm/` was renamed `Adapters/Counterparties/`.
 - **Long names and big lists keep their old behaviour.** `SupplierRegistry` cuts a sheet supplier name to 200 characters before `ResolveSupplierNames` (a new supplier got the cut name in Reference too), and `SupplierDirectory.FindByNameAsync` answers null for a longer form name (no supplier can have it). Crm's `CrmCustomerReader` looks up the clients of old КП in chunks of 5000 KeepinCRM ids (the limit of `GetCustomersByKeepinIds`): one query per chunk, never one per id.
 - **One save per command.** `SupplierRepository` overrides Ardalis `Add*`, `Update*` and `Delete*` to only mark changes; every supplier handler and the KeepinCRM supplier sync call `SaveChangesAsync` once ([database rules](../../../standards/database-rules.md) 3.1). Client writes go through `CustomerMutationStore` (one explicit transaction).
 - **Error codes.** Supplier and client errors keep `Reference.Supplier.*` and `crm.*` (R-02); `ErrorTests` checks them through an allow-list until release 2 ([module rules](../../../standards/module-rules.md) «Known deviations»).
@@ -172,7 +172,7 @@ COMMIT;
 | TS-04 | Access catalog group | done |
 | TS-05 | Migrations and data copy; hand-edited Crm and Reference migrations | done |
 | TS-06 | Tests moved; new architecture, alias, copy and activity tests; endpoint snapshot; OpenAPI | done |
-| TS-07 | Docs: ADR-0022, C4, maps, feature cards, data model | done |
+| TS-07 | Docs: ADR-0023, C4, maps, feature cards, data model | done |
 | TS-08 | Release 2: remove aliases, drop old tables; rename the kept `crm.*` and `Reference.Supplier.*` error codes with the admin | planned |
 | TS-09 | Audit fixes of 2026-12-09: identity gap and [catch-up.sql](catch-up.sql), rollback forgets the migrations, one save per supplier command, supplier use in Catalog, Warehouse and Purchasing, error-code allow-list, long names and КП import chunks, one journal entry per supplier save, shared supplier specs | done |
 

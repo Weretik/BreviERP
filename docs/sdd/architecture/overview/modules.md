@@ -28,9 +28,9 @@ Layers: Catalog.Api, Catalog.Application, Catalog.Contracts, Catalog.Domain, Cat
 
 Aggregates (root → children): `Product` → `ProductCategoryReference`, `ProductCharacteristicTable`, `ProductInformationBlock`, `ProductPhoto`, `SewingArticle`, `SewingMaterialLine`, `SewingOperationLine`; `ProductCategory`.
 
-Uses the `Contracts` of: ActivityLog, Counterparties, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
+Uses the `Contracts` of: ActivityLog, Counterparties, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `IProductPassportReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
 
-Owns products and product categories. Product photos keep a Media library photo id and read URLs through `IProductMediaReader` (adapter over `Media.Contracts`); Catalog tells the library which products use a photo through the `IMediaFileUsageSource` port Media declares.
+Owns products and product categories. Product photos keep a Media library photo id and read URLs through `IProductMediaReader` (adapter over `Media.Contracts`); Catalog tells the library which products use a photo through the `IMediaFileUsageSource` port Media declares. A sewing model keeps the id of its PDF passport, a document of the same library ([CAT-020](../../specs/catalog/020-model-passports/README.md)), and offers it to other modules through `IProductPassportReader`.
 
 ## Reference
 
@@ -60,7 +60,7 @@ Aggregates (root → children): `Customer` → `CustomerContact` → `CustomerCh
 
 Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm implements, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
 
-Owns «Контрагенти» in schema `counterparties` with its own migration history: clients with contacts, channels, external identities and the client mutation journal (`requestId` replay), suppliers, and both KeepinCRM syncs (`Integrations/KeepinCrm/{Clients,Suppliers}`, option section `KeepinCrm`). Admin APIs live under `/api/counterparties/customers` and `/api/counterparties/suppliers` (`access:counterparties`, group «Менеджер сервісу»); until release 2 the old `/api/crm/customers` and `/api/reference/suppliers` paths are hidden aliases. Client and supplier changes reach «Журнал дій» through its outbox ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0022](../decisions/0022-counterparties-module.md)).
+Owns «Контрагенти» in schema `counterparties` with its own migration history: clients with contacts, channels, external identities and the client mutation journal (`requestId` replay), suppliers, and both KeepinCRM syncs (`Integrations/KeepinCrm/{Clients,Suppliers}`, option section `KeepinCrm`). Admin APIs live under `/api/counterparties/customers` and `/api/counterparties/suppliers` (`access:counterparties`, group «Менеджер сервісу»); until release 2 the old `/api/crm/customers` and `/api/reference/suppliers` paths are hidden aliases. Client and supplier changes reach «Журнал дій» through its outbox ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0023](../decisions/0023-counterparties-module.md)).
 
 ## Crm
 
@@ -70,7 +70,17 @@ Aggregates (root → children): `EmbroiderySavedCalculation`; `EmbroiderySetting
 
 Uses the `Contracts` of: ActivityLog, Catalog, Counterparties, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource` and Counterparties' `ICustomerUsageSource`.
 
-Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../specs/crm/003-quotes/README.md)), embroidery prices, manager tasks, site requests and leads. A КП, task or calculation keeps the client's ids (`QuoteCustomer`) and checks the client through its port `ICrmCustomerReader` over Counterparties' `ICustomerDirectory`. See the [feature map](../../features/crm/clients-and-quotes.md).
+Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../specs/crm/003-quotes/README.md)), embroidery prices, manager tasks, site requests and leads; deals («Угоди») are the separate module Deals. A КП, task or calculation keeps the client's ids (`QuoteCustomer`) and checks the client through its port `ICrmCustomerReader` over Counterparties' `ICustomerDirectory`. See the [feature map](../../features/crm/clients-and-quotes.md).
+
+## Deals
+
+Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infrastructure.
+
+Aggregates (root → children): `Deal` → `DealLine`.
+
+Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; adapter `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers nothing yet.
+
+Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Read-only in Brevi for now; filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 
 ## Media
 
@@ -80,7 +90,7 @@ Aggregates (root → children): `MediaFile`; `MediaFolder`.
 
 Uses the `Contracts` of: ActivityLog. `Media.Contracts` offers: `IMediaFileReader`, `IMediaFileUploader`, `IMediaUrlImporter`, `ICdnStorage`; it declares `IMediaFileUsageSource`, which Catalog and Crm implement.
 
-Owns the photo library in schema `media`: folders and photos on the Brevi CDN (adm.tools adapter in Infrastructure). Admin APIs live under `/api/media` for Manager and Admin. Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
+Owns the photo library in schema `media`: folders, photos and PDF documents (model passports, [CAT-020](../../specs/catalog/020-model-passports/README.md)) on the Brevi CDN (adm.tools adapter in Infrastructure; PdfPig counts pages). Admin APIs live under `/api/media` for Manager and Admin. Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
 
 ## Production
 

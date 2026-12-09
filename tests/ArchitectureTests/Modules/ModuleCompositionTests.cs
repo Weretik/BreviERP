@@ -7,7 +7,7 @@ namespace ArchitectureTests.Modules;
 /// </summary>
 public sealed class ModuleCompositionTests
 {
-    private static readonly string[] Modules = ["Accounting", "ActivityLog", "Ai", "Catalog", "Content", "Counterparties", "Crm", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Scheduling", "Warehouse"];
+    private static readonly string[] Modules = ["Accounting", "ActivityLog", "Ai", "Catalog", "Content", "Counterparties", "Crm", "Deals", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Scheduling", "Warehouse"];
 
     [Test]
     public void Module_list_names_every_folder_under_src_modules()

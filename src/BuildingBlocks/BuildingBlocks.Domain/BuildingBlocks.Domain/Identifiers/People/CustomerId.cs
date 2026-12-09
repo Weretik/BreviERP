@@ -1,7 +1,7 @@
 namespace BuildingBlocks.Domain.Identifiers.People;
 
 /// <summary>
-/// A client of «Контрагенти». Counterparties owns the customer (ADR-0022); Crm keeps it on a quote and Production on an
+/// A client of «Контрагенти». Counterparties owns the customer (ADR-0023); Crm keeps it on a quote and Production on an
 /// order. Shared kernel (ADR-0020).
 /// </summary>
 public readonly record struct CustomerId(long Value) : IComparable<CustomerId>

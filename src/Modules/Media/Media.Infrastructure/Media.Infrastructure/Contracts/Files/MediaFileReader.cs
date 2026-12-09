@@ -13,7 +13,7 @@ internal sealed class MediaFileReader(ISender sender) : IMediaFileReader
         var result = await sender.Send(new GetMediaFilesByIdsQuery(ids), cancellationToken);
         if (!result.IsSuccess) throw new InvalidOperationException("Media library photos could not be read.");
         return result.Value
-            .Select(x => new MediaFileInfo(x.Id, x.FileName, x.PublicUrl, x.ThumbnailUrl, x.Width, x.Height))
+            .Select(x => MediaFileInfoMapper.From(x))
             .ToArray();
     }
 }

@@ -4,7 +4,7 @@ namespace ArchitectureTests.Modules;
 /// <summary>«Фонові задачі» (SCH-001) depend on no other module: the job runners live in Host.Seed.</summary>
 public sealed class SchedulingDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Deals"];
 
     [Test]
     public void SchedulingLayersReferenceOnlyBuildingBlocksAndLowerLayers()

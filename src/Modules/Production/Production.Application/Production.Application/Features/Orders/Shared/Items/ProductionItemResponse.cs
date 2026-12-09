@@ -4,6 +4,7 @@ namespace Production.Application.Features.Orders.Shared.Items;
 
 /// <param name="SewingRate">Null for a manager.</param>
 /// <param name="ReportUnitPrice">Null for anyone but Admin and Director.</param>
+/// <param name="Description">«Опис» for the print form; see <see cref="ItemDescriptionResponse"/>.</param>
 public sealed record ProductionItemResponse(
     int Id,
     int Position,
@@ -25,4 +26,5 @@ public sealed record ProductionItemResponse(
     IReadOnlyList<string> Stages,
     string CurrentStage,
     int ShippedQuantity,
-    IReadOnlyList<ProductionShipmentResponse> Shipments);
+    IReadOnlyList<ProductionShipmentResponse> Shipments,
+    ItemDescriptionResponse? Description = null);

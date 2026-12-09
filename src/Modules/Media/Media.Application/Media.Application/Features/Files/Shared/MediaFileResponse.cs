@@ -2,6 +2,8 @@ using Media.Domain.Files;
 
 namespace Media.Application.Features.Files.Shared;
 
+/// <param name="Kind">«photo» or «document» (PDF, CAT-020).</param>
+/// <param name="PageCount">Pages of a document; null for photos and unreadable PDFs.</param>
 public sealed record MediaFileResponse(
     int Id,
     string FileName,
@@ -13,10 +15,16 @@ public sealed record MediaFileResponse(
     long SizeInBytes,
     int? Width,
     int? Height,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    string Kind,
+    int? PageCount)
 {
+    /// <summary>The document's bytes through the API, for pdf.js; null for photos, which load from the CDN.</summary>
+    public string? ContentUrl => Kind == MediaFileKindNames.Document ? MediaFileKindNames.ContentPath(Id) : null;
+
     public static Expression<Func<MediaFile, MediaFileResponse>> Projection { get; } = x => new MediaFileResponse(
-        x.Id.Value, x.FileName, x.Alt, x.FolderId == null ? null : x.FolderId.Value.Value, x.PublicUrl, x.ThumbnailUrl, x.ContentType, x.SizeInBytes, x.Width, x.Height, x.CreatedAt);
+        x.Id.Value, x.FileName, x.Alt, x.FolderId == null ? null : x.FolderId.Value.Value, x.PublicUrl, x.ThumbnailUrl, x.ContentType, x.SizeInBytes, x.Width, x.Height, x.CreatedAt,
+        x.Kind == MediaFileKind.Document ? MediaFileKindNames.Document : MediaFileKindNames.Photo, x.PageCount);
 
     private static readonly Func<MediaFile, MediaFileResponse> Map = Projection.Compile();
 

@@ -30,6 +30,12 @@ internal static class StockMessages
     public const string IssueNotFound = "Видачу не знайдено.";
     public const string IssueAlreadyReversed = "Видачу вже сторновано.";
     public const string TooMuch = "Забагато метрів.";
+
+    /// <summary>«Не вистачає 2 м: на складі 12 м.» — an issue to an order never spends more than the stock holds.</summary>
+    public static string Shortage(decimal missing, decimal held) =>
+        $"Не вистачає {Format(missing)} м: на складі {Format(held)} м.";
+
+    private static string Format(decimal value) => value.ToString("0.##", CultureInfo.GetCultureInfo("uk-UA"));
     public const string Meters = "Метри — число з двома знаками після коми, більше нуля.";
     public const string Note = "Вкажіть причину.";
     public const string ItemNotFound = "Завдання не знайдено.";

@@ -16,6 +16,8 @@ The «Товари» list is one server request per page ([CAT-013](../../specs/
 
 Product photos ([CAT-018](../../specs/catalog/018-product-photos-and-old-site-import/README.md)): `GET/PUT /api/v1/products/{id}/photos` list and save the card tab «Фото» (order, main photo; saving needs the edit action of «Товари», ACC-002); the «Товари» row carries `mainPhotoUrl`, and `active=true|false` filters active or switched-off rows. `POST /api/v1/products/old-site-photo-import` brings old-site photos into the Media folder «Старий сайт» by source key and creates missing sewing models switched off; a dry run first, then parts of 20.
 
+Model passports ([CAT-020](../../specs/catalog/020-model-passports/README.md)) are described in [their card](model-passports.md); the «Товари» list filters `withoutPassport` and counts it for the chip.
+
 Products and composition lines have no review, «required» or check marks ([CAT-014](../../specs/catalog/014-remove-review-marks/README.md)): nothing blocks a price on review.
 
 The [Sewing Article/composition extension](sewing-composition.md) adds fabric variants (sale SKU + its fabric), shared material inputs and shared operation norms through separate protected operations. Legacy replacement preserves these children and rejects a second editable norm set once new composition is configured.
@@ -58,7 +60,8 @@ src/
     │   ├── Ppe/PpeProductDetails.cs  # domain model
     │   ├── Product.cs  # domain model
     │   ├── Product.Overview.cs  # code and «Товари» page fields
-    │   ├── Product.PhotoList.cs  # photo order and main photo (CAT-018)
+    │   ├── Photos/Product.PhotoList.cs  # photo order and main photo (CAT-018)
+    │   ├── Product.Passport.cs  # PDF passport of a sewing model (CAT-020)
     │   ├── ProductCatalogProfile.cs  # sheet row fields, section ID
     │   └── Sewing/SewingProductDetails.cs  # domain model
     ├── Catalog.Infrastructure/Catalog.Infrastructure/Persistence/Repositories/Products/SheetProductImportStore.cs  # one-transaction import write

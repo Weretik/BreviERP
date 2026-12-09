@@ -1,3 +1,6 @@
+using Catalog.Application.Features.Product.Shared.Overview;
+using Catalog.Domain.Products.Enums;
+
 
 namespace Catalog.Application.Features.Product.Queries.GetProductOverviewPage.Results;
 
@@ -12,6 +15,7 @@ public static class ProductOverviewListing
             (query.SectionId is { } section ? x.SectionId == section : !query.WithoutSection || x.SectionId is null)
             && (!query.WithoutPrice || x.Prices is null)
             && (query.Active is not { } active || x.IsActive == active)
+            && (!query.WithoutPassport || IsSewingWithoutPassport(x))
             && (string.IsNullOrEmpty(search) || Matches(x, search)));
     }
 
@@ -30,6 +34,10 @@ public static class ProductOverviewListing
         };
         return ordered.ThenBy(x => x.Name, StringComparer.CurrentCulture).ThenBy(x => x.Id);
     }
+
+    /// <summary>A sewing model without its PDF passport (CAT-020); PPE has no passport and never counts.</summary>
+    public static bool IsSewingWithoutPassport(ProductOverviewItem item)
+        => item.Type == ProductOverviewTypes.Name(ProductType.Sewing) && !item.HasPassport;
 
     public static IReadOnlyList<ProductSectionCount> CountSections(IEnumerable<ProductOverviewItem> items)
         => items.GroupBy(x => x.SectionId).Select(x => new ProductSectionCount(x.Key, x.Count()))

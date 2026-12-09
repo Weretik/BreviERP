@@ -9,6 +9,7 @@ See the feature card's “Code structure” section for actual file paths and ro
 Products:
 
 - [Catalog products](catalog/products.md) — create, read, replace, and delete Sewing/PPE products; the «Товари» page overview (section, season, check, current site link, quote description). Planned modules: [«Контент сайту»](../specs/content/001-site-content/README.md).
+- [Model passports](catalog/model-passports.md) — one PDF passport per sewing model from the Media library: card attach/replace/remove, bulk auto-link by article numbers in file names, «Без паспорта» chip, reader for other modules.
 - [Product categories](catalog/categories.md) — Admin CRUD and Storefront list.
 - [Sewing Articles and composition](catalog/sewing-composition.md) — sale SKUs, shared/Article material norms, shared operations and review readiness.
 
@@ -62,6 +63,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 - [Site requests](crm/site-requests.md) — the site form «Заявка» saves a request (file to the CDN) and the bot posts it to the groups ticked on «Нагадування»; managers take and close requests on «Заявки з сайту».
 - [Leads](crm/leads.md) — companies from the AI sheet «Лиды Brevi», synced daily; managers take and call them on «Мій день», calls make «Подзвонити» tasks; statistics and references in «Адміністрування».
 
+## Deals
+
+- [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id).
+
 ## Ai
 
 - [AI settings «Налаштування ШІ»](ai/ai-settings.md) — the OpenAI key (encrypted, write-only), fast and strong models with prices, on/off, monthly limit and use, extra rules per request kind; Admin.
@@ -84,7 +89,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Media
 
-- [Photo library «Фото»](media/library.md) — folders and subfolders on the Brevi CDN, upload, search by name or folder, move and delete; products keep the photo id.
+- [Photo library «Фото»](media/library.md) — folders and subfolders on the Brevi CDN, upload, search by name or folder, move and delete; products keep the photo id. PDF documents (model passports) with page count and a byte stream for pdf.js.
 
 ## Production
 

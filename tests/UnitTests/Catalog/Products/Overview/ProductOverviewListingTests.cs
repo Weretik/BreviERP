@@ -88,6 +88,20 @@ public sealed class ProductOverviewListingTests
         });
     }
 
+    [Test]
+    public void Without_passport_filter_shows_sewing_models_without_one_and_never_ppe()
+    {
+        var items = Items.Select(x => x.Id == 1 ? x with { HasPassport = true } : x)
+            .Append(Item(5, "77", "ЗІЗ", null, null, null) with { Type = "Ppe" }).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProductOverviewListing.Filter(items, Query() with { WithoutPassport = true }).Select(x => x.Id),
+                Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(items.Count(ProductOverviewListing.IsSewingWithoutPassport), Is.EqualTo(3), "the chip count");
+        });
+    }
+
     private static int[] Filtered(GetProductOverviewPageQuery query)
         => ProductOverviewListing.Filter(Items, query).Select(x => x.Id).ToArray();
 

@@ -2548,7 +2548,8 @@
         "tags": [
           "MediaFiles"
         ],
-        "summary": "Photos by name and/or folder, newest first, one page at a time",
+        "summary": "Photos or documents by name and/or folder, newest first, one page at a time",
+        "description": "kind=photo (default, the «Фото» page) or kind=document (PDF, the tab «Паспорти моделей», CAT-020).",
         "operationId": "searchMediaFiles",
         "parameters": [
           {
@@ -2591,6 +2592,13 @@
               "format": "int32",
               "default": 48
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2603,6 +2611,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -2610,8 +2628,8 @@
         "tags": [
           "MediaFiles"
         ],
-        "summary": "Upload one photo into a folder",
-        "description": "The file is stored on the CDN first; the library row is created only after the CDN accepted it. Upload several photos with several requests.",
+        "summary": "Upload one photo or PDF document into a folder",
+        "description": "JPG, PNG, WebP or PDF (CAT-020). The file is stored on the CDN first; the library row is created only after the CDN accepted it. A PDF becomes kind=document with its page count and no preview; without folderId it goes to the folder «Паспорти моделей». Upload several files with several requests.",
         "operationId": "uploadMediaFile",
         "requestBody": {
           "content": {
@@ -2760,6 +2778,43 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media/files/{id}/content": {
+      "get": {
+        "tags": [
+          "MediaFiles"
+        ],
+        "summary": "The bytes of a PDF document of the library",
+        "description": "Only documents (kind=document); a photo or a missing file is 404. Streams the file from the CDN through the API, so pdf.js on the Admin origin can read it. Up to 20 MB, so the Upload rate limit applies.",
+        "operationId": "getMediaFileContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -12658,13 +12713,182 @@
         }
       }
     },
+    "/api/deals": {
+      "get": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "A page of deals, newest opened first",
+        "description": "«Угоди» (DEAL-001), page access:deals. Filters combine: words of the deal title or client name (search), the stage exactly as KeepinCRM names it (stage) and the public id of a client of «Клієнти» (customerId). Read-only: deals come from KeepinCRM.",
+        "operationId": "getDeals",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealsPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/{id}": {
+      "get": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "One deal with its lines",
+        "description": "«Угоди» (DEAL-001), page access:deals. Every field of the deal and its lines in order; 404 when there is no such deal.",
+        "operationId": "getDeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/keepincrm-import": {
+      "post": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Import deals from KeepinCRM",
+        "description": "Page access:deals, action edit («Оновити з KeepinCRM»; Admin and the director by default). Reads every KeepinCRM agreement, archived ones too (GET /agreements, 25 a page, paced under KeepinCRM's 100 requests a minute), and adds or refreshes the deals by the agreement id in one save: a repeat adds nothing and leaves unchanged deals untouched. Clients are matched by their KeepinCRM id in «Клієнти»; deals without a match keep the client's name only. 409 while another import runs; 503 when KeepinCRM cannot be read, and then nothing in Brevi changes.",
+        "operationId": "importDealsFromKeepinCrm",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDealsFromKeepinCrmResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/overview": {
       "get": {
         "tags": [
           "ProductOverview"
         ],
         "summary": "One page of a «Товари» tab (CAT-013)",
-        "description": "CatalogRead. The server searches, filters, sorts and pages the rows of one type and returns them with their prices, so the list needs this single request. Prices are read, never recalculated: sewing prices are the stored published prices of each fabric variant (automatic publication keeps them current, CAT-012); PPE prices come from the current offer and rule. prices is the lowest price of each tier among the active variants. problems lists the reasons a price is missing (of the row or of an active variant) and is empty when everything is priced. sections and withoutPrice count every row of the type, for the filter chips.",
+        "description": "CatalogRead. The server searches, filters, sorts and pages the rows of one type and returns them with their prices, so the list needs this single request. Prices are read, never recalculated: sewing prices are the stored published prices of each fabric variant (automatic publication keeps them current, CAT-012); PPE prices come from the current offer and rule. prices is the lowest price of each tier among the active variants. problems lists the reasons a price is missing (of the row or of an active variant) and is empty when everything is priced. sections and withoutPrice count every row of the type, for the filter chips. withoutPassport=true shows only sewing models without a PDF passport, counted in withoutPassport; hasPassport marks a row with one (CAT-020).",
         "operationId": "getProductOverview",
         "parameters": [
           {
@@ -12733,6 +12957,14 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "withoutPassport",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -14384,6 +14616,206 @@
                   "items": {
                     "$ref": "#/components/schemas/SewingPublishedProductPrices"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}/passport": {
+      "get": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "The PDF passport of a sewing model",
+        "description": "Needs «Товари» view. mediaFileId is null when the model has no passport; missing is true when the library file is gone. contentUrl streams the PDF from the API for pdf.js (needs «Фото» view); publicUrl is the CDN address.",
+        "operationId": "getSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Attaches or replaces the PDF passport of a sewing model",
+        "description": "Needs «Товари» edit. The file must be a PDF document of the library (400 otherwise; 409 when it is not in the library). Only a sewing model has a passport (409 for PPE). Repeating it with the same file changes nothing.",
+        "operationId": "attachSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachSewingPassportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Removes the passport from a sewing model; the PDF stays in the library",
+        "description": "Needs «Товари» delete. Removing a missing passport succeeds and changes nothing.",
+        "operationId": "removeSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/passports/auto-link": {
+      "post": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Links PDF passports to sewing models by the article numbers in their names",
+        "description": "Needs «Товари» edit. Every run of 3–6 digits in a file name is a site article (sale SKU of a fabric variant), so «ВЕРДЕ 246-247 — паспорт моделі.pdf» finds the model selling 246 and 247. Per file: status linked, alreadyLinked or notMatched with reason noArticleNumbers, articlesNotFound, articlesOfDifferentModels, modelHasOtherPassport, notADocument or fileNotFound. Without replaceExisting a model with another passport keeps it; two files for one model: the first wins. A repeat changes nothing.",
+        "operationId": "autoLinkSewingPassports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoLinkSewingPassportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLinkReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -17184,6 +17616,18 @@
           }
         }
       },
+      "AttachSewingPassportRequest": {
+        "required": [
+          "mediaFileId"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AuditAction": {
         "enum": [
           "Create",
@@ -17211,6 +17655,40 @@
           "Transfer",
           "Counterparty"
         ]
+      },
+      "AutoLinkSewingPassportFile": {
+        "required": [
+          "mediaFileId",
+          "fileName"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "type": "string"
+          }
+        }
+      },
+      "AutoLinkSewingPassportsRequest": {
+        "required": [
+          "files",
+          "replaceExisting"
+        ],
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoLinkSewingPassportFile"
+            }
+          },
+          "replaceExisting": {
+            "type": "boolean"
+          }
+        }
       },
       "AvatarResponse": {
         "required": [
@@ -20109,6 +20587,283 @@
             "items": {
               "$ref": "#/components/schemas/DashboardOrderResponse"
             }
+          }
+        }
+      },
+      "DealDetailDto": {
+        "required": [
+          "id",
+          "title",
+          "customerId",
+          "customerName",
+          "responsibleName",
+          "funnelName",
+          "stageName",
+          "total",
+          "currency",
+          "comment",
+          "result",
+          "openedAt",
+          "closedAt",
+          "keepinCrmAgreementId",
+          "keepinCrmUpdatedAt",
+          "createdAt",
+          "updatedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "funnelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "keepinCrmAgreementId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "keepinCrmUpdatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealLineDto"
+            }
+          }
+        }
+      },
+      "DealLineDto": {
+        "required": [
+          "position",
+          "title",
+          "sku",
+          "quantity",
+          "price",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sku": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "DealsPageDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealSummaryDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DealSummaryDto": {
+        "required": [
+          "id",
+          "title",
+          "customerId",
+          "customerName",
+          "responsibleName",
+          "funnelName",
+          "stageName",
+          "total",
+          "currency",
+          "result",
+          "openedAt",
+          "closedAt",
+          "keepinCrmAgreementId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "funnelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "keepinCrmAgreementId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -26330,6 +27085,45 @@
           "$ref": "#/components/schemas/IFormFile"
         }
       },
+      "ImportDealsFromKeepinCrmResponse": {
+        "required": [
+          "received",
+          "added",
+          "updated",
+          "unchanged",
+          "customerNotFound",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerNotFound": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ImportEventInput": {
         "required": [
           "kind",
@@ -27209,6 +28003,101 @@
                 "$ref": "#/components/schemas/ProductionEmbroideryResponse"
               }
             ]
+          }
+        }
+      },
+      "ItemCompositionRowResponse": {
+        "required": [
+          "purpose",
+          "materialCode",
+          "materialName",
+          "color",
+          "normPerItem",
+          "plan",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "materialName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "normPerItem": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemDescriptionResponse": {
+        "required": [
+          "category",
+          "season",
+          "fabricComposition",
+          "fabricDensity",
+          "compositionConfirmed",
+          "composition"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fabricComposition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fabricDensity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "compositionConfirmed": {
+            "type": "boolean"
+          },
+          "composition": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemCompositionRowResponse"
+            }
           }
         }
       },
@@ -28558,7 +29447,10 @@
           "sizeInBytes",
           "width",
           "height",
-          "createdAt"
+          "createdAt",
+          "kind",
+          "pageCount",
+          "contentUrl"
         ],
         "type": "object",
         "properties": {
@@ -28615,6 +29507,22 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contentUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29738,6 +30646,84 @@
           "totalRecords": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PassportLinkReport": {
+        "required": [
+          "files",
+          "linked",
+          "alreadyLinked",
+          "notMatched"
+        ],
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PassportLinkResult"
+            }
+          },
+          "linked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyLinked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notMatched": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PassportLinkResult": {
+        "required": [
+          "mediaFileId",
+          "fileName",
+          "status",
+          "reason",
+          "productId",
+          "modelCode",
+          "modelName"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "productId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "modelCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32415,7 +33401,8 @@
           "stages",
           "currentStage",
           "shippedQuantity",
-          "shipments"
+          "shipments",
+          "description"
         ],
         "type": "object",
         "properties": {
@@ -32528,6 +33515,16 @@
             "items": {
               "$ref": "#/components/schemas/ProductionShipmentResponse"
             }
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemDescriptionResponse"
+              }
+            ]
           }
         }
       },
@@ -34205,7 +35202,8 @@
           "problems",
           "variants",
           "mainPhotoUrl",
-          "mainPhotoFullUrl"
+          "mainPhotoFullUrl",
+          "hasPassport"
         ],
         "type": "object",
         "properties": {
@@ -34297,6 +35295,10 @@
               "null",
               "string"
             ]
+          },
+          "hasPassport": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -34309,7 +35311,8 @@
           "all",
           "sections",
           "withoutPrice",
-          "inactive"
+          "inactive",
+          "withoutPassport"
         ],
         "type": "object",
         "properties": {
@@ -34346,6 +35349,11 @@
             "format": "int32"
           },
           "inactive": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "withoutPassport": {
             "type": "integer",
             "format": "int32",
             "default": 0
@@ -42873,6 +43881,59 @@
           }
         }
       },
+      "SewingPassportResponse": {
+        "required": [
+          "productId",
+          "mediaFileId",
+          "fileName",
+          "publicUrl",
+          "contentUrl",
+          "pageCount",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mediaFileId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "missing": {
+            "type": "boolean"
+          }
+        }
+      },
       "SewingPriceRange": {
         "required": [
           "minPrice",
@@ -48007,6 +49068,9 @@
       "name": "Suppliers"
     },
     {
+      "name": "Deals"
+    },
+    {
       "name": "ProductOverview"
     },
     {
@@ -48050,6 +49114,9 @@
     },
     {
       "name": "SewingPublishedProducts"
+    },
+    {
+      "name": "ProductPassport"
     },
     {
       "name": "ContentArticles"

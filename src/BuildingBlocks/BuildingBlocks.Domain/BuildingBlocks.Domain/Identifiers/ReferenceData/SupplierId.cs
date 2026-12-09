@@ -1,7 +1,7 @@
 namespace BuildingBlocks.Domain.Identifiers.ReferenceData;
 
 /// <summary>
-/// A supplier of «Контрагенти». Counterparties owns it (ADR-0022); Reference, Catalog, Purchasing and Warehouse keep it on
+/// A supplier of «Контрагенти». Counterparties owns it (ADR-0023); Reference, Catalog, Purchasing and Warehouse keep it on
 /// their rows. The namespace stays ReferenceData so the stored ids and the shared kernel do not move. Shared kernel (ADR-0020).
 /// </summary>
 public readonly record struct SupplierId(int Value) : IComparable<SupplierId>

@@ -10,7 +10,7 @@ using Media.Application.Features.Files.Shared;
 using Media.Application.Features.Files.Shared.Images;
 using Media.Application.Features.Folders.Commands.CreateMediaFolder;
 using Media.Application.Features.Folders.Shared;
-using Media.Infrastructure.Integrations.Skia;
+using Media.Infrastructure.Integrations.FileFormats;
 
 namespace UnitTests.Media;
 
@@ -83,7 +83,9 @@ internal sealed class MediaTestHarness : IDisposable
     public MediaImagePreparer Images => new(new SkiaMediaImageProcessor(), Storage, Settings);
 
     public UploadMediaFileHandler UploadHandler() =>
-        new(Db, Storage, Images, Settings, Time, NullLogger<UploadMediaFileHandler>.Instance);
+        new(Db, Storage, Images, Documents, Settings, Time, NullLogger<UploadMediaFileHandler>.Instance);
+
+    public IMediaDocumentReader Documents { get; } = new PdfPigDocumentReader(NullLogger<PdfPigDocumentReader>.Instance);
 
     public static byte[] Jpeg { get; } = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46, 0x49, 0x46, 0, 1];
 

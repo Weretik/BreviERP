@@ -28,6 +28,7 @@ public static class AccessCatalog
     public const string ManagerTasks = "manager-tasks";
     public const string Leads = "leads";
     public const string SiteRequests = "site-requests";
+    public const string Deals = "deals";
     public const string ProductionOrders = "production-orders";
     public const string FabricStock = "fabric-stock";
     public const string FabricPlanFact = "fabric-plan-fact";
@@ -119,6 +120,10 @@ public static class AccessCatalog
         // roles keep what they had.
         new(Counterparties, Service, "Контрагенти", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All))),
+        // DEAL-001 R-09: deals are read-only in Brevi; Edit is «Оновити з KeepinCRM». A role saved before the page gets the
+        // defaults too, so Admin and Manager see deals right after deploy.
+        new(Deals, Service, "Угоди", VE, Grant((RoleNames.Admin, VE), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить угоди", Edit: "Оновлювати угоди з KeepinCRM")),
 
         new(ProductionOrders, Workshop, "Виробничі завдання", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),

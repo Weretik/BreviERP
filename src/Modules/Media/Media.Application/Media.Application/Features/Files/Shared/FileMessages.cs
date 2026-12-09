@@ -6,5 +6,6 @@ internal static class FileMessages
     public const string FolderNotFound = "Папку не знайдено.";
     public const string SomeNotFound = "Деякі фото не знайдено.";
     public const string SourceAlreadyImported = "Це фото вже імпортовано.";
-    public const string InUse = "Фото використовується, його не можна видалити";
+    public const string InUse = "Файл використовується, його не можна видалити";
+    public const string DocumentNotFound = "Документ не знайдено.";
 }

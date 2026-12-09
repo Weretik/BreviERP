@@ -2,7 +2,7 @@
 
 **Source:** [Counterparties snapshot](../../../../src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Persistence/Migrations/CounterpartiesDbContextModelSnapshot.cs) and [configurations](../../../../src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Persistence/Configurations/), verified 2026-12-09. [Back to database map](README.md).
 
-`Counterparties.Infrastructure.Persistence.CounterpartiesDbContext` owns schema `counterparties`: clients («Клієнти») and suppliers («Постачальники») of «Контрагенти» ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0022](../decisions/0022-counterparties-module.md)). Migration history is `counterparties.__EFMigrationsHistory`. The first migration `InitialCounterparties` creates the tables and copies the rows from `crm` and `reference` with the same ids (idempotent `INSERT ... SELECT ... ON CONFLICT DO NOTHING`, guarded by `to_regclass`, sequences moved past the copied ids with `setval`).
+`Counterparties.Infrastructure.Persistence.CounterpartiesDbContext` owns schema `counterparties`: clients («Клієнти») and suppliers («Постачальники») of «Контрагенти» ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0023](../decisions/0023-counterparties-module.md)). Migration history is `counterparties.__EFMigrationsHistory`. The first migration `InitialCounterparties` creates the tables and copies the rows from `crm` and `reference` with the same ids (idempotent `INSERT ... SELECT ... ON CONFLICT DO NOTHING`, guarded by `to_regclass`, sequences moved past the copied ids with `setval`).
 
 | Table | PK | Main data and purpose |
 | --- | --- | --- |

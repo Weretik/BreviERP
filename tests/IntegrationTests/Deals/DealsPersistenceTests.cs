@@ -1,0 +1,147 @@
+using Ardalis.Result;
+using Deals.Application.Abstractions.KeepinCrm;
+using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
+using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
+using Deals.Application.Features.Deals.Queries.GetDeals;
+using Deals.Infrastructure.Integrations.KeepinCrm;
+using Deals.Infrastructure.Persistence;
+using Deals.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace IntegrationTests.Deals;
+
+/// <summary>
+/// «Угоди» on PostgreSQL (DEAL-001): the first migration on an empty database, the import upsert with line replacement,
+/// the Cyrillic word search on the trigram column, and one import at a time under the advisory lock.
+/// </summary>
+[NonParallelizable]
+public sealed class DealsPersistenceTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
+    private string _databaseName = null!;
+    private string _connection = null!;
+    private string _maintenance = null!;
+
+    private sealed class Source : IKeepinCrmAgreementSource
+    {
+        public KeepinCrmAgreementsResult Answer { get; set; } = KeepinCrmAgreementsResult.Success([]);
+        public Task<KeepinCrmAgreementsResult> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult(Answer);
+    }
+
+    private sealed class NoClients : IKeepinCrmCustomerLookup
+    {
+        public Task<IReadOnlyDictionary<string, KeepinCrmCustomerMatch>> FindAsync(IReadOnlyCollection<string> ids,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<string, KeepinCrmCustomerMatch>>(new Dictionary<string, KeepinCrmCustomerMatch>());
+    }
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [SetUp]
+    public async Task CreateDatabase()
+    {
+        var connection = Environment.GetEnvironmentVariable("BREVIERP_CATALOG_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connection))
+            Assert.Ignore("Set BREVIERP_CATALOG_TEST_CONNECTION to a PostgreSQL connection string with CREATE DATABASE permission.");
+        _databaseName = $"brevierp_deals_{Guid.NewGuid():N}";
+        var builder = new NpgsqlConnectionStringBuilder(connection);
+        _maintenance = new NpgsqlConnectionStringBuilder(builder.ConnectionString) { Database = "postgres" }.ConnectionString;
+        builder.Database = _databaseName;
+        _connection = builder.ConnectionString;
+        await ExecuteMaintenanceAsync($"CREATE DATABASE \"{_databaseName}\"");
+        await using var db = Context();
+        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync();
+    }
+
+    [TearDown]
+    public async Task DropDatabase()
+    {
+        if (_maintenance is null) return;
+        NpgsqlConnection.ClearAllPools();
+        await ExecuteMaintenanceAsync($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)");
+    }
+
+    [Test]
+    public async Task Import_upserts_by_agreement_and_replaces_lines()
+    {
+        var source = new Source();
+        source.Answer = KeepinCrmAgreementsResult.Success([Agreement(1, "В роботі", "Книга"), Agreement(2, "Нова", "Ручка")]);
+        Assert.That((await ImportAsync(source)).Value.Added, Is.EqualTo(2));
+
+        source.Answer = KeepinCrmAgreementsResult.Success([Agreement(1, "Виконано", "Зошит"), Agreement(2, "Нова", "Ручка")]);
+        var second = (await ImportAsync(source)).Value;
+        var third = (await ImportAsync(source)).Value;
+
+        await using var db = Context();
+        var lines = await db.Deals.AsNoTracking().SelectMany(x => x.Lines).Select(x => x.Title).OrderBy(x => x).ToListAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That((second.Added, second.Updated, second.Unchanged), Is.EqualTo((0, 1, 1)));
+            Assert.That((third.Added, third.Updated, third.Unchanged), Is.EqualTo((0, 0, 2)));
+            Assert.That(db.Deals.Count(), Is.EqualTo(2));
+            Assert.That(lines, Is.EqualTo(new[] { "Зошит", "Ручка" }));
+        });
+    }
+
+    [Test]
+    public async Task Search_matches_cyrillic_words_in_any_case()
+    {
+        var source = new Source
+        {
+            Answer = KeepinCrmAgreementsResult.Success([Agreement(1, "В роботі", "Книга", "Пошиття курток для ТОВ «Брев»")])
+        };
+        await ImportAsync(source);
+        await using var db = Context();
+
+        var found = await new GetDealsHandler(db).Handle(new GetDealsQuery(Search: "КУРТОК брев"), CancellationToken.None);
+        var missed = await new GetDealsHandler(db).Handle(new GetDealsQuery(Search: "халати"), CancellationToken.None);
+
+        Assert.That((found.Value.Total, missed.Value.Total), Is.EqualTo((1, 0)));
+    }
+
+    [Test]
+    public async Task A_second_import_does_not_get_the_lock_until_the_first_ends()
+    {
+        await using var first = Context();
+        await using var second = Context();
+
+        var held = await new KeepinCrmImportLock(first).TryAcquireAsync(CancellationToken.None);
+        var refused = await new KeepinCrmImportLock(second).TryAcquireAsync(CancellationToken.None);
+        await held!.DisposeAsync();
+        await using var after = await new KeepinCrmImportLock(second).TryAcquireAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused, Is.Null);
+            Assert.That(after, Is.Not.Null);
+        });
+    }
+
+    private async Task<Result<ImportDealsFromKeepinCrmResponse>> ImportAsync(IKeepinCrmAgreementSource source)
+    {
+        await using var db = Context();
+        return await new ImportDealsFromKeepinCrmHandler(new KeepinCrmImportLock(db), source, new NoClients(),
+                new DealRepository(db), db, new FixedTime())
+            .Handle(new ImportDealsFromKeepinCrmCommand(), CancellationToken.None);
+    }
+
+    private static KeepinCrmAgreement Agreement(long id, string stage, string line, string title = "Угода") =>
+        new(id, title, 100m, "UAH", stage, "Продажі", "Олена", "7", "Іван", null, null, Now.AddDays(-id), Now, null,
+            [new KeepinCrmAgreementJob(line, "1", 1m, 100m, 100m)]);
+
+    private DealsDbContext Context() => new(new DbContextOptionsBuilder<DealsDbContext>()
+        .UseNpgsql(_connection, x => x.MigrationsHistoryTable("__EFMigrationsHistory", DealsDbContext.Schema)).Options);
+
+    private async Task ExecuteMaintenanceAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(_maintenance);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}

@@ -90,5 +90,9 @@
       <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Application\Counterparties.Application\Counterparties.Application.csproj" />
       <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Infrastructure\Counterparties.Infrastructure\Counterparties.Infrastructure.csproj" />
       <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Api\Counterparties.Api\Counterparties.Api.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Deals\Deals.Domain\Deals.Domain\Deals.Domain.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Deals\Deals.Application\Deals.Application\Deals.Application.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Deals\Deals.Infrastructure\Deals.Infrastructure\Deals.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Deals\Deals.Api\Deals.Api\Deals.Api.csproj" />
     </ItemGroup>
 </Project>

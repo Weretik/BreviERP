@@ -275,7 +275,7 @@ Business outcomes travel as results; exceptions are only for the unexpected.
 
 ## BreviERP specifics
 
-- Business modules: `Accounting`, `Ai`, `Catalog`, `Content`, `Crm`, `Identity`, `Media`, `Production`, `Purchasing`, `Reference`, `Reminders`, `Warehouse`. Projects live in `src/Modules/<Module>/<Module>.<Layer>/<Module>.<Layer>/`, including `<Module>.Contracts`.
+- Business modules: `Accounting`, `Ai`, `Catalog`, `Content`, `Crm`, `Deals`, `Identity`, `Media`, `Production`, `Purchasing`, `Reference`, `Reminders`, `Warehouse`. Projects live in `src/Modules/<Module>/<Module>.<Layer>/<Module>.<Layer>/`, including `<Module>.Contracts`.
 - Hosts are `src/Bootstrapper/Host.Api` (HTTP) and `src/Bootstrapper/Host.Seed` (migrations, seed, Cloud Run jobs). Register a new module in both when it has jobs or seed data.
 - Operational jobs are in `src/Jobs` ([jobs overview](../../../src/Jobs/README.md)). `CatalogImport` and `SewingPricing` are data imports that may reference `Catalog.Infrastructure` and `Reference.Infrastructure` (the documented exception above).
 - Architecture tests list the modules in `tests/ArchitectureTests/`; add a new module there.

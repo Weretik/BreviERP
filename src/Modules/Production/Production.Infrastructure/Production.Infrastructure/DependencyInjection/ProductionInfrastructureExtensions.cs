@@ -49,6 +49,7 @@ public static class ProductionInfrastructureExtensions
         services.AddOutboxHandler<SendProductionOrderTelegramOutboxHandler>();
         services.AddScoped<QuoteItemResolver>();
         services.AddScoped<OrderCards>();
+        services.AddScoped<Production.Application.Features.Orders.Shared.Items.ItemDescriptions>();
         services.AddScoped<Production.Application.Features.Orders.Queries.GetProductionEmbroideries.EmbroideryLinks>();
         services.AddScoped<OrderTracking>();
         services.AddScoped<Production.Application.Features.Colors.Shared.ProductionColors>();

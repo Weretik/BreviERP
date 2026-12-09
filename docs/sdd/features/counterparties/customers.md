@@ -50,7 +50,7 @@ flowchart LR
   Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
   Audit --> PG
   Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
-  Others[Production, Accounting] -->|ICustomerDirectory| CQRS
+  Others[Production, Accounting, Deals] -->|ICustomerDirectory| CQRS
 ```
 
 [API contract](../../contracts/openapi.json), [database ownership](../../architecture/data-model/counterparties.md), [local migration job](../../operations/data/crm-clients.md).
