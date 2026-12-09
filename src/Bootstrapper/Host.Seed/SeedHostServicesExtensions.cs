@@ -42,6 +42,7 @@ public static class SeedHostServicesExtensions
                 typeof(Catalog.Application.CatalogApplicationAssemblyMarker).Assembly,
                 typeof(Crm.Application.CrmApplicationAssemblyMarker).Assembly,
                 typeof(Counterparties.Application.CounterpartiesApplicationAssemblyMarker).Assembly,
+                typeof(Deals.Application.DealsApplicationAssemblyMarker).Assembly,
                 typeof(Reference.Application.ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(Reminders.Application.RemindersApplicationAssemblyMarker).Assembly,
                 typeof(Scheduling.Application.SchedulingApplicationAssemblyMarker).Assembly,
@@ -52,6 +53,7 @@ public static class SeedHostServicesExtensions
                 typeof(Warehouse.Application.WarehouseApplicationAssemblyMarker).Assembly,
                 typeof(Accounting.Application.AccountingApplicationAssemblyMarker).Assembly,
                 typeof(Ai.Application.AiApplicationAssemblyMarker).Assembly,
+                typeof(ActivityLog.Application.ActivityLogApplicationAssemblyMarker).Assembly,
                 typeof(BuildingBlocks.Application.ApplicationAssemblyMarker).Assembly
             ];
         });
