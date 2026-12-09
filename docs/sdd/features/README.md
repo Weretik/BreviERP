@@ -59,7 +59,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 - [КП](crm/clients-and-quotes.md) — КП (commercial proposals) stages 1–6: create, «Товари та ціни», reprice, give to a manager, settings, PDF, Gmail, introductions, «Виріб з нуля», history, archive, copy, old КП transfer.
 - [Embroidery price](crm/embroidery-price.md) — «Ціна вишивки»: live cost and three prices of embroidery or chevrons; settings for Director and Admin; «Збережені», «Додати в КП», «Макет» and the link to production orders.
-- [Manager tasks](crm/manager-tasks.md) — Director and Admin give tasks to managers and track workload; managers move them on the «Мої завдання» kanban.
+- [Manager tasks](crm/manager-tasks.md) — Director and Admin give tasks to managers and track workload; managers move them on the «Мої завдання» kanban; «Оновити з KeepinCRM» brings KeepinCRM tasks into the same list (TSK-002, temporary import, idempotent upsert by task id).
 - [Site requests](crm/site-requests.md) — the site form «Заявка» saves a request (file to the CDN) and the bot posts it to the groups ticked on «Нагадування»; managers take and close requests on «Заявки з сайту».
 - [Leads](crm/leads.md) — one lead aggregate from the AI sheet «Лиды Brevi», KeepinCRM leads and «Додати лід»; the «Ліди» table with owner rules; «Мій день» with today's own leads and tasks and own tasks; calls make «Подзвонити» tasks; statistics and references in «Адміністрування».
 
