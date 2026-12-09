@@ -1,40 +1,52 @@
-# «Менеджер сервісу»: leads
+# «Менеджер сервісу»: leads and «Мій день»
 
-**Implemented:** backend of [LEAD-001](../../specs/crm/006-leads/README.md) (2026-11-08). The AI writes companies into the Google sheet «Лиды Brevi»; the step `leads` of the daily sync job and «Синхронізувати зараз» bring them in by company name (not by the «ID» the AI may repeat) without touching the calling work; a new «Кто взял в работу» / «Результат звонка» / «Следующий контакт» of the sheet takes the lead for that manager and records the call once. Managers take free leads («Усі ліди»), call them on «Мій день» and record a result; a next contact makes a «Подзвонити» task in «Мої завдання» and closes the previous one. «Адміністрування › Ліди» shows «Зведення», edits «Довідники» (call results, category descriptions) and runs the sync.
+**Implemented:** backend of [LEAD-001](../../specs/crm/006-leads/README.md) (2026-11-08) and its change «Мій день» and «Ліди» split, R-12…R-19 (2026-12-09). A lead is one aggregate whatever its source: the AI sheet «Лиды Brevi» (`Sheet`), KeepinCRM leads (`KeepinCrm`) or «Додати лід» in the admin (`Manual`). The sheet is only an inlet of new companies: the step `leads` of the daily sync job and «Синхронізувати зараз» bring rows in by company name without touching the calling work, and the sheet manager columns no longer take leads or record calls. The step `keepin-leads` and the second half of «Синхронізувати зараз» upsert KeepinCRM leads by their KeepinCRM id and link a lead with the same company. On the «Ліди» table a Manager takes a free lead for himself and gives back his own; Admin and the director give any lead to any manager. «Мій день» shows the signed-in user's leads to call today and tasks for today (grouped `FromManager`, `Crm`, `Own`) and adds own tasks. A recorded call keeps the last result, its outcome and the last comment; a next contact makes a «Подзвонити» task in «Мої завдання» and closes the previous one. «Адміністрування › Ліди» shows «Зведення» with the last run of both sources, edits «Довідники» and runs the sync.
 
-Access: page `leads` (view, edit) — Admin, Manager; page `lead-stats` (view, create = sync, edit = references) — Admin; the director always.
+Access: page `my-day` (view, edit = own task) — Admin, Manager, also roles saved before it existed; page `leads` (view, edit) — Admin, Manager; page `lead-stats` (view, create = sync, edit = references) — Admin; the director always.
 
 ## Code structure
 
 ```text
 src/Modules/Crm/
   Crm.Domain/Crm.Domain/Leads/
-    Lead.cs                        root: sheet fields, take, release, record call, stage, version
-    LeadCall.cs, LeadSheetRow.cs, LeadPerson.cs, LeadStage.cs, LeadOutcome.cs (stage/date rules)
-    LeadCallResult.cs, LeadCategory.cs, LeadSyncState.cs, LeadLimits.cs
-  Crm.Domain/Crm.Domain/Tasks/ManagerTask.cs   LeadId, ForLeadCall
-  Crm.Application/Crm.Application/Abstractions/Leads/   ILeadStore (sync lock), ILeadSheetReader
+    Lead.cs                        root (partial): calling work — take, AssignOwner, release, record call, stage, version
+    Sources/Lead.Sheet.cs          Create from a sheet row, ApplySheet, KeyOf, MarkGoneFromSheet
+    Sources/Lead.Keepin.cs         CreateFromKeepin, ApplyKeepin (link by KeepinCRM id or company)
+    Sources/Lead.Manual.cs         CreateManual («Додати лід»)
+    LeadCall.cs, LeadCallResult.cs, LeadCategory.cs, LeadSyncState.cs, LeadLimits.cs
+    ValueObjects/                  LeadSheetRow, LeadKeepinCard, LeadManualDraft, LeadPerson
+    Enums/                         LeadSource, LeadStage, LeadOutcome (stage/date rules)
+    Errors/LeadErrors.cs, Events/  typed errors; LeadCreated, LeadTaken, LeadOwnerAssigned, LeadReleased, LeadCallRecorded
+  Crm.Domain/Crm.Domain/Tasks/ManagerTask.cs   LeadId, ForLeadCall, CreateOwn
+  Crm.Application/Crm.Application/Abstractions/Leads/   ILeadStore (sync lock), ILeadSheetReader, IKeepinCrmLeadSource
   Crm.Application/Crm.Application/Features/Leads/
-    Queries/                       GetLeads GetLead GetMyDay GetLeadCallResults GetLeadStats GetLeadCategories
-    Commands/                      TakeLead ReleaseLead RecordLeadCall SaveLeadCallResult SaveLeadCategory SyncLeads
+    Queries/                       GetLeads (source filter) GetLead GetLeadManagers GetLeadsMyDay (old, until the admin uses GetMyDay)
+                                   GetLeadCallResults GetLeadStats GetLeadCategories
+    Commands/                      CreateLead AssignLeadOwner TakeLead ReleaseLead RecordLeadCall SaveLeadCallResult
+                                   SaveLeadCategory SyncLeads (sheet and/or KeepinCRM)
+    Shared/Sync/                   LeadSheetParser (columns by header), LeadSheetSync, LeadKeepinImport
     Shared/Access/                 LeadActor, Ukrainian messages
-    Shared/Persistence/            load/save helpers
-    Shared/Sheet/                  LeadSheetParser (columns by header), LeadSheetSync
-    Shared/Calling/LeadDetailLoader.cs  card with category text and open task
-    Shared/                        responses, Mapping/, LeadClock.cs (Kyiv day)
+    Shared/Persistence/, Calling/, Mapping/   load/save helpers, card loader, «Подзвонити» task, projections
+    Shared/                        LeadResponses, LeadStatsResponses (sync and stats), LeadInputs, LeadClock (Kyiv day)
+  Crm.Application/Crm.Application/Features/MyDay/
+    Queries/GetMyDay/              «Мій день» read model, MyDayTaskGroup (computed group)
+    Commands/CreateOwnTask/        own task (author = assignee)
   Crm.Infrastructure/Crm.Infrastructure/
     Integrations/GoogleSheets/     GoogleLeadSheetReader (ADC, read-only), LeadSheetOptions (Crm:LeadSheet)
+    Integrations/KeepinCrm/        KeepinCrmLeadHttpSource (q[lead_true]=true), KeepinCrmLeadParser, KeepinCrmPageReader
     Persistence/Configurations/Leads/               five tables, seeded call results
     Persistence/CrmDbContext.cs    implements ILeadStore
   Crm.Api/Crm.Api/Endpoints/Leads/
-    LeadsEndpoints.cs              /api/crm/leads
+    LeadsEndpoints.cs              /api/crm/leads (table, card, create, owner, managers, take, release, calls)
     LeadStatsEndpoints.cs          /api/crm/lead-stats
-src/Bootstrapper/Host.Seed/Jobs/Tasks/Office/LeadsTaskRunner.cs   task `leads`
+  Crm.Api/Crm.Api/Endpoints/MyDay/MyDayEndpoints.cs   /api/crm/my-day
+src/Bootstrapper/Host.Seed/Jobs/Tasks/Office/LeadsTaskRunner.cs        task `leads`
+src/Bootstrapper/Host.Seed/Jobs/Tasks/Keepin/KeepinLeadsTaskRunner.cs  task `keepin-leads`
 ```
 
 [API contract](../../contracts/openapi.json), [database ownership](../../architecture/data-model/crm.md), [sync job](../../operations/jobs/sync-job.md#leads).
 
 ## Tests
 
-- `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Crm.Leads"` — parser, rules, access defaults, contract, policies.
-- `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter LeadPersistenceTests` — sync, taking, calls and tasks, «Мій день», stats over PostgreSQL (`BREVIERP_CRM_TEST_CONNECTION`).
+- `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Crm.Leads|FullyQualifiedName~UnitTests.Crm.MyDay"` — parser, KeepinCRM parser, sources, owner rules, validators, task groups, own tasks, access defaults, contract, policies.
+- `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter "LeadPersistenceTests|LeadMyDayPersistenceTests"` — sync, taking and assigning, calls and tasks, manual leads with a request key, KeepinCRM import, «Мій день», stats over PostgreSQL (`BREVIERP_CRM_TEST_CONNECTION`).

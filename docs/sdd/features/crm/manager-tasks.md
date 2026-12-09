@@ -2,6 +2,8 @@
 
 **Implemented:** backend of [TSK-001](../../specs/crm/004-manager-tasks/README.md) (2026-11-04). Whoever has «Завдання менеджерам» (`manager-tasks`, Director and Admin by default; [ACC-002](../../specs/identity/002-access-rights/README.md) R-01) gives tasks to managers, edits, reassigns, marks urgent and deletes them, and sees every manager's tasks and workload (open, overdue, urgent, in progress, done in 7 days, % on time in 30 days). With «Мої завдання» (`tasks`) alone a person sees only own tasks, changes their status (`New`, `InProgress`, `Done`) and ticks steps. Lanes for the kanban are computed: overdue, urgent, active, done. The board shows every open task and the tasks done in a chosen period (default this Kyiv week), newest added first. Every change checks the loaded version and is written to the task history.
 
+«Мій день» ([LEAD-001](../../specs/crm/006-leads/README.md) R-17, R-18, page `my-day`): `POST /api/crm/my-day/tasks` creates an own task (author = assignee = the signed-in user, `ManagerTask.CreateOwn`), and `GET /api/crm/my-day` lists the user's open tasks due today or urgent with a computed group (`FromManager`, `Crm`, `Own`); see [leads](leads.md).
+
 Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/crm/tasks?customerPublicId=&from=&to=&filter=All` lists open and done tasks of one client created in a Kyiv-day period.
 
 ## Code structure
@@ -9,7 +11,8 @@ Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET
 ```text
 src/Modules/Crm/
   Crm.Domain/Crm.Domain/Tasks/
-    ManagerTask.cs                 root: draft, edit, status, urgency, steps, lane, number, history
+    ManagerTask.cs                 root: draft, own task, edit, status, urgency, steps, lane, number, history
+    Errors/ManagerTaskErrors.cs    typed errors of an own task
     ManagerTaskStep.cs, ManagerTaskEvent.cs, ManagerTaskDraft.cs, ManagerTaskPerson.cs
     ManagerTaskStatus.cs, ManagerTaskLane.cs, ManagerTaskEventKind.cs
     ManagerTaskLimits.cs

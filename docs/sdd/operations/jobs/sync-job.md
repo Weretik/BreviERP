@@ -16,6 +16,7 @@ One Cloud Run Job, `brevierp-sync`, holds every scheduled refresh from an extern
 | `media-thumbnails` | Makes size and previews for library photos without them | `storage-login`, `storage-password` → `AdmToolsStorage__Login`, `AdmToolsStorage__Password` | [below](#media-thumbnails) |
 | `purchase-invoices` | Google Sheet «финансы» → «Рахунки на закупку» | none; the sheet is shared with the runtime service account | [below](#purchase-invoices) |
 | `leads` | Google Sheet «Лиды Brevi» → «Ліди» | none; the sheet is shared with the runtime service account | [below](#leads) |
+| `keepin-leads` | KeepinCRM leads → «Ліди» | `keepincrm-api-key` → `KeepinCrm__ApiKey` | [below](#keepin-leads) |
 | `ppe-supplier-prices` | Mondays only: АВ-Центр, 3C-Маркет, Перчатка-центр and the Трєле cabinet; other days nothing | `trele-login`, `trele-password` → `SupplierCabinets__Trele__…` (optional) | [below](#ppe-supplier-prices) |
 
 `--sync-tasks=keepin-suppliers,...` runs only the named steps (for a manual execution with overridden arguments). An unknown name stops the job before anything runs.
@@ -104,8 +105,16 @@ Invoice facts are not read by this step: recognition runs only from the admin (�
 
 ## leads
 
-Feature: [Leads](../../features/crm/leads.md), specification [LEAD-001](../../specs/crm/006-leads/README.md). The same run as «Синхронізувати зараз» (`POST /api/crm/lead-stats/sync`).
+Feature: [Leads](../../features/crm/leads.md), specification [LEAD-001](../../specs/crm/006-leads/README.md). The sheet half of «Синхронізувати зараз» (`POST /api/crm/lead-stats/sync`), which runs [keepin-leads](#keepin-leads) right after it.
 
 The step reads the Google Sheet «Лиды Brevi» (`Crm:LeadSheet:SpreadsheetId` `1KRW3OeGi2fBTcGCdDWuww7qveGT1vbntgXt17brd2FQ`, `SheetId` 2104296700; the defaults are in code; the tab is found by id, its title may change) with Application Default Credentials, scope `spreadsheets.readonly`. No secret is needed: share the spreadsheet with the runtime service account of `brevierp-api` and `brevierp-sync` as a viewer, the same account as for [purchase-invoices](#purchase-invoices).
 
-Columns are found by their header; «ID» and «Предприятие» are required. The whole sheet is read and checked first, then applied in one transaction under a lock; a failure changes nothing and is saved as the last error shown on «Адміністрування › Ліди». Step log: `Lead rows N; added N, updated N, gone N, skipped N`.
+Columns are found by their header; «ID» and «Предприятие» are required. The whole sheet is read and checked first, then applied in one transaction under a lock; a failure changes nothing and is saved as the last error shown on «Адміністрування › Ліди». The sheet is only an inlet of new companies (R-12): «Кто взял в работу», «Результат звонка», «Следующий контакт» and «Комментарий» are kept once as notes of a new lead and never take a lead or record a call; all calling work is in the admin. Step log: `Lead rows N; added N, updated N, gone N, skipped N`.
+
+## keepin-leads
+
+Feature: [Leads](../../features/crm/leads.md), specification [LEAD-001](../../specs/crm/006-leads/README.md) R-16. Uses the same `KeepinCrm:ApiKey`, `KeepinCrm:BaseUrl` and `KeepinCrm:ClientMaxPages` as [keepin-clients](#keepin-clients).
+
+KeepinCRM keeps leads among its clients with the lead flag. A run calls `GET /clients?page=N&q[lead_true]=true` until `pagination.total_pages` (the client step keeps `q[lead_false]=true`), then applies everything in one transaction under the leads sync lock: a lead linked by its KeepinCRM id is refreshed; a lead of the sheet or the admin with the same company name is linked and only its empty fields are filled; the rest are created with source `KeepinCrm`. The owner, stage, calls and next contact are never touched and nothing is deleted, so a rerun changes nothing. A failure changes nothing, is saved as the last error of `keepin-leads` on «Адміністрування › Ліди», and does not stop the sheet step. Not yet checked against the live API: the parser accepts missing fields.
+
+Step log: `KeepinCRM leads received N; added N, linked N, updated N, skipped N`.
