@@ -6,7 +6,7 @@ using Counterparties.Contracts.Suppliers;
 
 namespace Accounting.Infrastructure.Adapters;
 
-/// <summary>«Постачальники» (Reference) for the operations of «Бухгалтерія».</summary>
+/// <summary>«Постачальники» (Counterparties) for the operations of «Бухгалтерія».</summary>
 internal sealed class AccountingSupplierReader(ISupplierDirectory suppliers) : IAccountingSupplierReader
 {
     public async Task<IReadOnlyList<AccountingParty>> ListAsync(CancellationToken cancellationToken) =>

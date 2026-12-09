@@ -29,7 +29,6 @@ using Reference.Infrastructure.Persistence.Seeding.GarmentParts;
 using Reference.Infrastructure.Persistence.Repositories;
 using BuildingBlocks.Infrastructure.Database;
 using Counterparties.Contracts.Suppliers;
-using Reference.Infrastructure.Adapters.Counterparties;
 
 namespace Reference.Infrastructure.DependencyInjection;
 

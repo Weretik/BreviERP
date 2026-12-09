@@ -1,6 +1,6 @@
 using SupplierEntity = Counterparties.Domain.Suppliers.Supplier;
 using Counterparties.Application.Abstractions.Suppliers;
-using Counterparties.Application.Features.Suppliers.Commands.UpdateSupplier;
+using Counterparties.Application.Features.Suppliers.Shared;
 
 namespace Counterparties.Application.Features.Suppliers.Commands.UpdateSupplierBreviFields;
 

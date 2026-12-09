@@ -31,7 +31,7 @@ src/Modules/Counterparties/
     ├── Integrations/KeepinCrm/Suppliers/  # KeepinCRM HTTP client and parser (shared KeepinCrmOptions)
     ├── Persistence/Repositories/SupplierRepository.cs
     └── Persistence/Seeding/Suppliers/     # supplier.json seed
-src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Adapters/Counterparties/MaterialSupplierUsage.cs  # fabrics/accessories usage check
+src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/Repositories/MaterialSupplierUsage.cs  # fabrics/accessories usage check
 ```
 
 ## Structure Diagram

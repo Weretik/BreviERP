@@ -1,5 +1,5 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
-using Counterparties.Application.Features.Suppliers.Commands.SyncKeepinCrmSuppliers;
+using Counterparties.Application.Features.Suppliers.Shared;
 using SupplierEntity = Counterparties.Domain.Suppliers.Supplier;
 
 namespace Counterparties.Application.Features.Suppliers.Commands.ResolveSupplierNames;

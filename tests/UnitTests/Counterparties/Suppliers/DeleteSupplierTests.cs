@@ -2,6 +2,7 @@ using Ardalis.Result;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Counterparties.Application.Abstractions.Suppliers;
 using Counterparties.Application.Features.Suppliers.Commands.DeleteSupplier;
+using Counterparties.Application.Features.Suppliers.Shared;
 using Counterparties.Contracts.Suppliers;
 using Counterparties.Domain.Suppliers;
 using Moq;

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Counterparties.Application.Features.Suppliers.Commands.SyncKeepinCrmSuppliers;
+namespace Counterparties.Application.Features.Suppliers.Shared;
 
 /// <summary>
 /// Name comparison key for linking a manual supplier to KeepinCRM: case, quotes, punctuation and legal

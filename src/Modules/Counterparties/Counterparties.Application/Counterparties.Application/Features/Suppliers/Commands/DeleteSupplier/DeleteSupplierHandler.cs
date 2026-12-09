@@ -1,3 +1,4 @@
+using Counterparties.Application.Features.Suppliers.Shared;
 using SupplierEntity = Counterparties.Domain.Suppliers.Supplier;
 using Counterparties.Application.Abstractions.Suppliers;
 using Counterparties.Contracts.Suppliers;

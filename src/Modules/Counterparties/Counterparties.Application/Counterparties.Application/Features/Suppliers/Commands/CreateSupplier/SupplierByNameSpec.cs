@@ -1,6 +1,6 @@
 using SupplierEntity = Counterparties.Domain.Suppliers.Supplier;
 
-namespace Counterparties.Application.Features.Suppliers.Commands.CreateSupplier.Specs;
+namespace Counterparties.Application.Features.Suppliers.Commands.CreateSupplier;
 
 public sealed class SupplierByNameSpec : Specification<SupplierEntity>
 {

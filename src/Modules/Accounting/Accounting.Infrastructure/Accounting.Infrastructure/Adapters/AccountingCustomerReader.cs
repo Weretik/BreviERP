@@ -3,7 +3,7 @@ using Counterparties.Contracts.Customers;
 
 namespace Accounting.Infrastructure.Adapters;
 
-/// <summary>«Клієнти» (Crm) for the operations of «Бухгалтерія»; every client, since the module is the director's.</summary>
+/// <summary>«Клієнти» (Counterparties) for the operations of «Бухгалтерія»; every client, since the module is the director's.</summary>
 internal sealed class AccountingCustomerReader(ICustomerDirectory customers) : IAccountingCustomerReader
 {
     public async Task<AccountingPartyPage> SearchAsync(string? search, bool activeOnly, int page, int pageSize,

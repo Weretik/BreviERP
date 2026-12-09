@@ -2,7 +2,7 @@ using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Ardalis.Result;
 using SupplierEntity = Counterparties.Domain.Suppliers.Supplier;
 using Counterparties.Application.Abstractions.Suppliers;
-using Counterparties.Application.Features.Suppliers.Commands.CreateSupplier.Specs;
+using Counterparties.Application.Features.Suppliers.Shared;
 using BuildingBlocks.Application;
 
 namespace Counterparties.Application.Features.Suppliers.Commands.CreateSupplier;

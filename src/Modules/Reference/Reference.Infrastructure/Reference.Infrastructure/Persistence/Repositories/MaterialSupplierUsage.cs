@@ -1,8 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Counterparties.Contracts.Suppliers;
-using Reference.Infrastructure.Persistence;
 
-namespace Reference.Infrastructure.Adapters.Counterparties;
+namespace Reference.Infrastructure.Persistence.Repositories;
 
 /// <summary>
 /// The port Counterparties declares and Reference implements (ADR-0019): fabrics and accessories that name the supplier.

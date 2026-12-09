@@ -6,7 +6,7 @@ using Warehouse.Application.Abstractions;
 
 namespace Warehouse.Infrastructure.Adapters.Reference;
 
-/// <summary>«Тканини», active «Постачальники» and active «Кольори» (Reference) for «Склад тканин».</summary>
+/// <summary>«Тканини» and active «Кольори» (Reference) and active «Постачальники» (Counterparties) for «Склад тканин».</summary>
 internal sealed class WarehouseReferenceReader(IFabricDirectory fabrics, ISupplierDirectory suppliers,
     IFabricColorDirectory colors) : IWarehouseReferenceReader
 {
