@@ -9,5 +9,7 @@
 | SC-05 delete of a used passport | R-11 | TS-04 | `SewingPassportHandlerTests` (usages), existing `MediaLibraryHandlerTests` (refusal) | unit, 2026-12-09 |
 | SC-06 pdf.js reads the bytes | R-03 | TS-02, TS-07 | `MediaDocumentTests` | unit, 2026-12-09; not checked against the real CDN |
 | SC-07 production print | R-13 | TS-04 | `SewingPassportHandlerTests` (reader) | unit; consumer not built yet |
+| SC-08 «Медіатека» menu pages and the workshop head's passports | R-14–R-16 | change 2026-12-09 | `MediaMenuAccessTests` (catalogue, defaults, saved roles, `access:a\|b`, migration SQL), `AccessRequirementHandlerTests`, `ApiAccessTests` | unit and host API, 2026-12-09 |
+| SC-09 «Файли виробничих завдань» list and viewer | R-17, R-18 | change 2026-12-09 | `ProductionFilesListTests` (list, search by name and number, type, paging, content, validator, contract), `ProductionFilesPersistenceTests` | unit and PostgreSQL, 2026-12-09 |
 
 Endpoints, policies and rate limits: `tests/HostApiTests/Endpoints.snapshot.txt`, `ApiAccessTests`, `RateLimitCoverageTests`. Migrations: applied to a disposable local PostgreSQL 16 by the integration tests (`ProductPassportPersistenceTests`, `MediaLibraryMigrationTests`); not applied to any shared database.

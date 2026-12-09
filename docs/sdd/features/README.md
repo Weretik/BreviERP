@@ -89,12 +89,12 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Media
 
-- [Photo library «Фото»](media/library.md) — folders and subfolders on the Brevi CDN, upload, search by name or folder, move and delete; products keep the photo id. PDF documents (model passports) with page count and a byte stream for pdf.js.
+- [Media library «Медіатека»](media/library.md) — «Бібліотека фото»: folders and subfolders on the Brevi CDN, upload, search by name or folder, move and delete; products keep the photo id. PDF documents (model passports, own page `model-passports`) with page count and a byte stream for pdf.js. «Файли виробничих завдань» is a Production read, see [production orders](production/production-orders.md).
 
 ## Production
 
 - [Workshop references «Швейний цех»](production/workshop-references.md) — workers of the workshop, fabric norms per sewing model, payroll coefficients from «Параметри ціноутворення» (stage 1 of the «Цех» port).
-- [Production orders «Виробничі завдання»](production/production-orders.md) — orders from КП «під запит» (any saved one, client corrections item 9) with snapshot, history, copy, soft delete and transfer of old orders (stage 2); stages, shipments, close/cancel, files on the CDN, one Telegram message to the workshop group, «Налаштування цеху» (stage 3).
+- [Production orders «Виробничі завдання»](production/production-orders.md) — orders from КП «під запит» (any saved one, client corrections item 9) with snapshot, history, copy, soft delete and transfer of old orders (stage 2); stages, shipments, close/cancel, files on the CDN (all of them listed in «Медіатека → Файли виробничих завдань»), one Telegram message to the workshop group, «Налаштування цеху» (stage 3).
 - [Work log and sewing forecast](production/work-log.md) — «Журнал робіт» with rate snapshot, over-plan reasons and «Сторно», «Робота» of an item, «Прогноз пошиття» with the saved queue, transfer of the old log (stage 5).
 - [Timesheet and payroll](production/payroll.md) — «Робочий час» with change history, «Зарплата» of a month from the work log and «Параметри ціноутворення», payments and adjustments, closing a month (stage 6).
 - [Workshop reports and overview](production/reports.md) — «Звіти цеху» of whole months with output at the КП price, pay, fabric issued, stock and a comparison; a closed month keeps its report; «Огляд виробництва» on the admin home (stage 7).

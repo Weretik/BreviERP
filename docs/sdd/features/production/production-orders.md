@@ -34,9 +34,12 @@ src/Modules/Production/
         ProductionOrderFiltering.cs, OrderCards.cs (order + files + Telegram mark), QuoteItemResolver.cs
         Items/ItemDescriptions.cs  # «Опис» of an item (category, season, fabric properties, «Збережена комплектація»), read through the Catalog and Reference ports
         OrderMapping.cs, OrderNorms.cs, OrderNumbers.cs, OrderActors.cs, OrderMessages.cs, inputs and responses
+    Features/Files/              # «Файли виробничих завдань»: Queries/GetProductionFiles (list, ProductionFileSearch: name words or task number),
+                                 # Queries/GetProductionFileContent (PDF or picture bytes); Shared/ProductionFileTypes (image vs document, viewable types)
     Features/Settings/           # GetWorkshopSettings, UpdateWorkshopSettings, SendWorkshopTelegramTest; Shared/WorkshopSettingsReading
   Production.Infrastructure/.../Persistence/Configurations/ProductionOrderConfiguration.cs, ProductionTrackingConfiguration.cs, JsonColumn.cs
   Production.Api/Production.Api/Endpoints/Orders/     # /api/production/orders: ProductionOrdersEndpoints (list, card, create…) and ProductionOrderTrackingEndpoints (stages, shipments, status, files, telegram, imports); one <UseCase>/ folder each
+  Production.Api/Production.Api/Endpoints/Files/      # /api/production/files: ProductionFilesEndpoints (list, content); one <UseCase>/ folder each
   Production.Api/Production.Api/Endpoints/Settings/   # /api/production/settings
 src/Modules/Production/Production.Contracts/Production.Contracts/FabricPlans/  # IOrderFabricPlans for other modules; port IStockFacts that Warehouse implements (ADR-0019)
 src/Modules/Production/Production.Infrastructure/Production.Infrastructure/Adapters/Crm/QuoteOrderLinks.cs  # Crm's IQuoteOrderLinks: which КП have an order
@@ -73,10 +76,16 @@ flowchart LR
 - `tests/UnitTests/Production/Orders/ProductionOrderFilterTests.cs` — filters, sort, stage conveyor and attention, model summary, filter options, category from the name.
 - `tests/UnitTests/Production/Orders/ProductionTrackingHandlerTests.cs` — stages, shipments, close/cancel/reopen, files, Telegram once, settings, progress import, КП prices of old orders.
 - `tests/UnitTests/Production/Orders/ProductionOrdersContractTests.cs` — DTOs and operations against the contract.
+- `tests/UnitTests/Production/Orders/ProductionFilesListTests.cs` — «Файли виробничих завдань»: list, search by name or task number, type, paging, content stream, validator, contract.
+- `tests/IntegrationTests/Platform/Data/ProductionFilesPersistenceTests.cs` — the list in SQL over the trigram column and the access data migration on PostgreSQL (needs `BREVIERP_CATALOG_TEST_CONNECTION`).
 
 Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Production`.
 
 **Data:** [production schema](../../architecture/data-model/production.md)
+
+## «Файли виробничих завдань» (menu group «Медіатека»)
+
+Files are Production's own rows (`production.OrderFiles`), stored straight on the CDN through Media's `ICdnStorage`; they are not Media library rows. `GET /api/production/files` (`getProductionFiles`, page `production-files`, view only) lists the files of every task, the last added first, 50 a page (≤ 100): name, task block (`kind`), content type, size, `isImage`, `isViewable`, `isOldLink`, who added it and when, the task `orderId` and `orderNumber`, the item's `itemId`, `itemPosition` and `itemName`. `search` words match the file name (`OrderFiles.SearchText`, trigram index); a word like «Ц-00012», «ц12» or «12» also matches the task number. `type=image` keeps pictures, `type=document` the rest. Deleted files and files of deleted tasks are left out; adding and deleting stay in the task. `GET /api/production/files/{id}/content` (`getProductionFileContent`, `access:production-files|production-orders`, rate limit `Upload`) returns the bytes of a PDF or a JPEG/PNG/WebP/GIF picture for the Admin viewer; any other file, a deleted one or an old Google Drive link is 404 and opens by its link. Defaults: Admin, Manager, WorkshopChief view; a saved role that saw «Виробничі завдання» gets it through the Identity data migration `GrantMediaMenuPages` ([CAT-020, change 2026-12-09](../../specs/catalog/020-model-passports/README.md)).
 
 ## «Опис» of an item (order page and print form)
 

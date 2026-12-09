@@ -105,7 +105,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 ### Access («Права доступу»)
 
 - No new page key. Catalog endpoints use `access:products` (GET view, PUT edit, DELETE delete; auto-link is a POST that edits, marked `RequireAccessAction(Edit)`); defaults Admin and Manager, Accountant view. The library tab and the content stream are part of `media` (Admin, Manager; Seo view and upload). A role made on «Права доступу» gets what it is given there; no rule inside depends on the role.
-- Open for stage 3: «Начальник цеху» has no `media` view by default, so the production print needs either that right or a Production endpoint that streams through a Media contract.
+- Closed 2026-12-09 (owner): «Паспорти моделей» became its own view-only page `model-passports`, and «Начальник цеху» gets it by default; see «Change 2026-12-09».
 
 ### Rate limits ([rules](../../../standards/rate-limit-rules.md))
 
@@ -146,6 +146,28 @@ See [traceability](traceability.md) and the [final audit](audit.md).
 - `GET|PUT|DELETE /api/v1/products/{id}/passport` → `SewingPassportResponse { productId, mediaFileId, fileName, publicUrl, contentUrl, pageCount, missing }`; PUT body `{ mediaFileId }`.
 - `POST /api/v1/products/passports/auto-link` body `{ files: [{ mediaFileId, fileName }], replaceExisting }` → `PassportLinkReport { files: [{ mediaFileId, fileName, status, reason, productId, modelCode, modelName }], linked, alreadyLinked, notMatched }`.
 - `GET /api/v1/products/overview?withoutPassport=true`; page `withoutPassport`; row `hasPassport`.
+
+## Change 2026-12-09: «Медіатека» menu items
+
+The owner asked for the sidebar group «Фото» to become «Медіатека» (it now holds photos and files) with three menu items instead of tabs, a new list of production task files, and passports for «Начальник цеху» so a task prints «з паспортом». Lightweight change of this feature; no new SDD.
+
+- **R-14** The menu group is «Медіатека» with «Бібліотека фото» (`/media`), «Паспорти моделей» (`/media/passports`; the old `/media?tab=passports` redirects) and «Файли виробничих завдань» (`/media/production-files`). `AccessCatalog` moves `media` to the group «Медіатека».
+- **R-15** «Паспорти моделей» is page `model-passports`, view only: see and open passport PDFs. Uploading, renaming and deleting a PDF stays `media` (create, edit, delete), linking it to a model stays `products` edit, so nothing a role could do changes. Document reads of Media (`kind=document` list, a document's card, `getMediaFileContent`) take `access:media|model-passports`; a photo (`kind=photo`, the card of a photo) asks `access:media` in the endpoint. Folders and every write stay `access:media`. A separate key because the director grants the workshop head passports without the photo library.
+- **R-16** Defaults: `model-passports` view for Admin, Manager, Seo (they saw the tab through `media`) and WorkshopChief (owner, 2026-12-09); `production-files` view for Admin, Manager and WorkshopChief (who see production tasks). Both have `DefaultsForSavedRoles`, so a saved built-in role gets them; the Identity data migration `GrantMediaMenuPages` gives `model-passports` view to every saved role with `media` view and `production-files` view to every saved role with `production-orders` view, unless the role already has the key. The previous release drops the unknown keys when it reads rights.
+- **R-17** «Файли виробничих завдань» lists files of every production task (`production.OrderFiles`, owned by Production: Production stores them straight on the CDN through `ICdnStorage`, they are not Media rows), the last added first, 50 a page (≤ 100): name, kind of the task block (Sizes, Application, Extra, Photo), content type, size, who added it and when, the task number and id, the item's position and model name. Search words match the file name (generated `SearchText`, trigram index); a word like «Ц-00012», «ц12» or «12» also matches the task number. `type=image` keeps pictures (`image/*`), `type=document` the rest. Deleted files and files of deleted tasks are left out. Read-only: files are added and deleted in the task.
+- **R-18** `GET /api/production/files/{id}/content` returns the bytes of a task's PDF or JPEG/PNG/WebP/GIF picture for the viewer (the CDN sends no CORS headers); any other type, a deleted file and an old Google Drive link are 404 and open by their link, so no HTML or SVG is ever served from the API origin. Policy `access:production-files|production-orders`, so the task page can use it too. `ICdnStorage` gains `DownloadAsync` (Media implements it over its CDN adapter).
+- **Policy with several pages.** `AccessPolicies.ForAny` builds `access:a|b`: any one page lets the request through, and a page that lacks the request's action refuses instead of falling back to edit or view, so the view-only `model-passports` never lets a write through.
+
+| Endpoint | Rate limit decision |
+| --- | --- |
+| `GET /api/production/files` (`getProductionFiles`) | global: signed-in, cheap paged read |
+| `GET /api/production/files/{id}/content` (`getProductionFileContent`) | `Upload`: a file transfer of up to 20 MB through the API |
+
+Data: `production.OrderFiles.SearchText` (generated, stored) with a GIN `gin_trgm_ops` index, migration `IndexOrderFileSearch` (additive). Idempotency: reads only.
+
+Contract handoff: `getProductionFiles` (`search`, `type`, `page`, `pageSize`) → `ProductionFilesPageResponse { page, pageSize, total, items: ProductionFileRowResponse[] }` with `isImage`, `isViewable`, `isOldLink`; `getProductionFileContent` bytes like `getMediaFileContent`; `/api/auth/session/access` lists the new keys.
+
+Evidence: `UnitTests.Identity.MediaMenuAccessTests`, `UnitTests.Production.Orders.ProductionFilesListTests`, `HostApiTests` (`ApiAccessTests`, `AccessRequirementHandlerTests`, endpoint snapshot, OpenAPI rules), `ArchitectureTests`; integration on a local PostgreSQL 16 in [traceability](traceability.md).
 
 ## Evidence (2026-12-09)
 
