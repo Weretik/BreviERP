@@ -27211,6 +27211,101 @@
           }
         }
       },
+      "ItemCompositionRowResponse": {
+        "required": [
+          "purpose",
+          "materialCode",
+          "materialName",
+          "color",
+          "normPerItem",
+          "plan",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "materialName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "normPerItem": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemDescriptionResponse": {
+        "required": [
+          "category",
+          "season",
+          "fabricComposition",
+          "fabricDensity",
+          "compositionConfirmed",
+          "composition"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fabricComposition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fabricDensity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "compositionConfirmed": {
+            "type": "boolean"
+          },
+          "composition": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemCompositionRowResponse"
+            }
+          }
+        }
+      },
       "JsonElement": { },
       "KeepinCrmClientSyncResult": {
         "required": [
@@ -32414,7 +32509,8 @@
           "stages",
           "currentStage",
           "shippedQuantity",
-          "shipments"
+          "shipments",
+          "description"
         ],
         "type": "object",
         "properties": {
@@ -32527,6 +32623,16 @@
             "items": {
               "$ref": "#/components/schemas/ProductionShipmentResponse"
             }
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemDescriptionResponse"
+              }
+            ]
           }
         }
       },

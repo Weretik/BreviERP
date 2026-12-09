@@ -205,7 +205,9 @@ internal sealed class ProductionTestHarness : IDisposable
 
     public ProductionColors Colors() => new(ColorList);
 
-    public OrderCards Cards() => new(Db, Telegram, EmbroideryLinks());
+    public ItemDescriptions Descriptions() => new(Db, Models, Fabrics);
+
+    public OrderCards Cards() => new(Db, Telegram, EmbroideryLinks(), Descriptions());
 
     public OrderTracking Tracking() => new(Db, Staff, Cards(), Time);
 

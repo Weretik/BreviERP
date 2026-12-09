@@ -7,4 +7,7 @@ public interface IProductionFabricReader
 }
 
 /// <param name="Price">Price per metre of «Тканини», UAH; values the stock.</param>
-public sealed record ProductionFabric(int Id, string? Code, string Name, decimal? Price = null);
+/// <param name="Composition">«Склад», for example «100% бавовна»; null when not set.</param>
+/// <param name="Density">«Щільність», g/m²; null when not set.</param>
+public sealed record ProductionFabric(
+    int Id, string? Code, string Name, decimal? Price = null, string? Composition = null, string? Density = null);
