@@ -17,6 +17,8 @@ Host.Seed
   → operation complete
 ```
 
+Migrators run in their registration order. The Counterparties migrator is registered after Crm and Reference, because its first migration `InitialCounterparties` copies clients from `crm` and suppliers from `reference` with the same ids (idempotent; [CP-001](../../specs/counterparties/001-counterparties-module/README.md) has the row-count check and the rollback runbook). The supplier seed (`supplier.json`) now belongs to Counterparties.
+
 Catalog, Identity, Reference, and Accounting module contexts are implemented. Running a migrator or seeder can change the database schema and insert or update seed data. Do not point a local process at a database unless that effect is intended.
 
 ## Current Identity seeding

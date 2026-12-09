@@ -11,8 +11,9 @@ The first page to open for "where does this live": every host and every module w
 ## Business modules
 
 - Catalog owns products, categories, catalog photos, Sewing Articles and composition, and Sewing/PPE pricing.
-- Reference owns supplier, fabric, accessory, garment-part, operation and pricing-parameter reference data.
-- Crm owns clients and contacts from KeepinCRM, КП, embroidery prices, manager tasks, site requests, and leads.
+- Reference owns fabric, accessory, garment-part, operation and pricing-parameter reference data.
+- Counterparties owns «Контрагенти»: clients with contacts and suppliers, both linked to KeepinCRM ([ADR-0022](../decisions/0022-counterparties-module.md)).
+- Crm owns КП, embroidery prices, manager tasks, site requests, and leads; it links them to Counterparties clients.
 - Content owns what the public site says: product pages, site categories, articles, redirects, site pages, SEO settings, company facts, and site galleries.
 - Production owns the sewing workshop «Швейний цех»: workers, fabric norms, production orders, work log, timesheet, payroll, reports, and the workshop archive.
 - Warehouse owns the fabric stock «Склад тканин»: stock lines, movements, and issues to order items.

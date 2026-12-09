@@ -25,6 +25,7 @@ Keep accepted decisions that change long-term boundaries, contracts, or approach
 | [0019](0019-module-graph-without-cycles.md) | The module graph has no cycle: an upstream module declares a port that a downstream module implements | Accepted |
 | [0020](0020-shared-kernel-ids-across-modules.md) | Ids referenced across modules live in the shared kernel `BuildingBlocks.Domain` | Accepted |
 | [0021](0021-read-cache-hybridcache.md) | Cached reads go through one port over HybridCache (memory only), dropped by tag after a command | Accepted |
+| [0022](0022-counterparties-module.md) | Clients and suppliers live in one module, Counterparties, with its own schema | Accepted |
 
 For a new decision, create `NNNN-short-name.md` and record:
 
@@ -42,7 +43,7 @@ Every backend keeps an accepted ADR for each area below. A full architecture aud
 
 | Area | ADR here |
 | --- | --- |
-| Architecture style and module boundaries, data ownership (schema per module) | 0001 |
+| Architecture style and module boundaries, data ownership (schema per module) | 0001, 0022 (Counterparties) |
 | Communication between modules | 0006 (supersedes 0002), 0019, 0020 (ids referenced across modules) |
 | Use-case shape (CQRS, mediator, endpoints) | 0007 |
 | Errors and validation | 0008 |

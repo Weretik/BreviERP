@@ -29,7 +29,6 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Reference
 
-- [Suppliers](reference/suppliers.md) — CRUD, list reads and KeepinCRM refresh.
 - [Fabrics](reference/fabrics.md) — CRUD, list reads and import of the Calculator sheet «Тканини».
 - [Colours](reference/fabric-colors.md) — «Кольори» of «Матеріали»: the sheet colours list, CRUD; the workshop picks colours only from it.
 - [Garment accessories](reference/garment-accessories.md) — CRUD, list reads and import of the Calculator sheet «Фурнітура».
@@ -50,9 +49,14 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 - [«Бухгалтерія»](accounting/finance.md) — «Рахунки і каси» with balances, «Категорії» (two levels), «Операції», «Перекази», «Огляд», «Контрагенти» and «Потребують перевірки» for the current books and «Домашня бухгалтерія», change log; Director only.
 
+## Counterparties
+
+- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh; `/api/counterparties/customers` (old `/api/crm/customers` aliases until CP-001 release 2).
+- [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers` (old `/api/reference/suppliers` aliases until CP-001 release 2).
+
 ## Crm
 
-- [Clients and КП](crm/clients-and-quotes.md) — clients and contacts from KeepinCRM; КП (commercial proposals) stages 1–6: create, «Товари та ціни», reprice, give to a manager, settings, PDF, Gmail, introductions, «Виріб з нуля», history, archive, copy, old КП transfer.
+- [КП](crm/clients-and-quotes.md) — КП (commercial proposals) stages 1–6: create, «Товари та ціни», reprice, give to a manager, settings, PDF, Gmail, introductions, «Виріб з нуля», history, archive, copy, old КП transfer.
 - [Embroidery price](crm/embroidery-price.md) — «Ціна вишивки»: live cost and three prices of embroidery or chevrons; settings for Director and Admin; «Збережені», «Додати в КП», «Макет» and the link to production orders.
 - [Manager tasks](crm/manager-tasks.md) — Director and Admin give tasks to managers and track workload; managers move them on the «Мої завдання» kanban.
 - [Site requests](crm/site-requests.md) — the site form «Заявка» saves a request (file to the CDN) and the bot posts it to the groups ticked on «Нагадування»; managers take and close requests on «Заявки з сайту».

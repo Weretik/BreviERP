@@ -1,8 +1,11 @@
 # Crm schema
 
-`Crm.Infrastructure.Persistence.CrmDbContext` owns schema `crm` («Менеджер сервісу»: clients, КП, manager tasks, leads, site requests and the embroidery price settings) in the shared PostgreSQL database; migration history is `crm.__EFMigrationsHistory`. Reviewed 2026-11-04.
+`Crm.Infrastructure.Persistence.CrmDbContext` owns schema `crm` («Менеджер сервісу»: КП, manager tasks, leads, site requests and the embroidery price settings) in the shared PostgreSQL database; migration history is `crm.__EFMigrationsHistory`. Reviewed 2026-11-04.
 
 `RemoveCodexQuoteTables` (2026-11-04) drops the earlier quote, custom sewing, document, PDF, email, delivery, production-package and introduction tables and their trigger functions; their data is not kept. `AddQuotes` then adds the КП tables of [QTE-001](../../specs/crm/003-quotes/README.md); `AddQuoteSettings` adds «Налаштування КП»; `AddQuoteSending` adds Gmail per staff member, the sent-letter log and `Quotes.LastSentAt`; `AddQuoteIntroductions` adds the introduction fields of `Quotes` and «Готові шаблони»; `AddQuoteHistoryAndArchive` adds `QuoteEvents` (filled from existing КП and sent letters) and `Quotes.ArchivedAt`/`ArchivedByName`.
+
+
+**CP-001 (2026-12-09):** clients moved to schema [`counterparties`](counterparties.md). The rows below `Customers` … `MutationRequests` are no longer mapped by `CrmDbContext`; the tables stay unchanged as the rollback source until release 2 of [CP-001](../../specs/counterparties/001-counterparties-module/README.md) drops them (Crm migration `MoveCustomersToCounterparties` is empty). `Quotes.CustomerId` and other client ids now refer to `counterparties."Customers"` (no FK either way).
 
 | Table | Identity / relationships / purpose |
 | --- | --- |

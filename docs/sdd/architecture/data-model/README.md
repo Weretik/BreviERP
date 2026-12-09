@@ -26,7 +26,7 @@ BreviERP PostgreSQL
 │   ├── SewingProductAccessories       # product accessories
 │   └── SewingProductOperations        # sewing operations
 ├── reference / ReferenceDbContext — 7 tables
-│   ├── Suppliers                      # suppliers
+│   ├── Suppliers                      # old copy, not mapped since CP-001; dropped in release 2
 │   ├── PricingInputVersions           # effective material/OtherCost costs and operation norms
 │   ├── FabricsReference               # fabrics
 │   ├── GarmentAccessoriesReference    # garment accessories
@@ -34,6 +34,14 @@ BreviERP PostgreSQL
 │   ├── GarmentPartOperations          # operations on garment parts
 │   ├── PricingParameters              # «Параметри ціноутворення»: sheet «Налаштування цін», left table
 │   └── PpeMarkupRules                 # PPE markup rules: right table of the same sheet
+├── counterparties / CounterpartiesDbContext — 7 tables + own history
+│   ├── Customers                      # clients («Клієнти»)
+│   ├── CustomerContacts               # client contacts
+│   ├── ContactChannels                # contact emails and phones
+│   ├── CustomerExternalIdentities     # KeepinCRM and other source ids
+│   ├── MutationRequests               # client write replay and audit (requestId)
+│   ├── Suppliers                      # suppliers («Постачальники»)
+│   └── OutboxMessages                 # events for «Журнал дій»
 ├── identity / AppIdentityDbContext — 9 tables
 │   ├── AspNetUsers                    # users
 │   ├── AspNetRoles                    # roles
@@ -125,6 +133,7 @@ BreviERP PostgreSQL
 | --- | --- |
 | `catalog` / Catalog | [Catalog tables, PKs, and FKs](catalog.md) |
 | `reference` / Reference | [Reference tables, PKs, and FKs](reference.md) |
+| `counterparties` / Counterparties | [Clients and suppliers](counterparties.md) |
 | `identity` / Identity | [Identity tables, PKs, and FKs](identity.md) |
 | `accounting` / Accounting | [«Бухгалтерія» accounts, categories, operations, transfers, counterparties, change log](accounting.md) |
 | `ai` / Ai | [AI settings](ai.md) |
@@ -132,4 +141,4 @@ BreviERP PostgreSQL
 | `content` / Content | [Site pages of products, site categories, articles, redirects, SEO settings](content.md) |
 | `warehouse` / Warehouse | [«Склад тканин»: lines, movements, issues](warehouse.md) |
 
-The module documents cover 28 business and Identity model tables; the [module schema decision](../../specs/platform/001-module-schemas/README.md) describes the operational migration history. Schema `crm` holds five client tables and six КП tables; see [Crm](crm.md). The earlier counts/tree above are the historical 2026-10-21 snapshot, not a current total. Module documents explain cross-module IDs without physical FKs. After a schema change, update only the affected module and this tree if the table list or placement changed.
+The module documents cover 28 business and Identity model tables; the [module schema decision](../../specs/platform/001-module-schemas/README.md) describes the operational migration history. Schema `counterparties` holds the client and supplier tables ([Counterparties](counterparties.md)); schema `crm` holds the КП, task, lead and site-request tables and, until CP-001 release 2, the old unused client tables ([Crm](crm.md)). The earlier counts/tree above are the historical 2026-10-21 snapshot, not a current total. Module documents explain cross-module IDs without physical FKs. After a schema change, update only the affected module and this tree if the table list or placement changed.

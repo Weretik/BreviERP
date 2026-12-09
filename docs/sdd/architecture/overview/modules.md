@@ -10,7 +10,7 @@ Aggregates (root → children): `ActivityEntry`.
 
 Uses the `Contracts` of: —. `ActivityLog.Contracts` offers: `ActivityRecorded`, `IActivityDescriber`; it declares `IActivityActorNames`, which Identity implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
 
-Owns «Журнал дій» in schema `activity_log`: who created, changed or deleted what and when, for every staff member. It references no source module: Crm, Production, Warehouse, Catalog, Reference and Media raise domain events, describe them as `ActivityRecorded` of `ActivityLog.Contracts` and write them to their own outbox in the same save; ActivityLog's outbox handler stores each once. Staff names come from `Identity.Contracts`. Admin APIs live under `/api/activity-log` (`access:activity-log`, view only) ([ACT-001](../../specs/activity-log/001-staff-activity-log/README.md), [ADR-0016](../decisions/0016-domain-events-to-activity-log.md)).
+Owns «Журнал дій» in schema `activity_log`: who created, changed or deleted what and when, for every staff member. It references no source module: Crm, Counterparties, Production, Warehouse, Catalog, Reference and Media raise domain events, describe them as `ActivityRecorded` of `ActivityLog.Contracts` and write them to their own outbox in the same save; ActivityLog's outbox handler stores each once. Staff names come from `Identity.Contracts`. Admin APIs live under `/api/activity-log` (`access:activity-log`, view only) ([ACT-001](../../specs/activity-log/001-staff-activity-log/README.md), [ADR-0016](../decisions/0016-domain-events-to-activity-log.md)).
 
 ## Identity
 
@@ -28,7 +28,7 @@ Layers: Catalog.Api, Catalog.Application, Catalog.Contracts, Catalog.Domain, Cat
 
 Aggregates (root → children): `Product` → `ProductCategoryReference`, `ProductCharacteristicTable`, `ProductInformationBlock`, `ProductPhoto`, `SewingArticle`, `SewingMaterialLine`, `SewingOperationLine`; `ProductCategory`.
 
-Uses the `Contracts` of: ActivityLog, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
+Uses the `Contracts` of: ActivityLog, Counterparties, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
 
 Owns products and product categories. Product photos keep a Media library photo id and read URLs through `IProductMediaReader` (adapter over `Media.Contracts`); Catalog tells the library which products use a photo through the `IMediaFileUsageSource` port Media declares.
 
@@ -36,11 +36,11 @@ Owns products and product categories. Product photos keep a Media library photo 
 
 Layers: Reference.Api, Reference.Application, Reference.Contracts, Reference.Domain, Reference.Infrastructure.
 
-Aggregates (root → children): `Fabric`; `FabricColor`; `GarmentAccessory`; `GarmentPart`; `GarmentPartOperation`; `PpeMarkupRule`; `PricingParameter`; `ProductSection`; `Supplier`.
+Aggregates (root → children): `Fabric`; `FabricColor`; `GarmentAccessory`; `GarmentPart`; `GarmentPartOperation`; `PpeMarkupRule`; `PricingParameter`; `ProductSection`.
 
-Uses the `Contracts` of: ActivityLog. `Reference.Contracts` offers: directories (`IFabricDirectory`, `IFabricColorDirectory`, `ISupplierDirectory`, `IPricingParameterDirectory` and others), `IPricingInputVersionReader`; it declares `IPricingInputUsageSource`, `IPricingInputSubscriber` and `IPricingSettingsSubscriber`, which Catalog implements.
+Uses the `Contracts` of: ActivityLog, Counterparties. `Reference.Contracts` offers: directories (`IFabricDirectory`, `IFabricColorDirectory`, `IPricingParameterDirectory` and others), `IPricingInputVersionReader`; it declares `IPricingInputUsageSource`, `IPricingInputSubscriber` and `IPricingSettingsSubscriber`, which Catalog implements. Implements Counterparties' `ISupplierUsageSource`.
 
-Owns reference data for suppliers, fabrics, accessories, garment parts, operations on parts, and additional reference data.
+Owns reference data for fabrics, accessories, garment parts, operations on parts, and additional reference data. Fabrics and accessories keep a supplier id of Counterparties (indexed, no foreign key); forms and sheet imports find suppliers through `ISupplierDirectory` and `ISupplierRegistry` ([CP-001](../../specs/counterparties/001-counterparties-module/README.md)).
 
 ## Accounting
 
@@ -48,19 +48,29 @@ Layers: Accounting.Api, Accounting.Application, Accounting.Contracts, Accounting
 
 Aggregates (root → children): `AuditEntry`; `BankStatement` → `BankStatementLine`; `FinanceAccount`; `FinanceAttachment`; `FinanceCategory`; `FinanceCounterparty`; `FinanceTransaction`; `FinanceTransfer`.
 
-Uses the `Contracts` of: Crm, Reference. `Accounting.Contracts` offers: `IFinancePaymentReader`.
+Uses the `Contracts` of: Counterparties. `Accounting.Contracts` offers: `IFinancePaymentReader`.
 
-Owns «Бухгалтерія» in schema `accounting` with its own migration history: accounts and cash desks, income and expense categories and one change log (stage 1); operations, transfers, counterparties, attachments, bank import and reports follow by stage. Admin APIs live under `/api/accounting` for the Director only. Crm clients and Reference suppliers will be referenced by id without a database link ([ACC-001](../../specs/accounting/001-finance/README.md)).
+Owns «Бухгалтерія» in schema `accounting` with its own migration history: accounts and cash desks, income and expense categories and one change log (stage 1); operations, transfers, counterparties, attachments, bank import and reports follow by stage. Admin APIs live under `/api/accounting` for the Director only. Counterparties clients and suppliers are referenced by id without a database link ([ACC-001](../../specs/accounting/001-finance/README.md)).
+
+## Counterparties
+
+Layers: Counterparties.Api, Counterparties.Application, Counterparties.Contracts, Counterparties.Domain, Counterparties.Infrastructure.
+
+Aggregates (root → children): `Customer` → `CustomerContact` → `CustomerChannel`, `CustomerExternalIdentity`; `Supplier`.
+
+Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm implements, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
+
+Owns «Контрагенти» in schema `counterparties` with its own migration history: clients with contacts, channels, external identities and the client mutation journal (`requestId` replay), suppliers, and both KeepinCRM syncs (`Integrations/KeepinCrm/{Clients,Suppliers}`, option section `KeepinCrm`). Admin APIs live under `/api/counterparties/customers` and `/api/counterparties/suppliers` (`access:counterparties`, group «Менеджер сервісу»); until release 2 the old `/api/crm/customers` and `/api/reference/suppliers` paths are hidden aliases. Client and supplier changes reach «Журнал дій» through its outbox ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0022](../decisions/0022-counterparties-module.md)).
 
 ## Crm
 
 Layers: Crm.Api, Crm.Application, Crm.Contracts, Crm.Domain, Crm.Infrastructure.
 
-Aggregates (root → children): `Customer` → `CustomerContact`, `CustomerExternalIdentity`; `EmbroiderySavedCalculation`; `EmbroiderySettings`; `Lead` → `LeadCall`; `LeadCallResult`; `LeadCategory`; `LeadSyncState`; `ManagerTask` → `ManagerTaskEvent`, `ManagerTaskStep`; `Quote` → `QuoteEvent`, `QuoteItem`; `QuoteIntroTemplate`; `QuoteSending`; `QuoteSettings`; `SiteRequest`; `StaffMailbox`.
+Aggregates (root → children): `EmbroiderySavedCalculation`; `EmbroiderySettings`; `Lead` → `LeadCall`; `LeadCallResult`; `LeadCategory`; `LeadSyncState`; `ManagerTask` → `ManagerTaskEvent`, `ManagerTaskStep`; `Quote` → `QuoteEvent`, `QuoteItem`; `QuoteIntroTemplate`; `QuoteSending`; `QuoteSettings`; `SiteRequest`; `StaffMailbox`.
 
-Uses the `Contracts` of: ActivityLog, Catalog, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id), `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource`.
+Uses the `Contracts` of: ActivityLog, Catalog, Counterparties, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource` and Counterparties' `ICustomerUsageSource`.
 
-The client/contact slice implements scoped customer APIs, exact source identity, revision/idempotency and Admin merge in the existing four layers. See the [feature map](../../features/crm/clients-and-quotes.md). Crm is the «Менеджер сервісу» block: clients from KeepinCRM and КП ([QTE-001](../../specs/crm/003-quotes/README.md)); leads, deals and tasks will be added here.
+Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../specs/crm/003-quotes/README.md)), embroidery prices, manager tasks, site requests and leads. A КП, task or calculation keeps the client's ids (`QuoteCustomer`) and checks the client through its port `ICrmCustomerReader` over Counterparties' `ICustomerDirectory`. See the [feature map](../../features/crm/clients-and-quotes.md).
 
 ## Media
 
@@ -78,7 +88,7 @@ Layers: Production.Api, Production.Application, Production.Contracts, Production
 
 Aggregates (root → children): `ForecastQueue`; `ModelFabricNorm`; `PayrollAdjustment`; `PayrollIssued`; `PayrollMonth`; `PayrollPayment`; `PayrollRole`; `ProductionOrder` → `ProductionItem`, `ProductionOrderChange`, `ProductionOrderFile`, `ProductionShipment`; `ProductionTelegramDelivery`; `ProductionWork`; `WorkshopArchiveRecord`; `WorkshopEmployee`; `WorkshopSettings`; `WorkshopTimeChange`; `WorkshopTimeEntry`.
 
-Uses the `Contracts` of: ActivityLog, Catalog, Crm, Identity, Media, Reference, Reminders. `Production.Contracts` offers: `IOrderFabricPlans`; it declares `IStockFacts`, which Warehouse implements. Implements Crm's `IQuoteOrderLinks`.
+Uses the `Contracts` of: ActivityLog, Catalog, Counterparties, Crm, Identity, Media, Reference, Reminders. `Production.Contracts` offers: `IOrderFabricPlans`; it declares `IStockFacts`, which Warehouse implements. Implements Crm's `IQuoteOrderLinks`.
 
 Owns the sewing workshop «Швейний цех» in schema `production`: workers (no sign-in), fabric norms per Catalog model code, orders, work log, payroll and reports. The fabric stock moved to the Warehouse module; Production gives it the plan of items by colour and reads issues and balances for «Звіти цеху» through its port `IProductionStockReader` over `Warehouse.Contracts`. Admin APIs live under `/api/production` for WorkshopChief and Admin. Catalog models and payroll coefficients from «Параметри ціноутворення» are read through ports adapted over `Catalog.Contracts` and `Reference.Contracts` ([PRD-001](../../specs/production/001-workshop-references/README.md)).
 
@@ -88,7 +98,7 @@ Layers: Warehouse.Api, Warehouse.Application, Warehouse.Contracts, Warehouse.Dom
 
 Aggregates (root → children): `FabricIssue` → `FabricIssueLine`; `FabricItemPlan` → `FabricItemPlanPart`; `FabricStock` (creates its `FabricMovement` records); `FabricMovement`; `FabricMovementRevision`; `StockOperation`; `StockTransfer`.
 
-Uses the `Contracts` of: ActivityLog, Identity, Production, Reference. `Warehouse.Contracts` offers: nothing yet. Implements Production's `IStockFacts`.
+Uses the `Contracts` of: ActivityLog, Counterparties, Identity, Production, Reference. `Warehouse.Contracts` offers: nothing yet. Implements Production's `IStockFacts`.
 
 Owns «Склад тканин» in schema `warehouse`: stock lines by fabric and colour, their movements and the «Видача» packages to order items. Admin APIs live under `/api/warehouse` (policies `access:fabric-stock`, and `access:production-orders` for the «Тканина» tab of an order item). Orders, items and their fabric plan stay in Production, fabrics, suppliers and colours in Reference; Warehouse keeps their ids as values and reads them through ports adapted over `Production.Contracts` and `Reference.Contracts` ([WH-001](../../specs/warehouse/001-warehouse-module/README.md)).
 
@@ -108,7 +118,7 @@ Layers: Purchasing.Api, Purchasing.Application, Purchasing.Contracts, Purchasing
 
 Aggregates (root → children): `PurchaseCheckedDocument`; `PurchaseCheckedDocumentHistory`; `PurchaseMessage` → `PurchasePayment`; `PurchaseMessageFile`; `PurchaseRecognitionAttempt`; `PurchaseReviewChange`; `PurchaseSourceRevision`; `PurchaseSourceRow`; `PurchaseSyncState`.
 
-Uses the `Contracts` of: Accounting, Ai, Reference, Scheduling. `Purchasing.Contracts` offers: nothing yet.
+Uses the `Contracts` of: Accounting, Ai, Counterparties, Scheduling. `Purchasing.Contracts` offers: nothing yet.
 
 Owns the purchase invoice register «Рахунки на закупку» in schema `purchasing`: Telegram messages read from the Google Sheet «финансы», their sheet rows, raw history, document links, the manual supplier link and note, and the checked facts of each original (read by the Ai module or uploaded by hand). Admin APIs live under `/api/purchasing` for the Director only. Suppliers are referenced by Reference supplier id without a database link ([PUR-001](../../specs/purchasing/001-purchase-invoices/README.md)).
 
