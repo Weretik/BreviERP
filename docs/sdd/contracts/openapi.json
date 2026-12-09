@@ -12578,6 +12578,7 @@
           "Suppliers"
         ],
         "summary": "Delete a supplier",
+        "description": "409 while a fabric or accessory names the supplier (CP-001); switch it off instead.",
         "operationId": "deleteCounterpartySupplier",
         "parameters": [
           {

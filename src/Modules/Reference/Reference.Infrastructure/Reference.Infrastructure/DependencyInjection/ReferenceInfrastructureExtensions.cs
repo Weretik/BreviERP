@@ -28,6 +28,8 @@ using Reference.Infrastructure.Persistence.Seeding.GarmentPartOperations;
 using Reference.Infrastructure.Persistence.Seeding.GarmentParts;
 using Reference.Infrastructure.Persistence.Repositories;
 using BuildingBlocks.Infrastructure.Database;
+using Counterparties.Contracts.Suppliers;
+using Reference.Infrastructure.Adapters.Counterparties;
 
 namespace Reference.Infrastructure.DependencyInjection;
 
@@ -72,6 +74,7 @@ public static class ReferenceInfrastructureExtensions
         // Ports that ask the modules subscribed to this module's Contracts (ADR-0019).
         services.AddScoped<IProductUsageReader, ProductUsageReader>();
         services.AddScoped<IPricingSettingsChangeNotifier, PricingSettingsChangeNotifier>();
+        services.AddScoped<ISupplierUsageSource, MaterialSupplierUsage>();
         services.AddScoped<ISeeder, FabricSeeder>();
         services.AddScoped<ISeeder, GarmentAccessorySeeder>();
         services.AddScoped<ISeeder, GarmentPartSeeder>();
