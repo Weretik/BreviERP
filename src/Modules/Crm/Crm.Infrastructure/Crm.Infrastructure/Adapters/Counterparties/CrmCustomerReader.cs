@@ -13,10 +13,22 @@ internal sealed class CrmCustomerReader(ICustomerDirectory customers) : ICrmCust
             ? new CrmCustomer(Ids(customer), customer.DisplayName)
             : null;
 
+    /// <summary>
+    /// The transfer of old КП may name more clients than one Counterparties lookup takes (5000 ids), as it could before
+    /// CP-001: the ids go in chunks of <see cref="ChunkSize"/>, one query per chunk, not one per id.
+    /// </summary>
     public async Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(
-        IReadOnlyCollection<string> keepinIds, CancellationToken cancellationToken) =>
-        (await customers.FindActiveByKeepinIdsAsync(keepinIds, cancellationToken))
-        .ToDictionary(x => x.Key, x => Ids(x.Value));
+        IReadOnlyCollection<string> keepinIds, CancellationToken cancellationToken)
+    {
+        var found = new Dictionary<string, QuoteCustomer>();
+        foreach (var chunk in keepinIds.Distinct(StringComparer.Ordinal).Chunk(ChunkSize))
+            foreach (var (keepinId, customer) in await customers.FindActiveByKeepinIdsAsync(chunk, cancellationToken))
+                found[keepinId] = Ids(customer);
+        return found;
+    }
+
+    /// <summary>The most ids one Counterparties lookup by KeepinCRM id takes (its validator).</summary>
+    public const int ChunkSize = 5000;
 
     private static QuoteCustomer Ids(CustomerRef customer) => new(new CustomerId(customer.Id), customer.PublicId);
 }

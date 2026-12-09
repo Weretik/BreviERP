@@ -8,6 +8,9 @@ using Crm.Application.Abstractions.Quotes;
 using Crm.Domain.Quotes.Enums;
 using Crm.Domain.Quotes.ValueObjects;
 using Crm.Application.Abstractions.Quotes.Products;
+using Counterparties.Contracts.Customers;
+using Crm.Infrastructure.Adapters.Counterparties;
+using Moq;
 
 namespace UnitTests.Crm.Quotes;
 
@@ -211,5 +214,24 @@ public sealed class QuoteImportTests
                 Is.False);
             Assert.That(validator.Validate(new ImportQuotesCommand(actor, true, [])).IsValid, Is.False);
         });
+    }
+
+    [Test]
+    public async Task Old_kp_clients_are_found_in_chunks_the_counterparties_lookup_takes()
+    {
+        var keepinIds = Enumerable.Range(1, CrmCustomerReader.ChunkSize * 2 + 1).Select(x => x.ToString()).ToList();
+        var directory = new Mock<ICustomerDirectory>();
+        var chunks = new List<int>();
+        directory.Setup(x => x.FindActiveByKeepinIdsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<string> ids, CancellationToken _) =>
+            {
+                chunks.Add(ids.Count);
+                return ids.ToDictionary(x => x, x => new CustomerRef(long.Parse(x), Guid.NewGuid(), x));
+            });
+
+        var found = await new CrmCustomerReader(directory.Object).FindActiveByKeepinIdsAsync(keepinIds, CancellationToken.None);
+
+        Assert.That(chunks, Is.EqualTo(new[] { CrmCustomerReader.ChunkSize, CrmCustomerReader.ChunkSize, 1 }));
+        Assert.That(found, Has.Count.EqualTo(keepinIds.Count));
     }
 }
