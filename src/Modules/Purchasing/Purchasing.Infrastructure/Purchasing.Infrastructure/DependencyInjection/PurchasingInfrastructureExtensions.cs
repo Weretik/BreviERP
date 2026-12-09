@@ -1,4 +1,5 @@
 using Ai.Contracts.Prompts;
+using Counterparties.Contracts.Suppliers;
 using Purchasing.Infrastructure.Adapters.Accounting;
 using Purchasing.Infrastructure.Adapters.Ai;
 using Purchasing.Infrastructure.Adapters.Counterparties;
@@ -39,6 +40,7 @@ public static class PurchasingInfrastructureExtensions
 
         // Adapters from other modules' Contracts to this module's ports.
         services.AddScoped<IPurchasingSupplierReader, PurchasingSupplierReader>();
+        services.AddScoped<ISupplierUsageSource, PurchaseSupplierUsage>(); // port of Counterparties (ADR-0019)
         services.AddScoped<IPurchasingPaymentReader, PurchasingPaymentReader>();
         services.AddScoped<IPurchaseRecognitionLauncher, PurchaseRecognitionLauncher>();
         services.AddScoped<IPurchaseDocumentRecognizer, PurchaseDocumentRecognizer>();

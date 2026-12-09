@@ -1,4 +1,5 @@
 using ActivityLog.Contracts.Activity;
+using Counterparties.Contracts.Suppliers;
 using BuildingBlocks.Infrastructure.DomainEvents;
 using Warehouse.Application.Features.Activity.EventHandlers;
 using Warehouse.Infrastructure.Adapters.Identity;
@@ -60,6 +61,9 @@ public static class WarehouseInfrastructureExtensions
         services.AddScoped<IWarehouseReferenceReader, WarehouseReferenceReader>();
         services.AddScoped<IWarehouseStaffReader, WarehouseStaffReader>();
         services.AddScoped<IWarehouseProductionReader, WarehouseProductionReader>();
+
+        // The port Counterparties declares and Warehouse implements (ADR-0019).
+        services.AddScoped<ISupplierUsageSource, WarehouseSupplierUsage>();
         return services;
     }
 }
