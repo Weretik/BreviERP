@@ -82,7 +82,7 @@ public class Supplier : BaseEntity<SupplierId>, IAggregateRoot
         string? email = null,
         string? purchaseCategories = null)
     {
-        var nameBefore = Name;
+        var before = Card();
         if (IsManagedByKeepinCrm && CardDiffers(name, purchaseCategories, link, contactPerson, phoneNumber, email))
             return SupplierErrors.ContactsManagedByKeepinCrm();
         var check = DomainResult.Combine(CheckName(name), CheckNotes(notes));
@@ -90,7 +90,7 @@ public class Supplier : BaseEntity<SupplierId>, IAggregateRoot
 
         SetCard(name, purchaseCategories, link, contactPerson, phoneNumber, email);
         Notes = Normalize(notes, NotesMaxLength);
-        RecordChanged(nameBefore);
+        if (Card() != before) RecordChanged(before.Name);
         return DomainResult.Success();
     }
 
@@ -127,7 +127,9 @@ public class Supplier : BaseEntity<SupplierId>, IAggregateRoot
     {
         var check = CheckNotes(notes);
         if (check.IsFailure) return check;
-        Notes = Normalize(notes, NotesMaxLength);
+        var normalized = Normalize(notes, NotesMaxLength);
+        if (normalized == Notes) return DomainResult.Success();
+        Notes = normalized;
         RecordChanged(Name);
         return DomainResult.Success();
     }
@@ -144,10 +146,22 @@ public class Supplier : BaseEntity<SupplierId>, IAggregateRoot
         Raise(new SupplierRecorded(this, SupplierAction.Created));
     }
 
-    private void RecordChanged(string nameBefore) => Raise(new SupplierRecorded(this, SupplierAction.Changed, nameBefore));
+    /// <summary>
+    /// One «changed» entry per save: a supplier that already has a pending «created» or «changed» entry gets no second
+    /// one (the entry reads the supplier's current state, and the first one keeps the name before the change).
+    /// </summary>
+    private void RecordChanged(string nameBefore)
+    {
+        if (((IHasDomainEvents)this).DomainEvents.OfType<SupplierRecorded>().Any(x => x.Action != SupplierAction.Deleted))
+            return;
+        Raise(new SupplierRecorded(this, SupplierAction.Changed, nameBefore));
+    }
     #endregion
 
     #region Rules
+    private (string Name, string? PurchaseCategories, string? Link, string? ContactPerson, string? PhoneNumber,
+        string? Email, string? Notes) Card() => (Name, PurchaseCategories, Link, ContactPerson, PhoneNumber, Email, Notes);
+
     private static DomainResult CheckName(string? name) =>
         string.IsNullOrWhiteSpace(name) ? SupplierErrors.NameIsRequired() : DomainResult.Success();
 
