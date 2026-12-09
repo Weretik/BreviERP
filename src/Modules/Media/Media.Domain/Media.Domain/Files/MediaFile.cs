@@ -132,6 +132,33 @@ public sealed class MediaFile : DomainEventSource, IAggregateRoot
         UpdatedAt = now;
     }
 
+    /// <summary>
+    /// Puts new bytes behind a document that keeps its id, name and links (CAT-020 R-14): a passport uploaded again
+    /// under the same name. Photos are never replaced; the caller removes the old CDN object after the save.
+    /// </summary>
+    public DomainResult ReplaceContent(
+        string contentType,
+        long sizeInBytes,
+        string storageProvider,
+        string storageKey,
+        string publicUrl,
+        int? pageCount,
+        DateTimeOffset now)
+    {
+        if (Kind != MediaFileKind.Document) return MediaErrors.OnlyDocumentReplaced();
+        if (sizeInBytes <= 0) throw new ArgumentOutOfRangeException(nameof(sizeInBytes));
+        if (pageCount is <= 0) throw new ArgumentOutOfRangeException(nameof(pageCount), "A page count is positive.");
+        ContentType = Required(contentType, nameof(contentType));
+        SizeInBytes = sizeInBytes;
+        StorageProvider = Required(storageProvider, nameof(storageProvider));
+        StorageKey = Required(storageKey, nameof(storageKey));
+        PublicUrl = Required(publicUrl, nameof(publicUrl));
+        PageCount = pageCount;
+        UpdatedAt = now;
+        Raise(new MediaFileRecorded(this, MediaFileAction.Replaced));
+        return DomainResult.Success();
+    }
+
     /// <summary>Tells «Журнал дій» that the photo is being deleted; call it before removing it.</summary>
     public void MarkDeleted() => Raise(new MediaFileRecorded(this, MediaFileAction.Deleted));
 

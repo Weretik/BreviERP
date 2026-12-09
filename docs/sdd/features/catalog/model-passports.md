@@ -7,6 +7,7 @@ Every sewing model has one PDF passport. The PDF is a document of the Media libr
 - `GET|PUT|DELETE /api/v1/products/{id}/passport` (`getSewingPassport`, `attachSewingPassport`, `removeSewingPassport`): read, attach or replace (`{ mediaFileId }`, a library PDF; PPE refused), remove. A repeat changes nothing.
 - `POST /api/v1/products/passports/auto-link` (`autoLinkSewingPassports`, `HeavyOperation`): `{ files: [{ mediaFileId, fileName }], replaceExisting }`, up to 200 files. Every run of 3–6 digits in a name is a site article (`SewingArticle.SaleSku`); a file links when its known articles belong to one sewing model. Per file `status` `linked`, `alreadyLinked` or `notMatched` with `reason`, plus the model found.
 - «Товари»: `GET /api/v1/products/overview?withoutPassport=true` filters sewing models without one; the page counts them in `withoutPassport`; each row has `hasPassport`.
+- A PDF uploaded again under the same name into the same folder replaces the stored document and keeps its id, so the model link stays and auto-link answers `alreadyLinked`; the upload answers `replaced: true` (CAT-020 R-14). A 429 of the `Upload` limit carries `Retry-After`, readable by the Admin through CORS.
 - The library card shows a passport PDF under «Паспорти моделей» and refuses to delete it (`CatalogMediaUsage`).
 - `GET /api/media/files/{id}/content` streams a document's bytes for pdf.js (the CDN sends no CORS headers); `contentUrl` in the responses points to it.
 - Other modules read a passport through `Catalog.Contracts.Products.IProductPassportReader`.
@@ -51,7 +52,8 @@ flowchart LR
 
 - `tests/UnitTests/Catalog/Products/Passports/` — `ProductPassportTests` (aggregate, journal), `PassportFileNameTests` (all 124 real Drive names), `SewingPassportHandlerTests` (attach, remove, read, auto-link, usages).
 - `tests/UnitTests/Catalog/Products/Overview/ProductOverviewListingTests.cs` — «Без паспорта» filter and count.
-- `tests/UnitTests/Media/Documents/` — PDF upload, page count, kind filter, content stream, backfill skip.
+- `tests/UnitTests/Media/Documents/` — PDF upload, page count, kind filter, content stream, backfill skip; `MediaDocumentReplaceTests` for the replace by name.
+- `tests/HostApiTests/Access/CorsExposedHeadersTests.cs` — `Retry-After` exposed to the Admin.
 - `tests/IntegrationTests/Catalog/Products/ProductPassportPersistenceTests.cs` — column, SKU owner query, usages and list flag on PostgreSQL (needs `BREVIERP_CATALOG_TEST_CONNECTION`).
 
 Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~Passports|FullyQualifiedName~UnitTests.Media.Documents"`.

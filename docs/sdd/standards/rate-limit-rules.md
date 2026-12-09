@@ -22,7 +22,7 @@ Is a tighter limit than the existing policies needed?
 
 ## The limits
 
-A request must pass the global limit **and** its named policy. All limits are per calling address and use a fixed one-minute window unless noted. The address is the real client address restored by `TrustedProxyClientIpMiddleware` from the Cloudflare Worker header (`X-Brevi-Client-IP`). Over the limit, the API answers `429` with `Retry-After`.
+A request must pass the global limit **and** its named policy. All limits are per calling address and use a fixed one-minute window unless noted. The address is the real client address restored by `TrustedProxyClientIpMiddleware` from the Cloudflare Worker header (`X-Brevi-Client-IP`). Over the limit, the API answers `429` with `Retry-After` (seconds); CORS exposes the header, so the Admin can wait and retry (CAT-020 bulk passport upload).
 
 | Policy | Default | Used by |
 | --- | --- | --- |
