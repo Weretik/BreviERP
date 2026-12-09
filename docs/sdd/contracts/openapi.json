@@ -12773,6 +12773,60 @@
         }
       }
     },
+    "/api/crm/my-day": {
+      "get": {
+        "tags": [
+          "MyDay"
+        ],
+        "summary": "Get CRM my day",
+        "description": "Requires access:my-day (view). «Мій день» of the signed-in user: own open leads never called or due before the end of the Kyiv day (overdue first), own open tasks due before the end of the day or urgent (overdue first, then urgent) with their group `FromManager`, `Crm` or `Own`, and the counts of free leads, overdue items and today's calls.",
+        "operationId": "getCrmMyDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/my-day/tasks": {
+      "post": {
+        "tags": [
+          "MyDay"
+        ],
+        "summary": "Create CRM my day task",
+        "description": "Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user; it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».",
+        "operationId": "createCrmMyDayTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnTaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/overview": {
       "get": {
         "tags": [
@@ -19165,6 +19219,29 @@
           },
           "takeForMe": {
             "type": "boolean"
+          }
+        }
+      },
+      "CreateOwnTaskInput": {
+        "required": [
+          "title",
+          "dueAt",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29257,6 +29334,141 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "MyDayResponse": {
+        "required": [
+          "leads",
+          "tasks",
+          "freeLeads",
+          "overdue",
+          "callsToday",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "leads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeadSummaryResponse"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayTaskResponse"
+            }
+          },
+          "freeLeads": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "callsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayTaskResponse": {
+        "required": [
+          "id",
+          "number",
+          "title",
+          "description",
+          "status",
+          "lane",
+          "group",
+          "isUrgent",
+          "isOverdue",
+          "dueAt",
+          "author",
+          "customerPublicId",
+          "customerName",
+          "leadId",
+          "stepsTotal",
+          "stepsDone",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "isUrgent": {
+            "type": "boolean"
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "$ref": "#/components/schemas/TaskPersonResponse"
+          },
+          "customerPublicId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "stepsTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stepsDone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -48354,6 +48566,9 @@
     },
     {
       "name": "ManagerTasks"
+    },
+    {
+      "name": "MyDay"
     },
     {
       "name": "ProductOverview"

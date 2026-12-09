@@ -1,0 +1,87 @@
+using BuildingBlocks.Domain.Identifiers.People;
+using Crm.Application.Features.MyDay.Commands.CreateOwnTask;
+using Crm.Application.Features.MyDay.Queries.GetMyDay;
+using Crm.Domain.Tasks;
+using Crm.Domain.Tasks.ValueObjects;
+using Identity.Domain.Authorization;
+using Identity.Domain.Authorization.Roles;
+
+namespace UnitTests.Crm.MyDay;
+
+/// <summary>«Мій день» (LEAD-001 R-17, R-18): task groups, own tasks and the page right.</summary>
+public sealed class MyDayRulesTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
+    private static readonly ManagerTaskPerson Vadym = new(new UserId(18), "Вадим");
+
+    [TestCase(1, 18, false, false, MyDayTaskGroup.FromManager)]
+    [TestCase(18, 18, false, false, MyDayTaskGroup.Own)]
+    [TestCase(18, 18, false, true, MyDayTaskGroup.Crm)]
+    [TestCase(1, 18, true, false, MyDayTaskGroup.Crm)]
+    public void A_link_makes_a_crm_task_else_the_author_decides(int author, int assignee, bool customer, bool lead,
+        string group)
+    {
+        Assert.That(MyDayTaskGroup.Of(author, assignee, customer ? Guid.NewGuid() : null, lead ? 5 : null), Is.EqualTo(group));
+    }
+
+    [Test]
+    public void An_own_task_has_the_same_author_and_assignee()
+    {
+        var task = ManagerTask.CreateOwn(" Підготувати КП ", null, Now.AddHours(3), Vadym, Now).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((task.Title, task.AuthorUserId, task.AssigneeUserId), Is.EqualTo(("Підготувати КП", Vadym.UserId, Vadym.UserId)));
+            Assert.That((task.LeadId, task.CustomerPublicId, task.IsUrgent), Is.EqualTo(((global::Crm.Domain.Leads.Identifiers.LeadId?)null, (Guid?)null, false)));
+            Assert.That(MyDayTaskGroup.Of(task.AuthorUserId.Value, task.AssigneeUserId.Value, task.CustomerPublicId, null),
+                Is.EqualTo(MyDayTaskGroup.Own));
+        });
+    }
+
+    [Test]
+    public void An_own_task_checks_its_title_description_and_due_time()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(ManagerTask.CreateOwn(" ", null, Now, Vadym, Now).Error?.Code, Is.EqualTo("Crm.Task.Title.Required"));
+            Assert.That(ManagerTask.CreateOwn(new string('а', 201), null, Now, Vadym, Now).Error?.Code,
+                Is.EqualTo("Crm.Task.Title.TooLong"));
+            Assert.That(ManagerTask.CreateOwn("Т", new string('а', 4001), Now, Vadym, Now).Error?.Code,
+                Is.EqualTo("Crm.Task.Description.TooLong"));
+            Assert.That(ManagerTask.CreateOwn("Т", null, default, Vadym, Now).Error?.Code, Is.EqualTo("Crm.Task.Due.Required"));
+        });
+    }
+
+    [Test]
+    public void The_own_task_input_is_checked_in_ukrainian()
+    {
+        var validator = new CreateOwnTaskValidator();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(validator.Validate(new CreateOwnTaskCommand(18, new CreateOwnTaskInput("Т", Now, null))).IsValid, Is.True);
+            Assert.That(validator.Validate(new CreateOwnTaskCommand(18, new CreateOwnTaskInput("", Now, null)))
+                .Errors.Single().ErrorMessage, Is.EqualTo("Вкажіть назву завдання."));
+            Assert.That(validator.Validate(new CreateOwnTaskCommand(18, new CreateOwnTaskInput("Т", default, null)))
+                .Errors.Single().ErrorMessage, Is.EqualTo("Вкажіть строк завдання."));
+        });
+    }
+
+    [Test]
+    public void My_day_is_a_page_for_admin_and_manager_also_for_roles_saved_before()
+    {
+        var area = AccessCatalog.Find(AccessCatalog.MyDay)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(area.Group, Is.EqualTo("Менеджер сервісу"));
+            Assert.That(area.Actions, Is.EqualTo(AccessAction.View | AccessAction.Edit));
+            Assert.That(area.DefaultsForSavedRoles, Is.True);
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Manager)[AccessCatalog.MyDay], Is.EqualTo(AccessAction.View | AccessAction.Edit));
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Admin)[AccessCatalog.MyDay], Is.EqualTo(AccessAction.View | AccessAction.Edit));
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Accountant), Does.Not.ContainKey(AccessCatalog.MyDay));
+            Assert.That(AccessCatalog.Areas.Select(x => x.Key).ToList().IndexOf(AccessCatalog.MyDay),
+                Is.LessThan(AccessCatalog.Areas.Select(x => x.Key).ToList().IndexOf(AccessCatalog.Leads)));
+        });
+    }
+}
