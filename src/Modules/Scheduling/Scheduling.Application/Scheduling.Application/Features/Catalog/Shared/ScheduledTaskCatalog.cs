@@ -30,6 +30,8 @@ public static class ScheduledTaskCatalog
             WeekdaysAtNine, 30, EnabledByDefault: false),
         new(K.Leads, "Ліди", "Переносить ліди з таблиці «Лиды Brevi».",
             WeekdaysAtNine, 30, EnabledByDefault: false),
+        new(K.KeepinLeads, "Ліди з KeepinCRM", "Переносить ліди з KeepinCRM: нові додає, наявні оновлює.",
+            WeekdaysAtNine, 30, EnabledByDefault: false),
         new(K.PurchaseRecognition, "Розпізнавання оригіналів закупки",
             "Розпізнає ШІ нові оригінали рахунків на закупку. Запускається кнопкою «Розпізнати всі нові».",
             WeekdaysAtNine, 60, EnabledByDefault: false),

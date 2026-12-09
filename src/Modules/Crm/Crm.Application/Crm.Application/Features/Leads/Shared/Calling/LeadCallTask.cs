@@ -4,7 +4,7 @@ using Crm.Domain.Tasks.ValueObjects;
 
 namespace Crm.Application.Features.Leads.Shared.Calling;
 
-/// <summary>The «Подзвонити» task of a call with a next contact (R-08), for a call in Brevi or one from the sheet.</summary>
+/// <summary>The «Подзвонити» task of a call with a next contact (R-08).</summary>
 public static class LeadCallTask
 {
     public static ManagerTask Create(Lead lead, LeadCall call, ManagerTaskPerson assignee, DateTimeOffset dueAt,
@@ -13,7 +13,12 @@ public static class LeadCallTask
 
     private static ManagerTaskDraft Draft(Lead lead, LeadCall call, ManagerTaskPerson assignee, DateTimeOffset dueAt)
     {
-        var lines = new List<string> { $"Лід № {lead.SourceId} · останній дзвінок: {call.ResultName}." };
+        var lines = new List<string>
+        {
+            lead.SourceId is { } number
+                ? $"Лід № {number} · останній дзвінок: {call.ResultName}."
+                : $"Останній дзвінок: {call.ResultName}.",
+        };
         if (call.Comment is not null) lines.Add(call.Comment);
         if (lead.CallReason is not null) lines.Add($"Привід для дзвінка: {lead.CallReason}");
         var title = LeadLimits.Cut($"Подзвонити: {lead.Company}", ManagerTaskLimits.TitleMaxLength)!;

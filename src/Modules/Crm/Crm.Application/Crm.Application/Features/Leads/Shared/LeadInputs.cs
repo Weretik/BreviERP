@@ -10,3 +10,19 @@ public sealed record RecordLeadCallInput(long ResultId, string? Comment, DateTim
 public sealed record SaveLeadCallResultInput(string Name, string Outcome, int? RetryDays, bool IsActive, int Position);
 
 public sealed record SaveLeadCategoryInput(string? Description);
+
+/// <summary>«Додати лід» (R-15). <paramref name="RequestId"/> is new for every form; a repeat returns the first lead.</summary>
+/// <param name="TakeForMe">Takes the new lead for the signed-in user at once.</param>
+public sealed record CreateLeadInput(
+    Guid? RequestId,
+    string Company,
+    string Phone,
+    string? Email,
+    string? Region,
+    string? Industry,
+    string? WhomToCall,
+    string? Comment,
+    bool TakeForMe);
+
+/// <summary>«Менеджер» of a lead (R-14): <paramref name="OwnerUserId"/> null frees it; <paramref name="Version"/> as loaded.</summary>
+public sealed record AssignLeadOwnerInput(int? OwnerUserId, int Version);

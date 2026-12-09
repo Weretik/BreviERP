@@ -22,7 +22,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Crm.Application.Features.Embroidery.Shared;
 using Crm.Application.Features.Leads.Shared.Persistence;
-using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Application.Features.Quotes.Commands.ImportQuotes;
 using Crm.Application.Features.Quotes.Commands.UploadQuotePhoto;
 using Crm.Application.Features.Quotes.Queries.GetQuoteFabricFacts;
@@ -78,6 +78,7 @@ public static class CrmInfrastructureExtensions
         services.Configure<LeadSheetOptions>(configuration.GetSection(LeadSheetOptions.Section));
         services.AddHttpClient<ILeadSheetReader, GoogleLeadSheetReader>(client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<LeadSheetSync>();
+        services.AddScoped<LeadKeepinImport>();
         services.AddScoped<QuoteItemsBuilder>();
         services.AddScoped<QuoteNumbering>();
         services.AddScoped<QuoteIntroductionBuilder>();

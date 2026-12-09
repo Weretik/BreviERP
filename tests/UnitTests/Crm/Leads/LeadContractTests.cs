@@ -5,7 +5,7 @@ using Crm.Application.Features.Leads.Shared;
 
 namespace UnitTests.Crm.Leads;
 
-/// <summary>Lead types, operations and policies match the generated contract docs/sdd/contracts/openapi.json (LEAD-001).</summary>
+/// <summary>Lead operations and policies match the generated contract docs/sdd/contracts/openapi.json (LEAD-001).</summary>
 public sealed class LeadContractTests
 {
     [TestCase("Leads", "getCrmLeads", "access:leads", null, null)]
@@ -15,6 +15,9 @@ public sealed class LeadContractTests
     [TestCase("Leads", "takeCrmLead", "access:leads", null, "edit")]
     [TestCase("Leads", "releaseCrmLead", "access:leads", null, "edit")]
     [TestCase("Leads", "recordCrmLeadCall", "access:leads", null, "edit")]
+    [TestCase("Leads", "createCrmLead", "access:leads", null, "edit")]
+    [TestCase("Leads", "assignCrmLeadOwner", "access:leads", null, null)]
+    [TestCase("Leads", "getCrmLeadManagers", "access:leads", null, null)]
     [TestCase("LeadStats", "getCrmLeadStats", "access:lead-stats", null, null)]
     [TestCase("LeadStats", "getCrmLeadStatsCallResults", "access:lead-stats", null, null)]
     [TestCase("LeadStats", "createCrmLeadCallResult", "access:lead-stats", null, "edit")]

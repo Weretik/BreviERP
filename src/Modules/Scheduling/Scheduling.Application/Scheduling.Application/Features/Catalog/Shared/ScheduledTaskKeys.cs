@@ -11,6 +11,7 @@ public static class ScheduledTaskKeys
     public const string MediaThumbnails = "media-thumbnails";
     public const string PurchaseInvoices = "purchase-invoices";
     public const string Leads = "leads";
+    public const string KeepinLeads = "keepin-leads";
     public const string PpeSupplierPrices = "ppe-supplier-prices";
     public const string ActivityLogCleanup = "activity-log-cleanup";
     public const string PurchaseRecognition = "purchase-recognition";

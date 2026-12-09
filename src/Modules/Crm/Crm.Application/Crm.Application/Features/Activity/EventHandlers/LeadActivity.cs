@@ -5,7 +5,7 @@ using Crm.Domain.Leads.Events;
 namespace Crm.Application.Features.Activity.EventHandlers;
 
 /// <summary>
-/// How lead actions read in «Журнал дій» (ACT-001): taking and giving back a lead, recorded calls, and the
+/// How lead actions read in «Журнал дій» (ACT-001): adding, taking, assigning and giving back a lead, recorded calls, and the
 /// director's call results and category descriptions.
 /// </summary>
 public sealed class LeadActivity : IActivityDescriber
@@ -16,7 +16,10 @@ public sealed class LeadActivity : IActivityDescriber
 
     public ActivityDescription? Describe(object domainEvent) => domainEvent switch
     {
+        LeadCreated e => Lead(e.Lead, ActivityActions.Created, "Додано вручну", []),
         LeadTaken e => Lead(e.Lead, ActivityActions.Changed, "Взято в роботу", []),
+        LeadOwnerAssigned e => Lead(e.Lead, ActivityActions.Changed,
+            "Передано менеджеру " + e.Owner + (e.FormerOwner is null ? "" : " (був у " + e.FormerOwner + ")"), []),
         LeadReleased e => Lead(e.Lead, ActivityActions.Changed, "Повернуто у вільні (був у " + e.FormerOwner + ")", []),
         LeadCallRecorded e => Lead(e.Lead, ActivityActions.Changed, Call(e), []),
         LeadCallResultSaved e => Result(e),

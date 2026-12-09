@@ -1,6 +1,6 @@
 using Crm.Application.Features.Leads.Shared;
 using Crm.Api.Access;
-using Crm.Application.Features.Leads.Queries.GetMyDay;
+using Crm.Application.Features.Leads.Queries.GetLeadsMyDay;
 using BuildingBlocks.Api.Errors;
 
 namespace Crm.Api.Endpoints.Leads.GetCrmLeadsMyDay;
@@ -18,6 +18,6 @@ internal static class GetCrmLeadsMyDayEndpoint
     {
         var actor = LeadActorClaims.Read(user);
         if (actor is null) return Results.Forbid();
-        return (await sender.Send(new GetMyDayQuery(actor), cancellationToken)).ToHttpResult();
+        return (await sender.Send(new GetLeadsMyDayQuery(actor), cancellationToken)).ToHttpResult();
     }
 }

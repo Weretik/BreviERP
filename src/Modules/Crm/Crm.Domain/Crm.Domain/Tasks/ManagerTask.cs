@@ -1,7 +1,9 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Leads.Identifiers;
 using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Results;
 using System.Globalization;
+using Crm.Domain.Tasks.Errors;
 using Crm.Domain.Tasks.Enums;
 using Crm.Domain.Tasks.ValueObjects;
 
@@ -77,6 +79,20 @@ public sealed class ManagerTask : DomainEventSource, IAggregateRoot
     /// <summary>A «Подзвонити» task made by a recorded lead call (LEAD-001 R-08).</summary>
     public static ManagerTask ForLeadCall(LeadId leadId, ManagerTaskDraft draft, ManagerTaskPerson author,
         DateTimeOffset now) => new(draft, author, now) { LeadId = leadId };
+
+    /// <summary>
+    /// «Моє завдання» of «Мій день» (LEAD-001 R-18): the signed-in person gives a task to himself, so the author is the
+    /// assignee. Title, due time and description are checked here.
+    /// </summary>
+    public static DomainResult<ManagerTask> CreateOwn(string? title, string? description, DateTimeOffset dueAt,
+        ManagerTaskPerson self, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return ManagerTaskErrors.TitleRequired();
+        if (title.Trim().Length > ManagerTaskLimits.TitleMaxLength) return ManagerTaskErrors.TitleTooLong();
+        if (description?.Trim().Length > ManagerTaskLimits.DescriptionMaxLength) return ManagerTaskErrors.DescriptionTooLong();
+        if (dueAt == default) return ManagerTaskErrors.DueRequired();
+        return new ManagerTask(new ManagerTaskDraft(title, description, self, dueAt, false, null, null, []), self, now);
+    }
 
     /// <summary>Director or Admin saves the side panel; history records reassignment and a new due time.</summary>
     public void Edit(ManagerTaskDraft draft, ManagerTaskPerson by, DateTimeOffset now)

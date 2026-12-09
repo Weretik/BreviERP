@@ -60,7 +60,7 @@ Aggregates (root → children): `Customer` → `CustomerContact`, `CustomerExter
 
 Uses the `Contracts` of: ActivityLog, Catalog, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id), `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource`.
 
-The client/contact slice implements scoped customer APIs, exact source identity, revision/idempotency and Admin merge in the existing four layers. See the [feature map](../../features/crm/clients-and-quotes.md). Crm is the «Менеджер сервісу» block: clients from KeepinCRM and КП ([QTE-001](../../specs/crm/003-quotes/README.md)), leads and manager tasks; deals («Угоди») are the separate module Deals.
+The client/contact slice implements scoped customer APIs, exact source identity, revision/idempotency and Admin merge in the existing four layers. See the [feature map](../../features/crm/clients-and-quotes.md). Crm is the «Менеджер сервісу» block: clients from KeepinCRM and КП ([QTE-001](../../specs/crm/003-quotes/README.md)), manager tasks, and leads with «Мій день» ([LEAD-001](../../specs/crm/006-leads/README.md)): one `Lead` aggregate whatever the source (AI sheet, KeepinCRM leads, the admin); deals («Угоди») are the separate module Deals.
 
 ## Deals
 
