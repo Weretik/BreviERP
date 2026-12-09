@@ -8,7 +8,7 @@ Routes: `/api/counterparties/suppliers` (create, list, update, Brevi fields, del
 
 ## Structure and Relationships
 
-[SuppliersEndpoints](../../../../src/Modules/Counterparties/Counterparties.Api/Counterparties.Api/Endpoints/Suppliers/SuppliersEndpoints.cs) maps the routes and the aliases. Handlers in `Features/Suppliers` validate the data; [Supplier](../../../../src/Modules/Counterparties/Counterparties.Domain/Counterparties.Domain/Suppliers/Supplier.cs) is the domain entity, stored by `SupplierRepository` in [CounterpartiesDbContext](../../../../src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Persistence/CounterpartiesDbContext.cs) (schema `counterparties`). Other modules use suppliers only through `Counterparties.Contracts/Suppliers`: `ISupplierDirectory` (list and find by name), `ISupplierRegistry` (resolve and create names for the Reference sheet imports) and `ISupplierUsageSource` (Reference implements it so delete answers 409 for a supplier in use).
+[SuppliersEndpoints](../../../../src/Modules/Counterparties/Counterparties.Api/Counterparties.Api/Endpoints/Suppliers/SuppliersEndpoints.cs) maps the routes and the aliases. Handlers in `Features/Suppliers` validate the data; [Supplier](../../../../src/Modules/Counterparties/Counterparties.Domain/Counterparties.Domain/Suppliers/Supplier.cs) is the domain entity, stored by `SupplierRepository` in [CounterpartiesDbContext](../../../../src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Persistence/CounterpartiesDbContext.cs) (schema `counterparties`). Other modules use suppliers only through `Counterparties.Contracts/Suppliers`: `ISupplierDirectory` (list and find by name), `ISupplierRegistry` (resolve and create names for the Reference sheet imports) and `ISupplierUsageSource` (Reference, Catalog, Warehouse and Purchasing implement it; delete answers 409 when any of them uses the supplier). The repository only marks changes; each handler saves once.
 
 ## Code Structure
 
@@ -24,7 +24,8 @@ src/Modules/Counterparties/
 │       ├── Commands/{CreateSupplier,UpdateSupplier,UpdateSupplierBreviFields,DeleteSupplier}/
 │       ├── Commands/ResolveSupplierNames/  # ISupplierRegistry for sheet imports
 │       ├── Commands/SyncKeepinCrmSuppliers/KeepinCrmSupplierSync.cs  # KeepinCRM → Brevi refresh
-│       └── Queries/{GetSuppliers,GetSupplierByName}/
+│       ├── Queries/{GetSuppliers,GetSupplierByName}/
+│       └── Shared/                     # SupplierByIdSpec, SupplierNameKey (sync and sheet imports)
 ├── Counterparties.Contracts/Counterparties.Contracts/Suppliers/  # ISupplierDirectory, ISupplierRegistry, ISupplierUsageSource, SupplierInfo
 ├── Counterparties.Domain/Counterparties.Domain/Suppliers/Supplier.cs
 └── Counterparties.Infrastructure/Counterparties.Infrastructure/
@@ -32,6 +33,9 @@ src/Modules/Counterparties/
     ├── Persistence/Repositories/SupplierRepository.cs
     └── Persistence/Seeding/Suppliers/     # supplier.json seed
 src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/Repositories/MaterialSupplierUsage.cs  # fabrics/accessories usage check
+src/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/Adapters/Reference/CatalogSupplierUsage.cs  # PPE products, offers, price sources
+src/Modules/Warehouse/Warehouse.Infrastructure/Warehouse.Infrastructure/Adapters/Reference/WarehouseSupplierUsage.cs  # fabric movements
+src/Modules/Purchasing/Purchasing.Infrastructure/Purchasing.Infrastructure/Adapters/Counterparties/PurchaseSupplierUsage.cs  # purchase messages
 ```
 
 ## Structure Diagram
@@ -44,7 +48,7 @@ flowchart LR
     D -.-> E["SupplierRepository"]
     E --> F["CounterpartiesDbContext (counterparties schema)"]
     B -->|delete| U["ISupplierUsageSource"]
-    U -.-> R["Reference MaterialSupplierUsage"]
+    U -.-> R["Reference, Catalog, Warehouse, Purchasing usage sources"]
     G["Reference fabrics and accessories"] -->|ISupplierDirectory / ISupplierRegistry| B
     H["Purchasing, Warehouse, Production, Catalog, Accounting"] -->|ISupplierDirectory| B
 ```

@@ -15,7 +15,7 @@ Clients (`Customer` with contacts, channels, external identities and the mutatio
 ## Decision
 
 - Module `Counterparties` with the five layers, schema `counterparties`, its own `DbContext`, migration history and outbox. It references only `ActivityLog.Contracts`.
-- `Counterparties.Contracts` offers `ICustomerDirectory`, `ISupplierDirectory`, `ISupplierRegistry` (name resolution for sheet imports) and declares two ports that downstream modules implement: `ICustomerUsageSource` (Crm: clients a КП uses) and `ISupplierUsageSource` (Reference: suppliers fabrics and accessories use).
+- `Counterparties.Contracts` offers `ICustomerDirectory`, `ISupplierDirectory`, `ISupplierRegistry` (name resolution for sheet imports) and declares two ports that downstream modules implement: `ICustomerUsageSource` (Crm: clients a КП uses) and `ISupplierUsageSource` (Reference: fabrics and accessories; Catalog: PPE products, supplier offers and price sources; Warehouse: fabric movements; Purchasing: purchase messages; the delete asks them all).
 - `CustomerId` and `SupplierId` stay in the shared kernel with their namespaces; only the owner changes.
 - One KeepinCRM integration folder (`Integrations/KeepinCrm/{Clients,Suppliers}`) and one `KeepinCrm` option section.
 - No foreign key crosses schemas: the fabric and accessory supplier columns keep their indexes, and the delete of a supplier in use is refused by the usage port instead of the old cascade.

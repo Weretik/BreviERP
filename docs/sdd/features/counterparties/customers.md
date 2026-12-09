@@ -49,7 +49,7 @@ flowchart LR
   Lock --> PG
   Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
   Audit --> PG
-  Crm[Crm КП, tasks, leads] -->|ICustomerDirectory| CQRS
+  Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
   Others[Production, Accounting] -->|ICustomerDirectory| CQRS
 ```
 
