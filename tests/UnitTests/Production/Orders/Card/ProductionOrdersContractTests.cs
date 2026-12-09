@@ -28,7 +28,7 @@ using Production.Application.Features.Orders.Queries.GetProductionQuoteDraft.Res
 using Production.Application.Features.Orders.Shared.Items;
 using Production.Application.Features.Orders.Shared.Responses;
 
-namespace UnitTests.Production.Orders;
+namespace UnitTests.Production.Orders.Card;
 
 /// <summary>Order types and operations match the generated contract docs/sdd/contracts/openapi.json (PRD-002, PRD-003).</summary>
 public sealed class ProductionOrdersContractTests

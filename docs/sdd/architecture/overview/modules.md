@@ -60,7 +60,17 @@ Aggregates (root → children): `Customer` → `CustomerContact`, `CustomerExter
 
 Uses the `Contracts` of: ActivityLog, Catalog, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id), `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource`.
 
-The client/contact slice implements scoped customer APIs, exact source identity, revision/idempotency and Admin merge in the existing four layers. See the [feature map](../../features/crm/clients-and-quotes.md). Crm is the «Менеджер сервісу» block: clients from KeepinCRM and КП ([QTE-001](../../specs/crm/003-quotes/README.md)), manager tasks, and leads with «Мій день» ([LEAD-001](../../specs/crm/006-leads/README.md)): one `Lead` aggregate whatever the source (AI sheet, KeepinCRM leads, the admin); deals will be added here.
+The client/contact slice implements scoped customer APIs, exact source identity, revision/idempotency and Admin merge in the existing four layers. See the [feature map](../../features/crm/clients-and-quotes.md). Crm is the «Менеджер сервісу» block: clients from KeepinCRM and КП ([QTE-001](../../specs/crm/003-quotes/README.md)), manager tasks, and leads with «Мій день» ([LEAD-001](../../specs/crm/006-leads/README.md)): one `Lead` aggregate whatever the source (AI sheet, KeepinCRM leads, the admin); deals («Угоди») are the separate module Deals.
+
+## Deals
+
+Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infrastructure.
+
+Aggregates (root → children): `Deal` → `DealLine`.
+
+Uses the `Contracts` of: Crm (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client). `Deals.Contracts` offers nothing yet.
+
+Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Read-only in Brevi for now; filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 
 ## Media
 

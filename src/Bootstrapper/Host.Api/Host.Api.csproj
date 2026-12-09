@@ -71,6 +71,9 @@
       <ProjectReference Include="..\..\Modules\Ai\Ai.Api\Ai.Api\Ai.Api.csproj" />
       <ProjectReference Include="..\..\Modules\Ai\Ai.Application\Ai.Application\Ai.Application.csproj" />
       <ProjectReference Include="..\..\Modules\Ai\Ai.Infrastructure\Ai.Infrastructure\Ai.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Deals\Deals.Api\Deals.Api\Deals.Api.csproj" />
+      <ProjectReference Include="..\..\Modules\Deals\Deals.Application\Deals.Application\Deals.Application.csproj" />
+      <ProjectReference Include="..\..\Modules\Deals\Deals.Infrastructure\Deals.Infrastructure\Deals.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

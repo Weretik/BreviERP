@@ -115,6 +115,8 @@ GET api/crm/tasks/assignees | getCrmTaskAssignees | policy:access:manager-tasks
 GET api/crm/tasks/board | getCrmTaskBoard | policy:access:tasks
 GET api/crm/tasks/overview | getCrmTaskOverview | policy:access:tasks
 GET api/crm/tasks/{id:long} | getCrmTask | policy:access:tasks
+GET api/deals | getDeals | policy:access:deals
+GET api/deals/{id:guid} | getDeal | policy:access:deals
 GET api/media/files | searchMediaFiles | policy:access:media
 GET api/media/files/{id:int} | getMediaFile | policy:access:media
 GET api/media/files/{id:int}/content | getMediaFileContent | policy:access:media,rate-limit:Upload
@@ -274,6 +276,7 @@ POST api/crm/quotes/{id:long}/reprice | repriceCrmQuote | policy:access:quotes,a
 POST api/crm/quotes/{id:long}/send | sendCrmQuote | policy:access:quotes,action:edit
 POST api/crm/site-requests/{id:long}/change | changeCrmSiteRequest | policy:access:site-requests,action:edit
 POST api/crm/tasks | createCrmTask | policy:access:manager-tasks
+POST api/deals/keepincrm-import | importDealsFromKeepinCrm | policy:access:deals,action:edit,rate-limit:HeavyOperation
 POST api/media/files | uploadMediaFile | policy:access:media,body-limit:33554432,form-limit:33554432,rate-limit:Upload
 POST api/media/files/move | moveMediaFiles | policy:access:media,action:edit
 POST api/media/folders | createMediaFolder | policy:access:media

@@ -72,6 +72,13 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
                 part));
         }
 
+        // The stock of a fabric and colour is never spent below zero: the whole request of one pair must fit.
+        var shortage = forms.Select((x, i) => (x.Pair, x.Row, Index: i)).GroupBy(x => x.Pair)
+            .Select(g => (Index: g.Min(x => x.Index), Held: Math.Max(0m, g.Key.Meters), Asked: g.Sum(x => x.Row.Meters)))
+            .Where(x => x.Asked > x.Held).OrderBy(x => x.Index).FirstOrDefault();
+        if (shortage.Asked > 0)
+            return Invalid($"Lines[{shortage.Index}]", StockMessages.Shortage(shortage.Asked - shortage.Held, shortage.Held));
+
         var target = item.Target;
         var issue = FabricIssue.Create(target, input.IssuedOn, input.Note, actorName, now, issuedQuantity: input.IssuedQuantity,
             operationId: new StockOperationId(input.OperationId), planVersion: plan.Version);

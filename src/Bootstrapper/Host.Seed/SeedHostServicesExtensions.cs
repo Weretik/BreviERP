@@ -1,4 +1,5 @@
 using Crm.Infrastructure.DependencyInjection;
+using Deals.Infrastructure.DependencyInjection;
 using Accounting.Infrastructure.DependencyInjection;
 using Catalog.Infrastructure.DependencyInjection;
 using Identity.Infrastructure.DependencyInjection;
@@ -63,6 +64,8 @@ public static class SeedHostServicesExtensions
         services.AddAccountingInfrastructure(configuration);
         services.AddCatalogInfrastructure(configuration);
         services.AddCrmInfrastructure(configuration);
+        // «Угоди» (DEAL-001): only its migrations run here; the KeepinCRM import runs from the admin.
+        services.AddDealsInfrastructure(configuration);
         services.AddRemindersInfrastructure(configuration);
         services.AddSchedulingInfrastructure(configuration);
         services.AddMediaInfrastructure(configuration);

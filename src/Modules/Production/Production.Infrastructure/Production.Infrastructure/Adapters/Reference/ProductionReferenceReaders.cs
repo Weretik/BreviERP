@@ -11,8 +11,8 @@ namespace Production.Infrastructure.Adapters.Reference;
 internal sealed class ProductionFabricReader(IFabricDirectory fabrics) : IProductionFabricReader
 {
     public async Task<IReadOnlyList<ProductionFabric>> ListAsync(CancellationToken cancellationToken) =>
-        (await fabrics.ListAsync(cancellationToken)).Select(x => new ProductionFabric(x.Id, x.Code, x.Name, x.Price))
-        .ToArray();
+        (await fabrics.ListAsync(cancellationToken)).Select(x => new ProductionFabric(x.Id, x.Code, x.Name, x.Price,
+            x.Composition, x.Density)).ToArray();
 }
 
 /// <summary>Active colours of «Кольори» for the workshop forms and their check.</summary>

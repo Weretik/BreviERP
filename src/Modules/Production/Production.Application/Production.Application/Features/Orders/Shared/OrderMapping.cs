@@ -31,9 +31,11 @@ internal static class OrderMapping
 
     /// <param name="telegramReady">The workshop group is set and the bot has its token.</param>
     /// <param name="embroideries">The linked «Ціна вишивки» calculations as they are now.</param>
+    /// <param name="descriptions">«Опис» of the items by item id; an item not in it has none.</param>
     public static ProductionOrderResponse ToResponse(this ProductionOrder order, ProductionActor actor,
         IReadOnlyList<ProductionOrderFile> files, ProductionTelegramDelivery? delivery, bool telegramReady,
-        IReadOnlyDictionary<long, ProductionEmbroideryResponse>? embroideries = null)
+        IReadOnlyDictionary<long, ProductionEmbroideryResponse>? embroideries = null,
+        IReadOnlyDictionary<int, ItemDescriptionResponse>? descriptions = null)
     {
         var canEdit = actor.CanEdit(order);
         var canTrack = actor.CanTrack(order);
@@ -47,7 +49,8 @@ internal static class OrderMapping
                 actor.SeesSewingRate, actor.SeesReportPrice, canTrack, canTrack && order.IsFullyShipped, canEdit,
                 actor.CanReopen(order), canEdit,
                 canEdit && delivery is not { CanSend: false } && telegramReady),
-            order.Items.OrderBy(x => x.Position).Select(x => x.ToResponse(order, actor, embroideries)).ToArray(),
+            order.Items.OrderBy(x => x.Position)
+                .Select(x => x.ToResponse(order, actor, embroideries, descriptions)).ToArray(),
             files.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => x.ToResponse()).ToArray(),
             new ProductionTelegramResponse(
                 (delivery?.Status ?? TelegramDeliveryStatus.NotSent).ToString(), delivery?.SentAt,
@@ -59,7 +62,8 @@ internal static class OrderMapping
         file.StorageKey is null, file.CreatedByName, file.CreatedAt);
 
     public static ProductionItemResponse ToResponse(this ProductionItem item, ProductionOrder order,
-        ProductionActor actor, IReadOnlyDictionary<long, ProductionEmbroideryResponse>? embroideries = null) => new(
+        ProductionActor actor, IReadOnlyDictionary<long, ProductionEmbroideryResponse>? embroideries = null,
+        IReadOnlyDictionary<int, ItemDescriptionResponse>? descriptions = null) => new(
         item.Id.Value, item.Position, item.ModelCode, item.ModelName, item.FabricCode, item.FabricName, item.Quantity,
         item.DueDate, item.MainColor, item.AdditionalColors.ToArray(), item.SizesText, item.TechnicalChanges,
         item.Comment,
@@ -76,7 +80,8 @@ internal static class OrderMapping
         order.Shipments.Where(x => x.ItemId == item.Id).OrderBy(x => x.ShippedOn).ThenBy(x => x.Id)
             .Select(x => new ProductionShipmentResponse(x.Id, x.Quantity, x.ShippedOn, x.Comment, x.CreatedByName,
                 x.CreatedAt))
-            .ToArray());
+            .ToArray(),
+        descriptions?.GetValueOrDefault(item.Id.Value));
 
     public static ProductionOrderChangeResponse ToResponse(this ProductionOrderChange change) => new(
         change.Id, change.ItemId?.Value, change.ItemName, change.Field, change.Before, change.After, change.ActorName,
