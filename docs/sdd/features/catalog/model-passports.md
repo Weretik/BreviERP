@@ -11,7 +11,7 @@ Every sewing model has one PDF passport. The PDF is a document of the Media libr
 - The library card shows a passport PDF under «Паспорти моделей» and refuses to delete it (`CatalogMediaUsage`).
 - `GET /api/media/files/{id}/content` streams a document's bytes for pdf.js (the CDN sends no CORS headers); `contentUrl` in the responses points to it.
 - Other modules read a passport through `Catalog.Contracts.Products.IProductPassportReader`.
-- Access: page `products` (`access:products`; GET view, PUT edit, DELETE delete, auto-link edit); the content stream and the library tab are page `media`. A passport change is a «Журнал дій» change of the product, part «паспорт».
+- Access: page `products` (`access:products`; GET view, PUT edit, DELETE delete, auto-link edit). «Паспорти моделей» is its own menu item and view-only page `model-passports` in the group «Медіатека» (2026-12-09): the document list, a document's card and the content stream take `access:media|model-passports`; uploading, renaming and deleting a PDF stay `media`. Defaults of `model-passports`: Admin, Manager, Seo, WorkshopChief (so a task prints «з паспортом»); a saved role that saw `media` gets it through the Identity data migration `GrantMediaMenuPages`. A passport change is a «Журнал дій» change of the product, part «паспорт».
 
 ## Code structure
 

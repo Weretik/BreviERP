@@ -13,4 +13,7 @@ internal sealed class ProductionFileStorage(ICdnStorage storage) : IProductionFi
 
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) =>
         storage.DeleteAsync(storageKey, cancellationToken);
+
+    public Task<byte[]> DownloadAsync(string publicUrl, CancellationToken cancellationToken) =>
+        storage.DownloadAsync(publicUrl, cancellationToken);
 }

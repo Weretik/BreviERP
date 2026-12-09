@@ -14,6 +14,7 @@ public sealed class OpenApiDocumentRulesTests
     private static readonly string[] BodilessReads =
     [
         "getFinanceAttachmentContent", "getFinanceExport", "getFinanceReportCsv", "getCrmQuotePdf", "getMediaFileContent",
+        "getProductionFileContent",
         "crmMailboxGoogleCallback",
     ];
 

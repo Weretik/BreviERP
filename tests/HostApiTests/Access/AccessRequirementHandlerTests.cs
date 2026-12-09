@@ -41,12 +41,29 @@ public sealed class AccessRequirementHandlerTests
         });
     }
 
-    private static async Task<bool> CheckAsync(IAccessGrantSource source, string role, string area, string method)
+    // CAT-020: a passport PDF is read from «Бібліотека фото» or «Паспорти моделей»; the workshop head has only the second.
+    [TestCase("WorkshopChief", "GET", true)]
+    [TestCase("WorkshopChief", "POST", false)]
+    [TestCase("Manager", "POST", true)]
+    [TestCase("Accountant", "GET", false)]
+    public async Task Any_page_of_a_shared_read_lets_the_request_through(string role, string method, bool allowed)
+    {
+        var provider = new AccessPolicyProvider(Microsoft.Extensions.Options.Options.Create(new AuthorizationOptions()));
+        var policy = await provider.GetPolicyAsync(AccessPolicies.ForAny(AccessCatalog.Media, AccessCatalog.ModelPassports));
+        var requirement = policy!.Requirements.OfType<AccessRequirement>().Single();
+
+        Assert.That(await CheckAsync(new DefaultAccessGrantSource(), role, requirement, method), Is.EqualTo(allowed));
+    }
+
+    private static Task<bool> CheckAsync(IAccessGrantSource source, string role, string area, string method) =>
+        CheckAsync(source, role, new AccessRequirement(area, null), method);
+
+    private static async Task<bool> CheckAsync(IAccessGrantSource source, string role, AccessRequirement requirement,
+        string method)
     {
         var http = new DefaultHttpContext();
         http.Request.Method = method;
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "Test"));
-        var requirement = new AccessRequirement(area, null);
         var context = new AuthorizationHandlerContext([requirement], user, http);
         await new AccessRequirementHandler(source, new HttpContextAccessor()).HandleAsync(context);
         return context.HasSucceeded;

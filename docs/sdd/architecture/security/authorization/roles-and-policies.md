@@ -39,6 +39,7 @@ Policy names are in `Identity.Application/Security/Policies/PolicyNames.cs`; the
 | `OrderCreate` | User, Manager, Admin |
 | `RequireTenantAccess` | Constant is defined; policy is not currently registered |
 | `access:<page>[:<action>]` | «Права доступу» ([ACC-001](../../../specs/identity/002-access-rights/README.md)): the role's saved rights on the page, or the built-in defaults; the director always. |
+| `access:<page>\|<page>[:<action>]` | Any one of the pages lets the request through (`AccessPolicies.ForAny`), for a read two pages share. A page in the list that lacks the request's action refuses instead of falling back to edit or view, so a view-only page never lets a write through. |
 
 ### «Права доступу» pages
 
@@ -69,7 +70,9 @@ Every work page of the admin is guarded by `access:<page>`; the action comes fro
 | `reminders` | `/api/reminders/**` except the Telegram webhook; create = task, non-working day; delete = archive a task, remove a day; preview is view; close, reopen, chat test are edit | Admin: all |
 | `products`, `product-sections`, `materials`, `operations`, `pricing-parameters`, `price-import` | catalogue and reference writes (`materials` covers fabrics, accessories and colours «Кольори»; `products` also product photos and model passports, where auto-link is edit, [CAT-020](../../../specs/catalog/020-model-passports/README.md); `price-import` also PPE price sources, whose list shows «Змінити» by `access:price-import:edit`); reads stay `CatalogRead` | Admin, Manager; Accountant view |
 | `counterparties` | suppliers, clients and their contacts | Admin, Manager |
-| `media` | `/api/media/**` (also PDF documents, the tab «Паспорти моделей» and the PDF byte stream for pdf.js) | Admin, Manager; Seo view and upload |
+| `media` (group «Медіатека», «Бібліотека фото») | `/api/media/folders`, every write of `/api/media/files` (photos and passport PDFs: upload, rename, move, delete), photo reads | Admin, Manager; Seo view and upload |
+| `model-passports` (group «Медіатека», view only, [CAT-020](../../../specs/catalog/020-model-passports/README.md) 2026-12-09) | document reads of `/api/media/files` (`kind=document` list, the card of a document, the PDF byte stream for pdf.js) through `access:media\|model-passports`; a photo or `kind=photo` asks `access:media` in the endpoint | Admin, Manager, Seo, WorkshopChief; a role saved earlier gets the defaults, and the data migration `GrantMediaMenuPages` gives view to every saved role that saw `media` |
+| `production-files` (group «Медіатека», view only, CAT-020 2026-12-09) | `/api/production/files` (files of every production task); the PDF/picture stream `/api/production/files/{id}/content` is `access:production-files\|production-orders` | Admin, Manager, WorkshopChief; a role saved earlier gets the defaults, and `GrantMediaMenuPages` gives view to every saved role that saw `production-orders` |
 | `content-*` | `/api/content/**` («Контент») | Admin; Manager view; Seo view, create and edit (settings, site pages, «Контакти та компанія»: view and edit; «SEO-огляд»: view) |
 | `content-products` | `/api/content/products` ([CNT-002](../../../specs/content/002-product-pages/README.md)) | Admin; Manager view |
 | `content-categories` | `/api/content/categories` ([CNT-003](../../../specs/content/003-site-categories/README.md)) | Admin; Manager view |
@@ -121,7 +124,7 @@ Every staff page of the admin and every API it calls must be configurable on «�
    - defaults for the built-in roles. The defaults decide what people see right after deploy, before anyone saves the page, so give exactly the roles the SDD names.
 
    If the feature only adds a part of an existing page (a tab, a panel, a button), reuse that page's key and pick the action instead. Add a new key only when the director would want to grant it separately.
-2. **Guard every endpoint** with `[Authorize(Policy = "access:<page>")]`. Put the constant in the module's `Api/Access/*Access.cs`, like `CrmAccess` or `ProductionAccess`.
+2. **Guard every endpoint** with `[Authorize(Policy = "access:<page>")]`. Put the constant in the module's `Api/Access/*Access.cs`, like `CrmAccess` or `ProductionAccess`. A read that two pages share (a passport PDF opened from «Бібліотека фото» and from «Паспорти моделей») takes `access:<page>|<page>`; when part of what it returns belongs to one page only, the endpoint asks `IAuthorizationService` for that page too (`MediaAccess.SeesPhotosAsync`).
    - The HTTP method gives the action: GET view, POST create, PUT/PATCH edit, DELETE delete.
    - When the method doesn't match the meaning, name the action: `access:<page>:delete` for a delete done by POST, or `[AccessAction(AccessActionAttribute.Edit)]` on a controller action or `.RequireAccessAction(AccessActionAttribute.Edit)` on a Minimal API endpoint for a POST that only edits (send, reprice).
    - Never `[Authorize(Roles = …)]` on a work page, and never `IsInRole("Admin")` for a rule inside it: ask `IAuthorizationService` for the page action instead (`TaskActorClaims`, `EmbroideryActorClaims`). An action only the administrator may do goes into `AccessCatalog.AdminOnly` with its reason. Users, «Права доступу» and system settings stay `CanManageUsers`, and shared catalogue reads stay `CatalogRead`.

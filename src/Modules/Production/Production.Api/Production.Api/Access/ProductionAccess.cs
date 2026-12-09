@@ -19,6 +19,12 @@ internal static class ProductionAccess
     public const string Timesheet = "access:timesheet";
     public const string Reports = "access:workshop-reports";
 
+    /// <summary>«Файли виробничих завдань» in the menu group «Медіатека» (CAT-020, 2026-12-09).</summary>
+    public const string Files = "access:production-files";
+
+    /// <summary>A task file's bytes: from «Файли виробничих завдань» or from the task itself.</summary>
+    public const string FileContent = "access:production-files|production-orders";
+
     /// <summary>The person and their roles for the order rules; null without a user id.</summary>
     public static ProductionActor? Actor(this ClaimsPrincipal user) =>
         user.UserId() is { } id and > 0

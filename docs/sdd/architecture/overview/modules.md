@@ -90,7 +90,7 @@ Aggregates (root → children): `MediaFile`; `MediaFolder`.
 
 Uses the `Contracts` of: ActivityLog. `Media.Contracts` offers: `IMediaFileReader`, `IMediaFileUploader`, `IMediaUrlImporter`, `ICdnStorage`; it declares `IMediaFileUsageSource`, which Catalog and Crm implement.
 
-Owns the photo library in schema `media`: folders, photos and PDF documents (model passports, [CAT-020](../../specs/catalog/020-model-passports/README.md)) on the Brevi CDN (adm.tools adapter in Infrastructure; PdfPig counts pages). Admin APIs live under `/api/media` for Manager and Admin. Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
+Owns the photo library in schema `media`: folders, photos and PDF documents (model passports, [CAT-020](../../specs/catalog/020-model-passports/README.md)) on the Brevi CDN (adm.tools adapter in Infrastructure; PdfPig counts pages). Admin APIs live under `/api/media` for Manager and Admin (page `media`); document reads also for page `model-passports` (menu group «Медіатека»). `ICdnStorage` lets other modules store, delete and read back raw CDN files (Production task files, site request files, avatars). Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
 
 ## Production
 

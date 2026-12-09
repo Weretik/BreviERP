@@ -139,6 +139,15 @@ internal sealed class FakeProductionFileStorage : IProductionFileStorage
         Deleted.Add(storageKey);
         return Task.CompletedTask;
     }
+
+    /// <summary>Public URLs read back; every file holds the bytes 1, 2, 3.</summary>
+    public List<string> Downloaded { get; } = [];
+
+    public Task<byte[]> DownloadAsync(string publicUrl, CancellationToken cancellationToken)
+    {
+        Downloaded.Add(publicUrl);
+        return Task.FromResult<byte[]>([1, 2, 3]);
+    }
 }
 
 /// <summary>The bot in memory; <see cref="FailWith"/> makes the next sends fail.</summary>

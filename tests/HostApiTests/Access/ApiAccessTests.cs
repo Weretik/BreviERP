@@ -148,6 +148,13 @@ public sealed class ApiAccessTests
     [TestCase("Manager", "GET", "/api/crm/embroidery/settings")]
     [TestCase("Seo", "PUT", "/api/v1/products/1/photos")]
     [TestCase("Accountant", "PUT", "/api/v1/pricing/ppe/supplier-prices/x")]
+    // CAT-020 «Медіатека»: the workshop head sees passports and task files, not the photo library or its writes.
+    [TestCase("WorkshopChief", "GET", "/api/media/folders")]
+    [TestCase("WorkshopChief", "POST", "/api/media/files/move")]
+    [TestCase("WorkshopChief", "DELETE", "/api/media/files/1")]
+    [TestCase("Accountant", "GET", "/api/media/files/1/content")]
+    [TestCase("Seo", "GET", "/api/production/files")]
+    [TestCase("Seo", "GET", "/api/production/files/1/content")]
     public async Task A_role_without_the_right_gets_403(string role, string method, string path)
     {
         await using var host = await ApiTestHost.CreateAsync();
@@ -158,10 +165,33 @@ public sealed class ApiAccessTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
+    // CAT-020: «Паспорти моделей» lets the workshop head list documents, never the photos of «Бібліотека фото».
+    [TestCase("/api/media/files")]
+    [TestCase("/api/media/files?kind=photo")]
+    public async Task The_workshop_head_cannot_list_photos(string path)
+    {
+        var (sender, recorder) = RecordingSender.Create(null);
+        await using var host = await ApiTestHost.CreateAsync(sender);
+        host.Client.DefaultRequestHeaders.Add("X-Fixture-Role", "WorkshopChief");
+
+        var response = await host.Client.GetAsync(path);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(recorder.Messages, Is.Empty);
+        });
+    }
+
     // ACC-002: these switches used to do nothing because the server still asked for the Admin role.
     [TestCase("Manager", "DELETE", "/api/crm/embroidery/calculations/1")]
     [TestCase("Manager", "PUT", "/api/v1/products/1/photos")]
     [TestCase("Manager", "PUT", "/api/v1/pricing/ppe/supplier-prices/x")]
+    [TestCase("WorkshopChief", "GET", "/api/media/files?kind=document")]
+    [TestCase("WorkshopChief", "GET", "/api/media/files/1/content")]
+    [TestCase("WorkshopChief", "GET", "/api/production/files")]
+    [TestCase("WorkshopChief", "GET", "/api/production/files/1/content")]
+    [TestCase("Seo", "GET", "/api/media/files?kind=document")]
     public async Task A_role_with_the_right_on_the_page_is_not_refused_by_role(string role, string method, string path)
     {
         var (sender, recorder) = RecordingSender.Create(null);
@@ -169,7 +199,7 @@ public sealed class ApiAccessTests
         host.Client.DefaultRequestHeaders.Add("X-Fixture-Role", role);
         var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
-            Content = method == "DELETE" ? null : JsonContent.Create(new { })
+            Content = method is "DELETE" or "GET" ? null : JsonContent.Create(new { })
         };
 
         try

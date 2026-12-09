@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Database;
 using Production.Domain.Orders;
 using Production.Domain.Settings;
 
@@ -19,6 +20,8 @@ internal sealed class ProductionOrderFileConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.CreatedByName).HasMaxLength(ProductionOrder.PersonMaxLength).IsRequired();
         builder.HasOne<ProductionItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(x => x.OrderId);
+        // «Файли виробничих завдань» finds a file by any word of its name (CAT-020, database rules 2.1).
+        builder.HasSearchText(nameof(ProductionOrderFile.Name));
     }
 }
 
