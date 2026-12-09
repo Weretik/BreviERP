@@ -11,6 +11,16 @@ public sealed class ErrorTests
 {
     private static readonly Regex Cyrillic = new("[А-Яа-яІіЇїЄєҐґ]", RegexOptions.Compiled);
 
+    /// <summary>
+    /// Legacy code prefixes kept on purpose (CP-001 R-02, module rules «Known deviations»): suppliers and clients moved to
+    /// Counterparties but keep the codes the admin already handles until release 2.
+    /// </summary>
+    private static readonly Dictionary<Type, string> KeptLegacyPrefixes = new()
+    {
+        [typeof(global::Counterparties.Domain.Suppliers.SupplierErrors)] = "Reference.Supplier.",
+        [typeof(global::Counterparties.Domain.Customers.CustomerErrors)] = "crm.",
+    };
+
     [TestCase(ErrorType.Validation, ResultStatus.Invalid)]
     [TestCase(ErrorType.NotFound, ResultStatus.NotFound)]
     [TestCase(ErrorType.Conflict, ResultStatus.Conflict)]
@@ -44,8 +54,9 @@ public sealed class ErrorTests
         foreach (var method in ErrorFactories())
         {
             var error = (Error)method.Invoke(null, method.GetParameters().Select(Sample).ToArray())!;
-            var module = method.DeclaringType!.Namespace!.Split('.')[0];
-            if (!Cyrillic.IsMatch(error.Message) || !error.Code.StartsWith(module + ".", StringComparison.Ordinal))
+            var prefix = KeptLegacyPrefixes.GetValueOrDefault(method.DeclaringType!)
+                         ?? method.DeclaringType!.Namespace!.Split('.')[0] + ".";
+            if (!Cyrillic.IsMatch(error.Message) || !error.Code.StartsWith(prefix, StringComparison.Ordinal))
                 wrong.Add($"{method.DeclaringType.Name}.{method.Name}: {error.Code} «{error.Message}»");
         }
 
@@ -53,8 +64,21 @@ public sealed class ErrorTests
         Assert.That(wrong, Is.Empty);
     }
 
+    [Test]
+    public void The_counterparties_errors_are_checked()
+    {
+        var types = ErrorFactories().Select(x => x.DeclaringType).Distinct().ToList();
+
+        Assert.That(types, Is.SupersetOf(KeptLegacyPrefixes.Keys));
+    }
+
     private static IEnumerable<MethodInfo> ErrorFactories() =>
-        new[] { typeof(global::Catalog.Domain.Products.Errors.ProductErrors).Assembly, typeof(global::Reference.Domain.Fabrics.Fabric).Assembly }
+        new[]
+            {
+                typeof(global::Catalog.Domain.Products.Errors.ProductErrors).Assembly,
+                typeof(global::Reference.Domain.Fabrics.Fabric).Assembly,
+                typeof(global::Counterparties.Domain.Suppliers.Supplier).Assembly,
+            }
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => type.Name.EndsWith("Errors", StringComparison.Ordinal) && type.IsAbstract && type.IsSealed)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
