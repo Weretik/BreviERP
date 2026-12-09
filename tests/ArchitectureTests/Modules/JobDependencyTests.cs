@@ -62,4 +62,29 @@ public sealed class JobDependencyTests
         }
         Assert.That(violations, Is.Empty);
     }
+
+    /// <summary>
+    /// Mediator answers "No handler registered" for a command whose Application assembly is missing from
+    /// <c>AddSeedMediator</c>: every module whose commands a Host.Seed job sends must be registered there.
+    /// </summary>
+    [Test]
+    public void Seed_mediator_registers_every_module_a_job_sends_commands_to()
+    {
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "BreviERP.sln")))
+            directory = directory.Parent;
+        Assert.That(directory, Is.Not.Null);
+        var seed = Path.Combine(directory!.FullName, "src", "Bootstrapper", "Host.Seed");
+        var registration = File.ReadAllText(Path.Combine(seed, "SeedHostServicesExtensions.cs"));
+        var violations = new List<string>();
+        foreach (var file in Directory.GetFiles(Path.Combine(seed, "Jobs"), "*.cs", SearchOption.AllDirectories))
+            foreach (Match match in Regex.Matches(File.ReadAllText(file), @"^using\s+(\w+)\.Application\.Features\b",
+                         RegexOptions.Multiline))
+            {
+                var module = match.Groups[1].Value;
+                if (!registration.Contains($"typeof({module}.Application.{module}ApplicationAssemblyMarker)"))
+                    violations.Add($"{module} ({Path.GetRelativePath(seed, file).Replace('\\', '/')})");
+            }
+        Assert.That(violations, Is.Empty, "Add the module's Application assembly marker to AddSeedMediator.");
+    }
 }
