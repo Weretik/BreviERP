@@ -18,7 +18,7 @@ namespace Catalog.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -339,6 +339,9 @@ namespace Catalog.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int?>("PassportMediaFileId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("RuName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -367,6 +370,9 @@ namespace Catalog.Infrastructure.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("PassportMediaFileId")
+                        .HasFilter("\"PassportMediaFileId\" IS NOT NULL");
 
                     b.HasIndex("RuName")
                         .IsUnique();
