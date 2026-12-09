@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Idempotency;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 
@@ -81,7 +82,7 @@ public sealed class ImportDealsFromKeepinCrmHandler(
             {
                 await db.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateException exception) when (exception.IsRace())
             {
                 return Result.Conflict(Concurrent);
             }
