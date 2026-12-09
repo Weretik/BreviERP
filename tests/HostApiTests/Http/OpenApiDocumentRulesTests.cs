@@ -13,7 +13,7 @@ public sealed class OpenApiDocumentRulesTests
     /// <summary>Reads whose answer is a file, a redirect or always an error: they have no JSON body to type.</summary>
     private static readonly string[] BodilessReads =
     [
-        "getFinanceAttachmentContent", "getFinanceExport", "getFinanceReportCsv", "getCrmQuotePdf",
+        "getFinanceAttachmentContent", "getFinanceExport", "getFinanceReportCsv", "getCrmQuotePdf", "getMediaFileContent",
         "crmMailboxGoogleCallback",
     ];
 
