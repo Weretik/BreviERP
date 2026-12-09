@@ -14,7 +14,10 @@ public sealed class GetProductMediaUsagesHandler(ICatalogReadRepository<ProductE
         IReadOnlyList<ProductMediaUsage> usages = products
             .SelectMany(product => product.Photos
                 .Where(photo => ids.Contains(photo.MediaFileId.Value))
-                .Select(photo => new ProductMediaUsage(photo.MediaFileId.Value, product.Id.Value, product.Name)))
+                .Select(photo => new ProductMediaUsage(photo.MediaFileId.Value, product.Id.Value, product.Name))
+                .Concat(product.PassportMediaFileId is { } passport && ids.Contains(passport.Value)
+                    ? [new ProductMediaUsage(passport.Value, product.Id.Value, product.Name, IsPassport: true)]
+                    : []))
             .ToList();
         return Result.Success(usages);
     }

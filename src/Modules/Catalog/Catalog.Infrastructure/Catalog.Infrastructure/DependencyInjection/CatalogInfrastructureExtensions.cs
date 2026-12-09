@@ -97,6 +97,7 @@ public static class CatalogInfrastructureExtensions
 
         // Catalog.Contracts for other modules.
         services.AddScoped<ICatalogProductReader, CatalogProductReader>();
+        services.AddScoped<IProductPassportReader, ProductPassportReader>();
         services.AddScoped<ISewingModelReader, SewingModelReader>();
         services.AddScoped<ISewingPriceCalculator, SewingPriceCalculator>();
 

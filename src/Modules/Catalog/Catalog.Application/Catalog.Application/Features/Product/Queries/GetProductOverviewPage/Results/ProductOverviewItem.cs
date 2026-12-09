@@ -6,6 +6,7 @@ namespace Catalog.Application.Features.Product.Queries.GetProductOverviewPage.Re
 /// <paramref name="Problems"/> are the reasons a price is missing (of the row, or of an active variant); empty when
 /// everything is priced. <paramref name="MainPhotoUrl"/> is the preview of the main visible photo (CAT-016);
 /// <paramref name="MainPhotoFullUrl"/> is the same photo in full size, for КП and quick view (CAT-019).
+/// <paramref name="HasPassport"/> is true when a sewing model has its PDF passport (CAT-020); always false for PPE.
 /// </summary>
 public sealed record ProductOverviewItem(
     int Id,
@@ -23,7 +24,8 @@ public sealed record ProductOverviewItem(
     IReadOnlyList<string> Problems,
     IReadOnlyList<ProductOverviewVariant> Variants,
     string? MainPhotoUrl = null,
-    string? MainPhotoFullUrl = null);
+    string? MainPhotoFullUrl = null,
+    bool HasPassport = false);
 
 /// <summary>
 /// A fabric variant of a sewing model (an Article): its fabric and current published prices. PPE rows have none.

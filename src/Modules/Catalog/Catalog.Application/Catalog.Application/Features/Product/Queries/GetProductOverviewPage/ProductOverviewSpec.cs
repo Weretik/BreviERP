@@ -28,6 +28,7 @@ public sealed class ProductOverviewSpec : Specification<ProductEntity, ProductOv
             x.CatalogProfile != null ? x.CatalogProfile.ShortDescription : null,
             x.CreatedAt, x.UpdatedAt,
             x.Photos.Where(photo => photo.IsVisible).OrderByDescending(photo => photo.IsMain)
-                .ThenBy(photo => photo.SortOrder).Select(photo => (int?)photo.MediaFileId.Value).FirstOrDefault()));
+                .ThenBy(photo => photo.SortOrder).Select(photo => (int?)photo.MediaFileId.Value).FirstOrDefault(),
+            x.PassportMediaFileId != null));
     }
 }
