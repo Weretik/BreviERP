@@ -20,7 +20,8 @@ public sealed class AccessPolicyProvider(IOptions<AuthorizationOptions> options)
 
         return new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
-            .AddRequirements(new AccessRequirement(parsed.Value.Area.Key, parsed.Value.Action?.ToString()))
+            .AddRequirements(new AccessRequirement(parsed.Value.Area.Key, parsed.Value.Action?.ToString(),
+                parsed.Value.Areas.Count > 1 ? [.. parsed.Value.Areas.Skip(1).Select(x => x.Key)] : null))
             .Build();
     }
 }

@@ -58,6 +58,8 @@ public static class AccessCatalog
     public const string PricingParameters = "pricing-parameters";
     public const string PriceImport = "price-import";
     public const string Media = "media";
+    public const string ModelPassports = "model-passports";
+    public const string ProductionFiles = "production-files";
     public const string LeadStats = "lead-stats";
     public const string ContentProducts = "content-products";
     public const string ContentCategories = "content-categories";
@@ -77,7 +79,7 @@ public static class AccessCatalog
     private const string Finance = "Бухгалтерія";
     private const string RemindersGroup = "Нагадування";
     private const string References = "Загальні довідники";
-    private const string Photos = "Фото";
+    private const string MediaLibrary = "Медіатека";
     private const string SiteContent = "Контент";
     private const string ReportsGroup = "Загальні звіти";
     private const string Administration = "Адміністрування";
@@ -185,9 +187,21 @@ public static class AccessCatalog
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.Accountant, V)),
             Labels: new(Create: "Завантажувати і оновлювати ціни", Edit: "Знижки і постачальники джерел")),
 
-        new(Media, Photos, "Бібліотека фото", All,
+        // CAT-020 (2026-12-09): the group «Фото» became «Медіатека» with three menu items. Uploading, renaming and deleting
+        // files (passport PDFs too) stays «Бібліотека фото»; the other two pages only show files.
+        new(Media, MediaLibrary, "Бібліотека фото", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.Seo, VC)),
-            Labels: new(Create: "Завантажувати фото і створювати папки")),
+            Labels: new(Create: "Завантажувати фото і паспорти, створювати папки")),
+        // Seeing and opening passport PDFs; linking them to models is «Товари» edit. The workshop head gets it so a task
+        // prints «з паспортом»; a role saved before the page gets the defaults, and a data migration gives it to every
+        // saved role that saw «Бібліотека фото».
+        new(ModelPassports, MediaLibrary, "Паспорти моделей", V,
+            Grant((RoleNames.Admin, V), (RoleNames.Manager, V), (RoleNames.Seo, V), (RoleNames.WorkshopChief, V)),
+            DefaultsForSavedRoles: true, Labels: new(View: "Бачить і відкриває паспорти моделей")),
+        // Files of every production task in one list; adding and deleting them stays in the task.
+        new(ProductionFiles, MediaLibrary, "Файли виробничих завдань", V,
+            Grant((RoleNames.Admin, V), (RoleNames.Manager, V), (RoleNames.WorkshopChief, V)),
+            DefaultsForSavedRoles: true, Labels: new(View: "Бачить файли всіх виробничих завдань")),
 
         new(ContentProducts, SiteContent, "Товари сайту", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, V), (RoleNames.Seo, VCE))),
@@ -303,14 +317,17 @@ public static class AccessCatalog
     /// </summary>
     public static AccessAction Required(AccessArea area, string method, AccessAction? explicitAction)
     {
-        var wanted = explicitAction ?? method.ToUpperInvariant() switch
-        {
-            "GET" or "HEAD" or "OPTIONS" => AccessAction.View,
-            "POST" => AccessAction.Create,
-            "DELETE" => AccessAction.Delete,
-            _ => AccessAction.Edit
-        };
+        var wanted = explicitAction ?? MethodAction(method);
         if (area.Actions.HasFlag(wanted)) return wanted;
         return wanted != AccessAction.View && area.Actions.HasFlag(AccessAction.Edit) ? AccessAction.Edit : AccessAction.View;
     }
+
+    /// <summary>The action of an HTTP method: GET reads, POST creates, PUT and PATCH edit, DELETE deletes.</summary>
+    public static AccessAction MethodAction(string method) => method.ToUpperInvariant() switch
+    {
+        "GET" or "HEAD" or "OPTIONS" => AccessAction.View,
+        "POST" => AccessAction.Create,
+        "DELETE" => AccessAction.Delete,
+        _ => AccessAction.Edit
+    };
 }
