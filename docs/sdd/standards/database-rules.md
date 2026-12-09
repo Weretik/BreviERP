@@ -216,6 +216,7 @@ Each module owns its `DbContext`, schema and migration history ([module rules](m
 - Crm edit forms (КП, leads, tasks, customers, embroidery settings) carry a version and return 409 on `DbUpdateConcurrencyException`.
 - «Нагадування»: `ReminderOccurrence.Version` is a concurrency token that every close, postpone, reopen and reschedule moves. Two «Виконано» presses, or a press and the admin close, cannot both be recorded: the Telegram press that loses reads the period again and answers «Вже закрито: …»; the admin gets 409.
 - Workshop order numbers are «MAX + 1» without gaps; a create that loses the race to the unique index takes the next number and saves again, and a double press returns the saved order (`OrderNumbers.SaveNewAsync`), like КП numbers (`QuoteNumbering`).
+- «Угоди» import from KeepinCRM: one run at a time under a PostgreSQL session advisory lock (`KeepinCrmImportLock`); the upsert key `KeepinCrmAgreementId` has a unique partial index and `Deal.Version` is a concurrency token, so a racing save answers 409 ([DEAL-001](../specs/deals/001-deals-from-keepincrm/README.md) R-06).
 - A save is answered as «someone was first» only for a race: `catch (DbUpdateException e) when (e.IsRace())` (`BuildingBlocks.Application/SaveRaces`: a concurrency exception or a unique violation, PostgreSQL `23505`). Any other failed save, such as a broken reference or a too long value, reaches the global exception handler as an error. The warehouse stock operations use it.
 
 ## Known deviations

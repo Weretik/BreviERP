@@ -58,6 +58,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 - [Site requests](crm/site-requests.md) — the site form «Заявка» saves a request (file to the CDN) and the bot posts it to the groups ticked on «Нагадування»; managers take and close requests on «Заявки з сайту».
 - [Leads](crm/leads.md) — companies from the AI sheet «Лиды Brevi», synced daily; managers take and call them on «Мій день», calls make «Подзвонити» tasks; statistics and references in «Адміністрування».
 
+## Deals
+
+- [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id).
+
 ## Ai
 
 - [AI settings «Налаштування ШІ»](ai/ai-settings.md) — the OpenAI key (encrypted, write-only), fast and strong models with prices, on/off, monthly limit and use, extra rules per request kind; Admin.

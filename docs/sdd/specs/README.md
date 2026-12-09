@@ -75,6 +75,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Purchasing | [001 «Рахунки на закупку»](purchasing/001-purchase-invoices/README.md) | stages 1–3 implemented 2026-11-05 |
 | Reminders | [001 Telegram deadline reminders](reminders/001-telegram-reminders/README.md) | implemented and locally verified 2026-11-01; not deployed |
 | ActivityLog | [001 «Журнал дій»: who created, changed or deleted what (ACT-001)](activity-log/001-staff-activity-log/README.md) | implemented 2026-11-16 ([audit](activity-log/001-staff-activity-log/audit.md)) |
+| Deals | [001 «Угоди»: deals kept in Brevi, filled from KeepinCRM](deals/001-deals-from-keepincrm/README.md) | backend implemented 2026-12-09 |
 | Scheduling | [001 «Фонові задачі»: one scheduler, schedules in the database](scheduling/001-background-tasks/README.md) | in progress 2026-11-14 |
 | Identity | [001 Cookie sign-in like Kedr](identity/001-cookie-sign-in/README.md) | implemented 2026-11-03; not deployed |
 | Identity | [002 «Права доступу» (ACC-001)](identity/002-access-rights/README.md) | implemented 2026-11-08 |
