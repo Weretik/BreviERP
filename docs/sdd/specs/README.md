@@ -46,6 +46,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Crm      | [006 «Ліди» (LEAD-001)](crm/006-leads/README.md) | backend implemented 2026-11-08; Admin in brevi-web |
 | Crm      | [007 «Заявки з сайту» (LEAD-002)](crm/007-site-requests/README.md) | backend implemented 2026-11-11; Admin and site in brevi-web |
 | Crm      | [008 Client and supplier cards (CARD-001)](crm/008-counterparty-cards/README.md) | backend implemented 2026-11-27; Admin cards in brevi-web |
+| Crm      | [009 KeepinCRM tasks in the task list (TSK-002)](crm/009-keepincrm-tasks/README.md) | backend implemented 2026-12-09; Admin button in brevi-web |
 | Reference | [001 Suppliers from the Calculator and KeepinCRM](reference/001-suppliers-keepincrm/README.md) | implemented 2026-11-02; live KeepinCRM run pending secret |
 | Reference | [002 Fabrics and accessories from the Calculator sheet](reference/002-fabrics-accessories-sheet/README.md) | implemented 2026-11-02 |
 | Reference | [003 Operations from the Calculator sheet](reference/003-operations-sheet/README.md) | implemented 2026-11-02 |

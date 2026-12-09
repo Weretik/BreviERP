@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Crm.Api.DependencyInjection;
+using Identity.Domain.Authorization;
+using Identity.Domain.Authorization.Roles;
 using UnitTests.TestSupport;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Api.Endpoints.Tasks.ChangeCrmTaskStatus;
@@ -31,5 +33,22 @@ public sealed class ManagerTaskContractTests
         Assert.That(endpoint.Policies, Is.EqualTo(new[] { policy }));
         Assert.That(endpoint.Roles, Is.Null);
         Assert.That(ApiContract.OperationIds, Does.Contain(operation));
+    }
+
+    [Test]
+    public void KeepinCRM_import_is_the_edit_action_of_manager_tasks_and_a_heavy_operation()
+    {
+        var endpoint = MappedEndpoints.Named(app => app.MapCrmEndpoints(), "importManagerTasksFromKeepinCrm");
+        Assert.Multiple(() =>
+        {
+            Assert.That((endpoint.Method, endpoint.Route), Is.EqualTo(("POST", "api/crm/tasks/keepincrm-import")));
+            Assert.That(endpoint.Policies, Is.EqualTo(new[] { "access:manager-tasks" }));
+            Assert.That(endpoint.Action, Is.EqualTo("edit"));
+            Assert.That(endpoint.Roles, Is.Null);
+            Assert.That(ApiContract.OperationIds, Does.Contain("importManagerTasksFromKeepinCrm"));
+            Assert.That(AccessCatalog.Find(AccessCatalog.ManagerTasks)!.LabelOf(AccessAction.Edit),
+                Does.Contain("KeepinCRM"));
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Manager), Does.Not.ContainKey(AccessCatalog.ManagerTasks));
+        });
     }
 }

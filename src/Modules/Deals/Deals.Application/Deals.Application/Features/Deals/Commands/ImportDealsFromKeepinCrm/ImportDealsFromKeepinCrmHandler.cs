@@ -1,16 +1,17 @@
 using BuildingBlocks.Application.Idempotency;
+using BuildingBlocks.Application.KeepinCrm;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 
 namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 
 /// <summary>
-/// Upserts deals from KeepinCRM by agreement id (DEAL-001 R-01–R-06): one import at a time under an advisory lock, every
+/// Upserts deals from KeepinCRM by agreement id (DEAL-001 R-01–R-06): one KeepinCRM run at a time under the shared advisory lock, every
 /// page read before anything is written, existing deals and clients loaded in one batch each, one SaveChanges. A
 /// repeat adds nothing and leaves unchanged deals untouched; an unreadable KeepinCRM changes nothing.
 /// </summary>
 public sealed class ImportDealsFromKeepinCrmHandler(
-    IKeepinCrmImportLock importLock,
+    IKeepinCrmReadLock importLock,
     IKeepinCrmAgreementSource source,
     IKeepinCrmCustomerLookup customers,
     IDealRepository deals,
@@ -18,7 +19,7 @@ public sealed class ImportDealsFromKeepinCrmHandler(
     TimeProvider time)
     : ICommandHandler<ImportDealsFromKeepinCrmCommand, Result<ImportDealsFromKeepinCrmResponse>>
 {
-    public const string AlreadyRunning = "Імпорт угод з KeepinCRM уже виконується. Спробуйте за кілька хвилин.";
+    public const string AlreadyRunning = KeepinCrmReadRun.AlreadyRunning;
     public const string Concurrent = "Угоди змінилися під час імпорту. Запустіть імпорт ще раз.";
 
     public async ValueTask<Result<ImportDealsFromKeepinCrmResponse>> Handle(ImportDealsFromKeepinCrmCommand command,

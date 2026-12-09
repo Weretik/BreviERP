@@ -217,9 +217,10 @@ public static class AccessCatalog
 
         // In the order of the menu group «Адміністрування»; «Користувачі», «Налаштування ШІ» and «Права доступу» are AdminOnly.
         // ACC-002 R-01: «Перегляд» also means seeing every manager's tasks; the reads stay on «Мої завдання».
+        // TSK-002: «Редагування» also imports tasks from KeepinCRM («Оновити з KeepinCRM»).
         new(ManagerTasks, Administration, "Завдання менеджерам", All, Grant((RoleNames.Admin, All)), DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить завдання всіх менеджерів", Create: "Давати завдання",
-                Edit: "Змінювати завдання і «Терміново»", Delete: "Видаляти завдання")),
+                Edit: "Змінювати завдання, «Терміново» і оновлювати з KeepinCRM", Delete: "Видаляти завдання")),
         new(LeadStats, Administration, "Статистика лідів", VCE, Grant((RoleNames.Admin, VCE)),
             Labels: new(Create: "Синхронізувати зараз", Edit: "Змінювати довідники")),
         // SCH-001 R-11: Create = «Запустити зараз», Edit = schedule and on/off.

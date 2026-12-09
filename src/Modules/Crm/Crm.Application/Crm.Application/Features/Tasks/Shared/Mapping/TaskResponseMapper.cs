@@ -26,7 +26,8 @@ internal static class TaskResponseMapper
             x.CompletedAt,
             x.UpdatedAt,
             x.Version,
-            x.CreatedAt));
+            x.CreatedAt,
+            x.KeepinCrmTaskId != null));
 
     /// <summary>Fills the number and lane after the SQL read.</summary>
     public static TaskSummaryResponse Complete(this TaskSummaryResponse row, DateTimeOffset now) =>
@@ -70,5 +71,6 @@ internal static class TaskResponseMapper
             task.CreatedAt,
             task.UpdatedAt,
             task.Version,
-            task.LeadId?.Value);
+            task.LeadId?.Value,
+            task.KeepinCrmTaskId is not null);
 }

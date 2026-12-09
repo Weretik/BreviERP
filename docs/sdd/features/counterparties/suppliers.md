@@ -29,7 +29,7 @@ src/Modules/Counterparties/
 ├── Counterparties.Contracts/Counterparties.Contracts/Suppliers/  # ISupplierDirectory, ISupplierRegistry, ISupplierUsageSource, SupplierInfo
 ├── Counterparties.Domain/Counterparties.Domain/Suppliers/Supplier.cs
 └── Counterparties.Infrastructure/Counterparties.Infrastructure/
-    ├── Integrations/KeepinCrm/Suppliers/  # KeepinCRM HTTP client and parser (shared KeepinCrmOptions)
+    ├── Integrations/KeepinCrm/Suppliers/  # KeepinCRM source on the shared KeepinCrmPageClient and parser; the sync holds the shared KeepinCRM read lock
     ├── Persistence/Repositories/SupplierRepository.cs
     └── Persistence/Seeding/Suppliers/     # supplier.json seed
 src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/Repositories/MaterialSupplierUsage.cs  # fabrics/accessories usage check

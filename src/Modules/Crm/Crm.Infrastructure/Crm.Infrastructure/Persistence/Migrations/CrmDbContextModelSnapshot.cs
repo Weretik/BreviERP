@@ -1459,6 +1459,12 @@ namespace Crm.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsUrgent")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("KeepinCrmSyncedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("KeepinCrmTaskId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("LeadId")
                         .HasColumnType("bigint");
 
@@ -1487,6 +1493,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompletedAt");
+
+                    b.HasIndex("KeepinCrmTaskId")
+                        .IsUnique()
+                        .HasFilter("\"KeepinCrmTaskId\" IS NOT NULL");
 
                     b.HasIndex("SearchText");
 

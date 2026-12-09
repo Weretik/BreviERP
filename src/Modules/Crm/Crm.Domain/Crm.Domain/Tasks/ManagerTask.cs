@@ -14,14 +14,15 @@ namespace Crm.Domain.Tasks;
 /// <see cref="ManagerTaskStatus"/> and ticks its steps; everything else only Director and Admin change.
 /// <see cref="Version"/> grows with every change and guards against stale saves (R-12).
 /// </summary>
-public sealed class ManagerTask : DomainEventSource, IAggregateRoot
+public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
 {
     private readonly List<ManagerTaskStep> _steps = [];
     private readonly List<ManagerTaskEvent> _newEvents = [];
 
     private ManagerTask() { }
 
-    private ManagerTask(ManagerTaskDraft draft, ManagerTaskPerson author, DateTimeOffset now)
+    /// <param name="logged">False for a task imported from KeepinCRM: «Журнал дій» gets no entry (TSK-002 D5).</param>
+    private ManagerTask(ManagerTaskDraft draft, ManagerTaskPerson author, DateTimeOffset now, bool logged = true)
     {
         AuthorUserId = author.UserId;
         AuthorName = author.Name;
@@ -31,7 +32,7 @@ public sealed class ManagerTask : DomainEventSource, IAggregateRoot
         Version = 1;
         Apply(draft);
         _newEvents.Add(new ManagerTaskEvent(ManagerTaskEventKind.Created, author, now, null));
-        Raise(new ManagerTaskRecorded(this, ManagerTaskEventKind.Created, null, null));
+        if (logged) Raise(new ManagerTaskRecorded(this, ManagerTaskEventKind.Created, null, null));
     }
 
     public static ManagerTask Create(ManagerTaskDraft draft, ManagerTaskPerson author, DateTimeOffset now) =>
