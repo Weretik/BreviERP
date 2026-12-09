@@ -15,6 +15,6 @@ internal sealed class MediaFileUploader(ISender sender) : IMediaFileUploader
     {
         var result = await sender.Send(new UploadMediaFileCommand(upload.Content, upload.FileName, upload.ContentType,
             upload.SizeInBytes, upload.FolderId, upload.SourceKey), cancellationToken);
-        return result.Map(x => new MediaFileInfo(x.Id, x.FileName, x.PublicUrl, x.ThumbnailUrl, x.Width, x.Height));
+        return result.Map(x => MediaFileInfoMapper.From(x));
     }
 }
