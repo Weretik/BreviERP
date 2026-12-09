@@ -72,15 +72,18 @@ public sealed class ApiAccessTests
         Assert.That(withoutStaffRule, Is.Empty);
     }
 
-    [TestCase(null, HttpStatusCode.Unauthorized)]
-    [TestCase("User", HttpStatusCode.Forbidden)]
-    public async Task Admin_catalogue_write_rejects_anonymous_and_non_staff(string? role, HttpStatusCode expected)
+    // CP-001: suppliers moved to «Контрагенти»; the old path is a release 1 alias with the same access.
+    [TestCase(null, HttpStatusCode.Unauthorized, "/api/counterparties/suppliers/1")]
+    [TestCase("User", HttpStatusCode.Forbidden, "/api/counterparties/suppliers/1")]
+    [TestCase(null, HttpStatusCode.Unauthorized, "/api/reference/suppliers/1")]
+    [TestCase("User", HttpStatusCode.Forbidden, "/api/reference/suppliers/1")]
+    public async Task Admin_catalogue_write_rejects_anonymous_and_non_staff(string? role, HttpStatusCode expected, string path)
     {
         await using var host = await ApiTestHost.CreateAsync();
         if (role is not null)
             host.Client.DefaultRequestHeaders.Add("X-Fixture-Role", role);
 
-        var response = await host.Client.DeleteAsync("/api/reference/suppliers/1");
+        var response = await host.Client.DeleteAsync(path);
 
         Assert.That(response.StatusCode, Is.EqualTo(expected));
     }

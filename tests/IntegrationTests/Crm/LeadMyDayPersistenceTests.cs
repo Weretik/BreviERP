@@ -1,6 +1,5 @@
 using Ardalis.Result;
 using BuildingBlocks.Domain.Identifiers.People;
-using Crm.Application.Abstractions.Customers.KeepinCrm;
 using Crm.Application.Abstractions.Leads;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Application.Features.Leads.Commands.AssignLeadOwner;
@@ -233,7 +232,7 @@ public sealed class LeadMyDayPersistenceTests : CrmDatabaseFixture
         public bool Fails { get; set; }
 
         public Task<IReadOnlyList<LeadKeepinCard>> GetAllAsync(CancellationToken cancellationToken) =>
-            Fails ? throw new KeepinCrmClientsUnavailableException("KeepinCRM недоступний.") : Task.FromResult(Cards);
+            Fails ? throw new KeepinCrmLeadsUnavailableException("KeepinCRM недоступний.") : Task.FromResult(Cards);
     }
 
     private sealed class Sheet : ILeadSheetReader

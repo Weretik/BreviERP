@@ -8,8 +8,6 @@ using Reference.Contracts.GarmentAccessories;
 using Reference.Infrastructure.Contracts.GarmentAccessories;
 using Reference.Contracts.GarmentPartOperations;
 using Reference.Infrastructure.Contracts.GarmentPartOperations;
-using Reference.Contracts.Suppliers;
-using Reference.Infrastructure.Contracts.Suppliers;
 using Reference.Contracts.FabricColors;
 using Reference.Infrastructure.Contracts.FabricColors;
 using Reference.Contracts.PricingParameters;
@@ -28,9 +26,9 @@ using Reference.Infrastructure.Persistence.Seeding.Fabrics;
 using Reference.Infrastructure.Persistence.Seeding.GarmentAccessories;
 using Reference.Infrastructure.Persistence.Seeding.GarmentPartOperations;
 using Reference.Infrastructure.Persistence.Seeding.GarmentParts;
-using Reference.Infrastructure.Persistence.Seeding.Suppliers;
 using Reference.Infrastructure.Persistence.Repositories;
 using BuildingBlocks.Infrastructure.Database;
+using Counterparties.Contracts.Suppliers;
 
 namespace Reference.Infrastructure.DependencyInjection;
 
@@ -44,7 +42,6 @@ public static class ReferenceInfrastructureExtensions
 
         services.AddScoped<ReferencePricingInputChangeInterceptor>();
         services.AddScoped<PricingSettingsOutboxInterceptor>();
-        services.AddReferenceKeepinCrmSync(configuration);
         services.AddDomainEvents();
         services.AddScoped<IActivityDescriber, ReferenceActivity>();
         services.AddDbContext<ReferenceDbContext>((provider, options) => options.UseNpgsql(connectionString,
@@ -67,7 +64,6 @@ public static class ReferenceInfrastructureExtensions
         services.AddScoped<IFabricDirectory, FabricDirectory>();
         services.AddScoped<IGarmentAccessoryDirectory, GarmentAccessoryDirectory>();
         services.AddScoped<IGarmentPartOperationDirectory, GarmentPartOperationDirectory>();
-        services.AddScoped<ISupplierDirectory, SupplierDirectory>();
         services.AddScoped<IFabricColorDirectory, FabricColorDirectory>();
         services.AddScoped<IPricingParameterDirectory, PricingParameterDirectory>();
         services.AddScoped<IPpeMarkupRuleDirectory, PpeMarkupRuleDirectory>();
@@ -77,7 +73,7 @@ public static class ReferenceInfrastructureExtensions
         // Ports that ask the modules subscribed to this module's Contracts (ADR-0019).
         services.AddScoped<IProductUsageReader, ProductUsageReader>();
         services.AddScoped<IPricingSettingsChangeNotifier, PricingSettingsChangeNotifier>();
-        services.AddScoped<ISeeder, SupplierSeeder>();
+        services.AddScoped<ISupplierUsageSource, MaterialSupplierUsage>();
         services.AddScoped<ISeeder, FabricSeeder>();
         services.AddScoped<ISeeder, GarmentAccessorySeeder>();
         services.AddScoped<ISeeder, GarmentPartSeeder>();

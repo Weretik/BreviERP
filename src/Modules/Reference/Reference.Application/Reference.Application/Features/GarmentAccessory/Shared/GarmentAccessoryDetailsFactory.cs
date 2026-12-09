@@ -1,6 +1,5 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentAccessories;
-using Reference.Domain.Suppliers;
 using GarmentAccessoryEntity = Reference.Domain.GarmentAccessories.GarmentAccessory;
 
 namespace Reference.Application.Features.GarmentAccessory.Shared;

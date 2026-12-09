@@ -27,6 +27,11 @@ COPY ["src/Modules/Accounting/Accounting.Domain/Accounting.Domain/Accounting.Dom
 COPY ["src/Modules/Accounting/Accounting.Infrastructure/Accounting.Infrastructure/Accounting.Infrastructure.csproj", "src/Modules/Accounting/Accounting.Infrastructure/Accounting.Infrastructure/"]
 COPY ["src/Modules/Accounting/Accounting.Contracts/Accounting.Contracts/Accounting.Contracts.csproj", "src/Modules/Accounting/Accounting.Contracts/Accounting.Contracts/"]
 
+COPY ["src/Modules/Counterparties/Counterparties.Api/Counterparties.Api/Counterparties.Api.csproj", "src/Modules/Counterparties/Counterparties.Api/Counterparties.Api/"]
+COPY ["src/Modules/Counterparties/Counterparties.Application/Counterparties.Application/Counterparties.Application.csproj", "src/Modules/Counterparties/Counterparties.Application/Counterparties.Application/"]
+COPY ["src/Modules/Counterparties/Counterparties.Domain/Counterparties.Domain/Counterparties.Domain.csproj", "src/Modules/Counterparties/Counterparties.Domain/Counterparties.Domain/"]
+COPY ["src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Counterparties.Infrastructure.csproj", "src/Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/"]
+COPY ["src/Modules/Counterparties/Counterparties.Contracts/Counterparties.Contracts/Counterparties.Contracts.csproj", "src/Modules/Counterparties/Counterparties.Contracts/Counterparties.Contracts/"]
 COPY ["src/Modules/Crm/Crm.Api/Crm.Api/Crm.Api.csproj", "src/Modules/Crm/Crm.Api/Crm.Api/"]
 COPY ["src/Modules/Crm/Crm.Application/Crm.Application/Crm.Application.csproj", "src/Modules/Crm/Crm.Application/Crm.Application/"]
 COPY ["src/Modules/Crm/Crm.Domain/Crm.Domain/Crm.Domain.csproj", "src/Modules/Crm/Crm.Domain/Crm.Domain/"]

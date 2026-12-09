@@ -1,5 +1,5 @@
+using IntegrationTests.Crm.Support;
 using BuildingBlocks.Domain.Identifiers.People;
-using Crm.Domain.Customers;
 using Ardalis.Result;
 using Crm.Application.Features.Tasks.Commands.ChangeTaskStatus;
 using Crm.Application.Features.Tasks.Commands.CreateTask;
@@ -21,6 +21,7 @@ namespace IntegrationTests.Crm;
 [NonParallelizable]
 public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly TaskActor Director = new(1, true);
     private static readonly TaskActor Olha = new(17, false);
     private static readonly TaskActor Iryna = new(18, false);
@@ -38,7 +39,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
     private async Task<TaskDetailResponse> Create(SaveTaskInput input)
     {
         await using var db = Context();
-        var result = await new CreateTaskHandler(db, _staff, _clock)
+        var result = await new CreateTaskHandler(db, _staff, _customers, _clock)
             .Handle(new CreateTaskCommand(Director, input), default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors.Concat(result.ValidationErrors.Select(x => x.ErrorMessage))));
         return result.Value;
@@ -77,7 +78,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
     public async Task OnlyAnActiveManagerCanReceiveATaskAndOnlyAdminGivesIt()
     {
         await using var db = Context();
-        var handler = new CreateTaskHandler(db, _staff, _clock);
+        var handler = new CreateTaskHandler(db, _staff, _customers, _clock);
 
         var toDirector = await handler.Handle(new CreateTaskCommand(Director, Input(assignee: 1)), default);
         var byManager = await handler.Handle(new CreateTaskCommand(Olha, Input()), default);
@@ -169,7 +170,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
         var task = await Create(Input());
         await using (var db = Context())
         {
-            var edited = await new EditTaskHandler(db, _staff, _clock).Handle(new EditTaskCommand(Director, task.Id,
+            var edited = await new EditTaskHandler(db, _staff, _customers, _clock).Handle(new EditTaskCommand(Director, task.Id,
                 Input(18, task.Version, "Нова назва", 5, true)), default);
             Assert.That(edited.Value.Assignee.Name, Is.EqualTo("Ірина Мельник"));
             Assert.That(edited.Value.History.Select(x => x.Kind),
@@ -178,7 +179,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
 
         await using (var db = Context())
         {
-            var stale = await new EditTaskHandler(db, _staff, _clock)
+            var stale = await new EditTaskHandler(db, _staff, _customers, _clock)
                 .Handle(new EditTaskCommand(Director, task.Id, Input(17, task.Version)), default);
             Assert.That(stale.Status, Is.EqualTo(ResultStatus.Conflict));
         }
@@ -271,14 +272,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task ClientCardListsOpenAndDoneTasksOfThatClientInThePeriod()
     {
-        Guid agro;
-        await using (var db = Context())
-        {
-            var customer = Customer.Create("organization", "ТОВ «Агро»", null, null, new UserId(1)).Value;
-            db.Customers.Add(customer);
-            await db.SaveChangesAsync();
-            agro = customer.PublicId;
-        }
+        var agro = _customers.Add("ТОВ «Агро»");
         var linked = await Create(Input() with { CustomerPublicId = agro });
         var done = await Create(Input(title: "Закрито") with { CustomerPublicId = agro });
         await Status(Director, done, "Done");

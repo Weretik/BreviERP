@@ -4,7 +4,6 @@ using CatalogImport.Planning;
 using CatalogImport.Source;
 using Microsoft.EntityFrameworkCore;
 using Reference.Domain.GarmentAccessories;
-using Reference.Domain.Suppliers;
 using Reference.Infrastructure.Persistence;
 using Reference.Domain.Fabrics;
 using BuildingBlocks.Domain;

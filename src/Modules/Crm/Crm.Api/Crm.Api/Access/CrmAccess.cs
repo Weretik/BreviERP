@@ -50,7 +50,4 @@ internal static class CrmAccess
 
     /// <summary>«Заявки з сайту» (LEAD-002).</summary>
     public const string SiteRequests = "access:site-requests";
-
-    /// <summary>«Контрагенти»: clients and their contacts.</summary>
-    public const string Counterparties = "access:counterparties";
 }

@@ -20,7 +20,9 @@ internal sealed class CrmApiTestHost(WebApplication app, HttpClient client, Mock
     public HttpClient Client { get; } = client;
     public Mock<ISender> Sender { get; } = sender;
 
-    public static async Task<CrmApiTestHost> CreateAsync(Action<IServiceCollection>? configure = null)
+    /// <summary>A test host with the Crm endpoints, or the ones <paramref name="map"/> maps (Counterparties shares it, CP-001).</summary>
+    public static async Task<CrmApiTestHost> CreateAsync(Action<IServiceCollection>? configure = null,
+        Action<WebApplication>? map = null)
     {
         var sender = new Mock<ISender>();
         var builder = WebApplication.CreateBuilder();
@@ -39,7 +41,8 @@ internal sealed class CrmApiTestHost(WebApplication app, HttpClient client, Mock
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapCrmEndpoints();
+        if (map is null) app.MapCrmEndpoints();
+        else map(app);
         await app.StartAsync();
         return new(app, app.GetTestClient(), sender);
     }

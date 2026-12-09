@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Options;
-using Crm.Application.Abstractions.Customers.KeepinCrm;
 using Crm.Application.Abstractions.Leads;
 using Crm.Domain.Leads.ValueObjects;
 
@@ -9,7 +8,7 @@ namespace Crm.Infrastructure.Integrations.KeepinCrm;
 /// GET {BaseUrl}clients?page=N&amp;q[lead_true]=true (LEAD-001 R-16): KeepinCRM keeps leads among its clients with the
 /// lead flag; the clients sync reads the others with q[lead_false]=true.
 /// </summary>
-internal sealed class KeepinCrmLeadHttpSource(HttpClient http, IOptions<KeepinCrmClientOptions> options)
+internal sealed class KeepinCrmLeadHttpSource(HttpClient http, IOptions<KeepinCrmLeadOptions> options)
     : IKeepinCrmLeadSource
 {
     public async Task<IReadOnlyList<LeadKeepinCard>> GetAllAsync(CancellationToken cancellationToken)
@@ -27,7 +26,7 @@ internal sealed class KeepinCrmLeadHttpSource(HttpClient http, IOptions<KeepinCr
                 return all;
         }
 
-        throw new KeepinCrmClientsUnavailableException(
+        throw new KeepinCrmLeadsUnavailableException(
             $"KeepinCRM має більше ніж {settings.ClientMaxPages} сторінок лідів. Дані в Brevi не змінено.");
     }
 }

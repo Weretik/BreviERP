@@ -1,6 +1,5 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentAccessories;
-using Reference.Domain.Suppliers;
 using Reference.Domain.Fabrics;
 
 namespace Reference.Application.Features.Fabric.Shared;

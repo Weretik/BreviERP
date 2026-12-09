@@ -1,6 +1,7 @@
 using Crm.Domain.Quotes;
 using Crm.Application.Features.Quotes.Shared.Access;
 using Crm.Application.Features.Quotes.Shared.Persistence;
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Quotes;
 using Crm.Domain.Quotes.Enums;
 using Crm.Domain.Quotes.ValueObjects;
@@ -9,7 +10,8 @@ using Crm.Application.Abstractions.Quotes.Products;
 namespace Crm.Application.Features.Quotes.Commands.ImportQuotes;
 
 public sealed class ImportQuotesHandler(
-    IQuoteStore store, IQuoteStaffReader staff, IQuoteImportLookup lookup, TimeProvider clock)
+    IQuoteStore store, IQuoteStaffReader staff, IQuoteImportLookup lookup, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<ImportQuotesCommand, Result<QuoteImportReport>>
 {
     public const string Note = "Перенесено з калькулятора";
@@ -32,7 +34,7 @@ public sealed class ImportQuotesHandler(
         var keepinIds = command.Quotes.Select(x => x.KeepinClientId?.Trim()).OfType<string>().Where(x => x.Length > 0)
             .Distinct().ToArray();
         var mapper = new QuoteImportMapper(await lookup.LoadAsync(cancellationToken),
-            await staff.ListAsync(cancellationToken), await store.FindKeepinCustomersAsync(keepinIds, cancellationToken),
+            await staff.ListAsync(cancellationToken), await customers.FindActiveByKeepinIdsAsync(keepinIds, cancellationToken),
             importer);
 
         var now = clock.GetUtcNow();

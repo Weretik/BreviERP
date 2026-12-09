@@ -3,6 +3,7 @@ using ActivityLog.Application;
 using BuildingBlocks.Application;
 using Catalog.Application;
 using Crm.Application;
+using Counterparties.Application;
 using Deals.Application;
 using BuildingBlocks.Application.Behaviors;
 using Identity.Application;
@@ -34,6 +35,7 @@ public static class MediatorRegistrationExtensions
                 typeof(IdentityApplicationAssemblyMarker).Assembly,
                 typeof(CatalogApplicationAssemblyMarker).Assembly,
                 typeof(CrmApplicationAssemblyMarker).Assembly,
+                typeof(CounterpartiesApplicationAssemblyMarker).Assembly,
                 typeof(DealsApplicationAssemblyMarker).Assembly,
                 typeof(ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(RemindersApplicationAssemblyMarker).Assembly,

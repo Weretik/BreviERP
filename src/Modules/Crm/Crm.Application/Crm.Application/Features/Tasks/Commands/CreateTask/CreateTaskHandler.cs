@@ -6,9 +6,12 @@ using Crm.Application.Features.Tasks.Shared.Mapping;
 using Crm.Application.Features.Tasks.Shared.Persistence;
 using Crm.Application.Abstractions.Tasks;
 
+using Crm.Application.Abstractions.Customers;
+
 namespace Crm.Application.Features.Tasks.Commands.CreateTask;
 
-public sealed class CreateTaskHandler(ITaskStore store, ITaskStaffReader staff, TimeProvider clock)
+public sealed class CreateTaskHandler(ITaskStore store, ITaskStaffReader staff, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<CreateTaskCommand, Result<TaskDetailResponse>>
 {
     public async ValueTask<Result<TaskDetailResponse>> Handle(CreateTaskCommand command,
@@ -18,7 +21,7 @@ public sealed class CreateTaskHandler(ITaskStore store, ITaskStaffReader staff, 
         var author = await staff.PersonAsync(command.Actor, cancellationToken);
         if (author is null) return Result.Forbidden(TaskMessages.ActorUnknown);
 
-        var draft = await staff.ResolveAsync(store, command.Input, cancellationToken);
+        var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken);
         if (!draft.IsSuccess) return draft.Map(_ => default(TaskDetailResponse)!);
 
         var now = clock.GetUtcNow();

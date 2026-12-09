@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules.Workshop;
 
 public sealed class PurchasingDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Accounting", "Reminders", "Media", "Production", "Ai", "Warehouse"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Reminders", "Media", "Production", "Ai", "Warehouse"];
 
     [Test]
     public void PurchasingLayersReferenceOnlyBuildingBlocksAndLowerLayers()

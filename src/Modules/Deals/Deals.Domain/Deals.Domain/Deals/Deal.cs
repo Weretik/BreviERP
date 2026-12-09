@@ -7,7 +7,8 @@ namespace Deals.Domain.Deals;
 /// <summary>
 /// A deal of «Угоди» (DEAL-001): what was sold or discussed with a client, at which stage, for how much, and its lines.
 /// For now every deal comes from KeepinCRM and is read-only in Brevi; it changes only by a newer KeepinCRM snapshot.
-/// The client lives in «Клієнти» (Crm) and is kept by public id and a name snapshot, without a foreign key.
+/// The client lives in «Контрагенти › Клієнти» (Counterparties) and is kept by public id and a name snapshot,
+/// without a foreign key.
 /// </summary>
 public sealed partial class Deal : IAggregateRoot
 {

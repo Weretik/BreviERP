@@ -8,7 +8,7 @@ namespace ArchitectureTests.Modules;
 /// </summary>
 public sealed class ActivityLogDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Scheduling", "Identity", "Deals"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Scheduling", "Identity", "Deals"];
 
     [Test]
     public void ActivityLog_references_no_other_module()

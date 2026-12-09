@@ -6,7 +6,6 @@ using GarmentPartItem = Reference.Domain.GarmentParts.GarmentPart;
 using PpeMarkupRuleItem = Reference.Domain.PpeMarkupRules.PpeMarkupRule;
 using PricingParameterItem = Reference.Domain.PricingParameters.PricingParameter;
 using ProductSectionItem = Reference.Domain.ProductSections.ProductSection;
-using SupplierItem = Reference.Domain.Suppliers.Supplier;
 
 namespace Reference.Application.Features.Activity.EventHandlers;
 
@@ -23,7 +22,6 @@ public sealed record ReferenceSubject(string Key, string Title, string Id, strin
         PpeMarkupRuleItem x => new("ppe-markup-rule", "Правило націнки ЗІЗ", Text(x.Id.Value), x.Name, null),
         PricingParameterItem x => new("pricing-parameter", "Параметр ціни", Text(x.Id.Value), Coded(x.Code, x.Name), null),
         ProductSectionItem x => new("product-section", "Розділ товарів", Text(x.Id.Value), x.Name, null),
-        SupplierItem x => new("supplier", "Постачальник", Text(x.Id.Value), x.Name, null),
         _ => null,
     };
 

@@ -2,7 +2,7 @@ using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using BuildingBlocks.Application.DomainEvents;
 using Reference.Domain.GarmentAccessories;
 using GarmentAccessoryEntity = Reference.Domain.GarmentAccessories.GarmentAccessory;
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using Reference.Application.Abstractions;
 using Reference.Application.Features.SheetImport.Shared;
 using Reference.Application.Abstractions.Pricing;
@@ -17,7 +17,7 @@ namespace Reference.Application.Features.GarmentAccessory.Commands.ImportGarment
 /// </summary>
 public sealed class ImportGarmentAccessoriesHandler(IDomainEventSuppression domainEvents,
     IReferenceRepository<GarmentAccessoryEntity> repository,
-    IReferenceRepository<SupplierEntity> supplierRepository)
+    ISupplierRegistry supplierRegistry)
     : ICommandHandler<ImportGarmentAccessoriesCommand, Result<ReferenceImportResult>>
 {
     public async ValueTask<Result<ReferenceImportResult>> Handle(
@@ -26,7 +26,8 @@ public sealed class ImportGarmentAccessoriesHandler(IDomainEventSuppression doma
     {
         domainEvents.Suppress(); // an import or sync is one job, not one action per entry (ACT-001 R-08)
         var accessories = await repository.ListAsync(cancellationToken);
-        var suppliers = new ImportSupplierResolver(await supplierRepository.ListAsync(cancellationToken));
+        var supplierNames = command.Rows.Select(x => x.SupplierName).ToList();
+        var suppliers = await supplierRegistry.ResolveAsync(supplierNames, createMissing: false, cancellationToken);
         var byCode = accessories.Where(x => x.Code is not null).ToDictionary(x => x.Code!);
         var uncodedByName = accessories.Where(x => x.Code is null)
             .GroupBy(x => ReferenceNameKey.From(x.Name))
@@ -43,7 +44,7 @@ public sealed class ImportGarmentAccessoriesHandler(IDomainEventSuppression doma
             var unit = string.IsNullOrWhiteSpace(row.Unit)
                 ? GarmentAccessoryEntity.DefaultUnit
                 : GarmentAccessoryEntity.NormalizeUnit(row.Unit) ?? row.Unit;
-            var details = new GarmentAccessoryDetails(code, row.Name, suppliers.Resolve(row.SupplierName).Id, unit,
+            var details = new GarmentAccessoryDetails(code, row.Name, new SupplierId(suppliers.IdOf(row.SupplierName)), unit,
                 row.IsActive, row.Comment);
             var error = Validate(details, row);
             if (error is not null)
@@ -69,22 +70,25 @@ public sealed class ImportGarmentAccessoriesHandler(IDomainEventSuppression doma
 
         if (applied)
         {
-            if (suppliers.Created.Count > 0)
-                await supplierRepository.AddRangeAsync(suppliers.Created, cancellationToken);
+            // The new suppliers are saved in «Контрагенти» first; a repeat finds them by name (CP-001 R-05).
+            var saved = suppliers.NewSuppliers.Count > 0
+                ? await supplierRegistry.ResolveAsync(supplierNames, createMissing: true, cancellationToken)
+                : suppliers;
 
             var created = new List<GarmentAccessoryEntity>();
-            foreach (var (row, target, details) in plans)
+            foreach (var (row, target, planned) in plans)
             {
+                var details = planned! with { SupplierId = new SupplierId(saved.IdOf(row.SupplierName)) };
                 var price = MoneyAmount.From(row.Price);
                 if (target is null)
                 {
                     // Every planned row passed Validate, so these changes cannot fail.
                     created.Add(GarmentAccessoryEntity.Create(
-                        new GarmentAccessoryId(nextId++), details!, price, row.PriceUpdatedAt).Value);
+                        new GarmentAccessoryId(nextId++), details, price, row.PriceUpdatedAt).Value);
                     continue;
                 }
 
-                target.ApplyDetails(details!).ThrowIfFailure();
+                target.ApplyDetails(details).ThrowIfFailure();
                 if (target.Price != price || target.PriceUpdatedAt != row.PriceUpdatedAt)
                     target.SetPrice(price, row.PriceUpdatedAt).ThrowIfFailure();
             }
@@ -110,7 +114,7 @@ public sealed class ImportGarmentAccessoriesHandler(IDomainEventSuppression doma
             results.Count(x => x.Action == ReferenceImportActions.Update),
             results.Count(x => x.Action == ReferenceImportActions.Unchanged),
             results.Count(x => x.Action == ReferenceImportActions.Error),
-            suppliers.Created.Select(x => x.Name).ToList(),
+            suppliers.NewSuppliers,
             deactivated.Select(x => x.Code is null ? x.Name : $"{x.Code} {x.Name}").ToList(),
             results));
     }

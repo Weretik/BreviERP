@@ -33,7 +33,8 @@ src/Modules/Crm/
     Commands/CreateOwnTask/        own task (author = assignee)
   Crm.Infrastructure/Crm.Infrastructure/
     Integrations/GoogleSheets/     GoogleLeadSheetReader (ADC, read-only), LeadSheetOptions (Crm:LeadSheet)
-    Integrations/KeepinCrm/        KeepinCrmLeadHttpSource (q[lead_true]=true), KeepinCrmLeadParser, KeepinCrmPageReader
+    Integrations/KeepinCrm/        KeepinCrmLeadHttpSource (q[lead_true]=true), KeepinCrmLeadParser, KeepinCrmPageReader,
+                                   KeepinCrmLeadOptions (shared KeepinCrm section); Crm's own copy, the client sync is in Counterparties
     Persistence/Configurations/Leads/               five tables, seeded call results
     Persistence/CrmDbContext.cs    implements ILeadStore
   Crm.Api/Crm.Api/Endpoints/Leads/

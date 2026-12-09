@@ -4,6 +4,7 @@ using BuildingBlocks.Api.Authorization;
 using Ai.Api.DependencyInjection;
 using Catalog.Api.DependencyInjection;
 using Content.Api.DependencyInjection;
+using Counterparties.Api.DependencyInjection;
 using Crm.Api.DependencyInjection;
 using Deals.Api.DependencyInjection;
 using Identity.Api.DependencyInjection;
@@ -33,6 +34,8 @@ public static class ModuleRegistrationsExtensions
         services.AddAccountingModule(configuration);
         services.AddCatalogModule(configuration);
         services.AddCrmModule(configuration);
+        // Counterparties after Crm and Reference: its first migration copies their clients and suppliers (CP-001).
+        services.AddCounterpartiesModule(configuration);
         services.AddDealsModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
@@ -62,6 +65,7 @@ public static class ModuleRegistrationsExtensions
         app.MapProductionEndpoints();
         app.MapAccountingEndpoints();
         app.MapCrmEndpoints();
+        app.MapCounterpartiesEndpoints();
         app.MapDealsEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();

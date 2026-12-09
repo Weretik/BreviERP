@@ -1,8 +1,8 @@
 namespace Deals.Domain.Deals.ValueObjects;
 
 /// <summary>
-/// The client of a deal: the public id of a client of «Клієнти» (Crm), kept as a value without a foreign key, and the
-/// name as it was when the deal was saved. Without a link only the name is known.
+/// The client of a deal: the public id of a client of «Контрагенти › Клієнти» (Counterparties), kept as a value
+/// without a foreign key, and the name as it was when the deal was saved. Without a link only the name is known.
 /// </summary>
 public readonly record struct DealCustomer
 {

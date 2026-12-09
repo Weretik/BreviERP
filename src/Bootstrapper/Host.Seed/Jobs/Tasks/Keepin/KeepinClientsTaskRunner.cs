@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients;
 
 namespace Host.Seed.Jobs.Tasks.Keepin;
 

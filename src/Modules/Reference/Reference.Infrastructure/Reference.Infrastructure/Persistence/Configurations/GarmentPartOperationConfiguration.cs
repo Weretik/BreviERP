@@ -1,6 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.GarmentPartOperations;
-using Reference.Domain.Suppliers;
 using Reference.Infrastructure.Persistence;
 
 

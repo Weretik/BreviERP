@@ -1,4 +1,5 @@
 using Media.Contracts.Files;
+using Counterparties.Contracts.Suppliers;
 using Reference.Contracts.Pricing;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Infrastructure.DomainEvents;
@@ -101,11 +102,12 @@ public static class CatalogInfrastructureExtensions
         services.AddScoped<ISewingModelReader, SewingModelReader>();
         services.AddScoped<ISewingPriceCalculator, SewingPriceCalculator>();
 
-        // Ports that Reference and Media declare in their Contracts and Catalog implements (ADR-0019).
+        // Ports that Reference, Media and Counterparties declare in their Contracts and Catalog implements (ADR-0019).
         services.AddScoped<IPricingInputUsageSource, CatalogPricingInputUsage>();
         services.AddScoped<IPricingInputSubscriber, CatalogPricingInputSubscriber>();
         services.AddScoped<IPricingSettingsSubscriber, PricingSettingsSync>();
         services.AddScoped<IMediaFileUsageSource, CatalogMediaUsage>();
+        services.AddScoped<ISupplierUsageSource, CatalogSupplierUsage>();
         return services;
     }
 }

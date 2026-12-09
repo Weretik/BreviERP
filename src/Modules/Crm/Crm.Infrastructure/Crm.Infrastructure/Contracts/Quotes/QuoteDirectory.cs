@@ -1,4 +1,4 @@
-using Crm.Contracts.Customers;
+using Counterparties.Contracts.Customers;
 using Crm.Contracts.Quotes;
 using Mediator;
 using Crm.Application.Features.Quotes.Queries.GetQuote;

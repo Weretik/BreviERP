@@ -1,10 +1,10 @@
+using IntegrationTests.TestSupport;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Catalog.Domain.Products;
 using CatalogImport.Execution;
 using CatalogImport.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Reference.Domain.Suppliers;
 using Catalog.Infrastructure.Persistence;
 using Reference.Infrastructure.Persistence;
 using Catalog.Domain.Products.Sewing.Composition;
@@ -37,8 +37,7 @@ public sealed class CatalogImportPersistenceTests
         _source = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "catalog-import.json");
         await using var reference = Reference();
         await reference.Database.MigrateAsync();
-        reference.Suppliers.Add(Supplier.Create(new SupplierId(1), "Не указан").Value);
-        await reference.SaveChangesAsync();
+        await CounterpartiesTestData.SeedSuppliersAsync(_connection, "Не указан");
         await using var catalog = Catalog();
         await catalog.Database.MigrateAsync();
         await using var provenance = Provenance();
@@ -66,8 +65,8 @@ public sealed class CatalogImportPersistenceTests
         Assert.That(trial.Status, Is.EqualTo("trial-rolled-back"));
         await using (var catalog = Catalog())
             Assert.That(await catalog.Products.CountAsync(), Is.Zero);
-        await using (var reference = Reference())
-            Assert.That(await reference.Suppliers.CountAsync(), Is.EqualTo(1));
+        await using (var counterparties = CounterpartiesTestData.Context(_connection))
+            Assert.That(await counterparties.Suppliers.CountAsync(), Is.EqualTo(1));
         await using (var provenance = Provenance())
             Assert.That(await provenance.Batches.CountAsync(), Is.Zero);
 

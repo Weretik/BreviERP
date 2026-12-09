@@ -1,3 +1,4 @@
+using IntegrationTests.TestSupport;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using System.Text.Json;
 using System.Diagnostics;
@@ -9,7 +10,6 @@ using Catalog.Domain.Products.Enums;
 using CatalogImport.Execution;
 using CatalogImport.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Reference.Domain.Suppliers;
 using Catalog.Application.Features.Product.Commands.ImportSheetProducts;
 using Reference.Infrastructure.Persistence;
 using Catalog.Application.Features.Product.Commands.ImportSheetProducts.Report;
@@ -137,11 +137,7 @@ public sealed class CatalogSheetImportRealFileTests
 
     private static async Task LoadLegacyCatalogueAsync(string connection)
     {
-        await using (var reference = new ReferenceDbContext(new DbContextOptionsBuilder<ReferenceDbContext>().UseNpgsql(connection).Options))
-        {
-            reference.Suppliers.Add(Supplier.Create(new SupplierId(1), "Не указан").Value);
-            await reference.SaveChangesAsync();
-        }
+        await CounterpartiesTestData.SeedSuppliersAsync(connection, "Не указан");
         await using (var provenance = new CatalogImportDbContext(new DbContextOptionsBuilder<CatalogImportDbContext>().UseNpgsql(connection).Options))
             await provenance.Database.MigrateAsync();
         await CatalogImportJob.RunAsync(connection, Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "catalog-import.json"), "apply");

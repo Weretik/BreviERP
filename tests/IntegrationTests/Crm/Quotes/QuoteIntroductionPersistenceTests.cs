@@ -1,3 +1,4 @@
+using IntegrationTests.Crm.Support;
 using Ardalis.Result;
 using Crm.Domain.Quotes;
 using Crm.Application.Features.Quotes.Commands.CreateQuoteIntroTemplate;
@@ -22,6 +23,7 @@ namespace IntegrationTests.Crm.Quotes;
 [NonParallelizable]
 public sealed class QuoteIntroductionPersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly QuoteActor Olena = new(17, false);
     private static readonly QuoteActor Petro = new(18, false);
     private static readonly QuoteActor Director = new(1, true);
@@ -41,7 +43,7 @@ public sealed class QuoteIntroductionPersistenceTests : CrmDatabaseFixture
     {
         await using var db = Context();
         var builder = new QuoteIntroductionBuilder(new QuoteItemsBuilder(_catalog), db);
-        return await new CreateQuoteIntroductionHandler(db, _staff, builder, new QuoteNumbering(db), _clock)
+        return await new CreateQuoteIntroductionHandler(db, _staff, builder, new QuoteNumbering(db), _customers, _clock)
             .Handle(new CreateQuoteIntroductionCommand(Olena, input), default);
     }
 
@@ -83,9 +85,9 @@ public sealed class QuoteIntroductionPersistenceTests : CrmDatabaseFixture
 
         await using var db = Context();
         var builder = new QuoteIntroductionBuilder(new QuoteItemsBuilder(_catalog), db);
-        var saved = await new SaveQuoteIntroductionHandler(db, _staff, builder, _clock)
+        var saved = await new SaveQuoteIntroductionHandler(db, _staff, builder, _customers, _clock)
             .Handle(new SaveQuoteIntroductionCommand(Olena, created.Id, General(created.Version) with { Pages = pages }), default);
-        var asRequest = await new SaveQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), _clock)
+        var asRequest = await new SaveQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), _customers, _clock)
             .Handle(new SaveQuoteCommand(Olena, created.Id,
                 new SaveQuoteInput(saved.Value.Version, "x", null, null, null, null, null, [])), default);
 

@@ -1,7 +1,6 @@
 using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Leads;
 using Crm.Application.Features.Leads.Shared.Access;
-using Crm.Application.Abstractions.Customers.KeepinCrm;
 using Crm.Application.Abstractions.Leads;
 using Crm.Domain.Leads.ValueObjects;
 
@@ -24,7 +23,7 @@ public sealed class LeadKeepinImport(ILeadStore store, IKeepinCrmLeadSource sour
         {
             cards = await source.GetAllAsync(cancellationToken);
         }
-        catch (KeepinCrmClientsUnavailableException error)
+        catch (KeepinCrmLeadsUnavailableException error)
         {
             await RecordAsync(state => state.Failed(now, error.Message), cancellationToken);
             logger.LogWarning("KeepinCRM leads import failed: {Error}", error.Message);

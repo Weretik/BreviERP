@@ -1,5 +1,5 @@
 using Deals.Application.Abstractions.KeepinCrm;
-using Deals.Infrastructure.Adapters.Crm;
+using Deals.Infrastructure.Adapters.Counterparties;
 using Deals.Infrastructure.Integrations.KeepinCrm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,6 +1,6 @@
 # Deals schema
 
-Code model reviewed 2026-12-09. `Deals.Infrastructure.Persistence.DealsDbContext` owns schema `deals`; migration history is `deals.__EFMigrationsHistory`. Migration `InitialDeals` creates the tables ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md)). No foreign keys to other schemas: the client is the public id of a Crm customer, kept with its name.
+Code model reviewed 2026-12-09. `Deals.Infrastructure.Persistence.DealsDbContext` owns schema `deals`; migration history is `deals.__EFMigrationsHistory`. Migration `InitialDeals` creates the tables ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md)). No foreign keys to other schemas: the client is the public id of a Counterparties customer, kept with its name.
 
 | Table | Identity / relationships / purpose |
 | --- | --- |

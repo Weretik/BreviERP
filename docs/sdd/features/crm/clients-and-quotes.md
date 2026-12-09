@@ -1,62 +1,8 @@
 # «Менеджер сервісу»: clients and КП
 
-**Implemented:** customer/contact master with clients from KeepinCRM, and КП (commercial proposals) stages 1–6: create, edit «Товари та ціни», reprice, give to a manager, «Налаштування КП», the PDF, sending from each staff member's own Gmail, «КП для знайомства» with «Готові шаблони», «Виріб з нуля», «Змінити склад», history, copy, delete (Director) and the transfer of old Calculator КП; «Архів» was removed on 2026-11-08. The earlier Codex quote, custom sewing, PDF, email and archive work was removed on 2026-11-04.
+**Implemented:** КП (commercial proposals) stages 1–6: create, edit «Товари та ціни», reprice, give to a manager, «Налаштування КП», the PDF, sending from each staff member's own Gmail, «КП для знайомства» with «Готові шаблони», «Виріб з нуля», «Змінити склад», history, copy, delete (Director) and the transfer of old Calculator КП; «Архів» was removed on 2026-11-08. The earlier Codex quote, custom sewing, PDF, email and archive work was removed on 2026-11-04.
 
-Authenticated Admin/Manager can create, read, search/page, revise and deactivate customers and contacts. Admin-only merge retains victim roots/audit while moving contacts/external identities to the survivor. Exact external identities are unique; similar names/shared emails never auto-merge. Manager reads/writes owned clients. Every mutation has requestId replay and a root revision; successful intent/result audit is stored in the same transaction. No destructive customer/contact delete API. Clients come from KeepinCRM: the daily `keepin-clients` step and `POST /api/crm/customers/keepin-sync` refresh them by KeepinCRM ID; the one-time transfer deletes unlinked Brevi clients unless a КП uses them ([CRM-002](../../specs/crm/002-keepincrm-clients/README.md), [runbook](../../operations/jobs/sync-job.md#keepin-clients)).
-
-## Code structure
-
-```text
-src/Modules/Crm/
-  Crm.Domain/Crm.Domain/Customers/
-    Customer.cs                       root invariants/revision/merge
-    Identifiers/                      typed long keys and int actor reference
-    Contacts/                         contact and channel validation
-    ExternalIdentities/               exact source identity
-  Crm.Application/Crm.Application/Abstractions/Customers/  transaction session, mutation store and read ports; CrmActor and detail records they use;
-                                    KeepinCRM client source and sync store
-  Crm.Application/Crm.Application/Features/Customers/
-    Queries/GetCustomer/              scoped SQL detail projection
-    Queries/GetCustomers/             page summary, SQL page/count/search projections
-    Queries/GetCustomerLookup/, GetCustomersByKeepinIds/, GetCustomersByTaxIds/   reads for other features and modules
-    Commands/CreateCustomer/          command, handler, validator
-    Commands/ReviseCustomer/          command, handler, validator
-    Commands/SaveCustomerContact/     create/revise contact use case with contact/channel inputs
-    Commands/MergeCustomers/          Admin merge orchestration
-    Commands/SyncKeepinCrmClients/    KeepinCRM → Brevi client sync
-    Shared/                           customer/source inputs, responses, Mapping/ (domain to detail)
-  Crm.Infrastructure/Crm.Infrastructure/
-    Persistence/                      EF context, entity configurations/migrations
-    Persistence/Repositories/Customers/  read repository, write session and root locks, mutation journal (idempotency), KeepinCRM sync store
-    Integrations/KeepinCrm/           KeepinCRM clients HTTP source, parser, options
-    DependencyInjection/              existing host/seed registration; CrmKeepinCrmExtensions
-  Crm.Api/Crm.Api/Endpoints/Customers/
-    CustomersEndpoints.cs             group /api/crm/customers: client reads/writes/merge
-    CustomerContactsEndpoints.cs      group /api/crm/customers/{customerId}/contacts: contact writes
-    <UseCase>/                        one folder per use case: <UseCase>Endpoint.cs and its request
-    Shared/                           SaveCustomerContactRequest (create and update contact)
-  Crm.Api/Crm.Api/Endpoints/Mailboxes/
-    MailboxesEndpoints.cs             group /api/crm/mailboxes: ConnectCrmMailbox, CrmMailboxGoogleCallback, DisconnectCrmMailbox (Gmail for КП)
-  Crm.Api/Crm.Api/Access/
-    CrmActorClaims.cs                 actor binding shared by CRM endpoints
-```
-
-```mermaid
-flowchart LR
-  API[Authenticated Crm controllers] --> CQRS[Application handlers and validators]
-  CQRS --> Root[Customer/contact invariants]
-  CQRS --> Read[Scoped SQL specifications]
-  CQRS --> Write[Mutation transaction port]
-  Read --> PG[(crm schema)]
-  Write --> Lock[Root/request locks and revision check]
-  Lock --> PG
-  Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
-  Audit --> PG
-```
-
-[Actual API contract](../../contracts/openapi.json), [database ownership](../../architecture/data-model/crm.md), [local migration job](../../operations/data/crm-clients.md). Host.Api registers the Crm Mediator assembly and infrastructure; Host.Seed runs the Crm migrations in the normal deployment flow. Existing Catalog/Reference/Identity remain separate owners.
-
-The transaction coordinator retains commit/rollback ownership; the journal uses the same context and transaction.
+Clients (customers, contacts, KeepinCRM client sync) moved to the Counterparties module on 2026-12-09 ([CP-001](../../specs/counterparties/001-counterparties-module/README.md)); see the [clients card](../counterparties/customers.md). Crm reads them only through `Counterparties.Contracts` `ICustomerDirectory` and keeps the client reference on a КП, task or lead.
 
 ## КП (commercial proposals)
 
@@ -84,7 +30,7 @@ The transaction coordinator retains commit/rollback ownership; the journal uses 
 - Own item photo (R-34): `POST /api/crm/quote-lookups/photos` stores the photo in the media folder «Фото КП» and returns its address. Code: `Quotes/Photos/`, adapter `Crm.Infrastructure/Adapters/Media/QuotePhotoStorage.cs`; test `QuoteLifecycleTests`.
 - A КП stores the client picked in «Кому» as `QuoteCustomer` (internal id and public id together); the API takes and returns `customerPublicId` ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)).
 - Client card tab «КП»: `getCrmQuotes?customerPublicId=&from=&to=` lists that client's КП created in the period, within the actor's access (a Manager sees only own). Tasks (`getCrmTasks?filter=All&customerPublicId=`) and saved «Ціна вишивки» calculations (`getCrmEmbroideryCalculations?customerPublicId=`) take the same client and period.
-- `ICustomerDirectory.FindInternalIdAsync` (Crm.Contracts) gives another module the internal id of a client by its public id (Production uses it for the card's «Завдання в цех»).
+- `ICustomerDirectory.FindInternalIdAsync` (Counterparties.Contracts) gives another module the internal id of a client by its public id (Production uses it for the card's «Завдання в цех»).
 - «Копіювати» (R-24): `POST /api/crm/quotes/{id}/copy` makes a new draft with the next number and the same items and saved prices (`Quote.CopyAs`); the actor becomes author and responsible.
 - Transfer of old Calculator КП (R-25): `POST /api/crm/quote-import` (Admin) with `dryRun`; keeps numbers, people, dates, status, saved prices and history, links items to the Catalog by code, skips КП transferred before. Runbook: [old КП transfer](../../operations/data/migrations-and-seeding.md#old-кп-transfer).
 
@@ -120,7 +66,8 @@ src/Modules/Crm/
     Integrations/Gmail/                  GmailClient (OAuth + upload send), MIME letter, Data Protection token store, options
   Crm.Api/Crm.Api/Endpoints/Quotes/      groups Quotes, QuoteIntroductions, QuoteIntroTemplates, QuoteLookups, QuoteSettings,
                                          Mailboxes, QuoteImport; <UseCase>/ folder per use case with its request
-src/Modules/Crm/Crm.Contracts/Crm.Contracts/{Customers,Quotes,Embroidery}/  ICustomerDirectory, IQuoteReader, IEmbroideryCalculationReader for other modules; port IQuoteOrderLinks that Production implements (ADR-0019)
+  Crm.Api/Crm.Api/Endpoints/Mailboxes/   MailboxesEndpoints.cs: group /api/crm/mailboxes (ConnectCrmMailbox, CrmMailboxGoogleCallback, DisconnectCrmMailbox; Gmail for КП)
+src/Modules/Crm/Crm.Contracts/Crm.Contracts/{Quotes,Embroidery}/  IQuoteReader, IEmbroideryCalculationReader for other modules; port IQuoteOrderLinks that Production implements (ADR-0019)
 src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Contracts/          their implementations (Mediator queries)
 src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Catalog/
   QuoteCatalogReader.cs                  Catalog.Contracts ICatalogProductReader + Reference.Contracts fabrics
@@ -135,4 +82,4 @@ src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Identity/QuoteSta
 
 - КП rules, builder, settings validation, sending (recipients, MIME letter, consent address, ID token), PDF (client view, render smoke; `BREVI_QUOTE_PDF_OUT=<file>` saves the sample) and introductions (page rules, catalogue view; `BREVI_QUOTE_INTRO_PDF_OUT=<file>`), «Виріб з нуля» (`QuoteCustomSewingTests`; old КП transfer `QuoteImportTests`; Catalog formula in `SewingCompositionPricingTests`): `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Crm.Quotes`.
 - КП on PostgreSQL (numbers, own vs all, stale version, reprice, responsible, delete (Director, production order), history, old archive purge, copy; settings save and PDF source; Gmail connect, send, failure and send draft with fakes; introductions and templates; «Виріб з нуля» save and reprice; old КП transfer dry run, run, rerun and taken numbers): `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Crm.Quote` with `BREVIERP_CRM_TEST_CONNECTION` pointing at a local PostgreSQL.
-- KeepinCRM clients: `tests/UnitTests/Crm/Customers/KeepinCrmClientSyncTests.cs` (`--filter FullyQualifiedName~KeepinCrmClientSync`); customers on PostgreSQL: `--filter FullyQualifiedName~CustomerPersistenceTests`.
+- Clients and the KeepinCRM client sync: see the [clients card](../counterparties/customers.md#tests).

@@ -10,10 +10,13 @@ using Crm.Application.Abstractions.Quotes;
 using Crm.Domain.Quotes.Enums;
 using BuildingBlocks.Application;
 
+using Crm.Application.Abstractions.Customers;
+
 namespace Crm.Application.Features.Quotes.Commands.SaveQuoteIntroduction;
 
 public sealed class SaveQuoteIntroductionHandler(
-    IQuoteStore store, IQuoteStaffReader staff, QuoteIntroductionBuilder builder, TimeProvider clock)
+    IQuoteStore store, IQuoteStaffReader staff, QuoteIntroductionBuilder builder, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<SaveQuoteIntroductionCommand, Result<QuoteResponse>>
 {
     public async ValueTask<Result<QuoteResponse>> Handle(SaveQuoteIntroductionCommand command,
@@ -33,7 +36,7 @@ public sealed class SaveQuoteIntroductionHandler(
         var items = await builder.BuildAsync(introduction, input.Pages, quote.Items, actor, now, cancellationToken);
         if (!items.IsSuccess) return items.Map(_ => default(QuoteResponse)!);
 
-        var customer = await store.ResolveCustomerAsync(input.CustomerPublicId, cancellationToken);
+        var customer = await customers.ResolveCustomerAsync(input.CustomerPublicId, cancellationToken);
         if (!customer.IsSuccess) return customer.Map(_ => default(QuoteResponse)!);
         var updated = quote.Update(input.ToHeader(customer.Value), items.Value, now);
         if (updated.IsFailure) return updated.Error!.ToResult<QuoteResponse>();

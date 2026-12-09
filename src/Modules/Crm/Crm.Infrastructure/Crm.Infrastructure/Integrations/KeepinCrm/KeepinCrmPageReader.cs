@@ -1,23 +1,23 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Crm.Application.Abstractions.Customers.KeepinCrm;
+using Crm.Application.Abstractions.Leads;
 
 namespace Crm.Infrastructure.Integrations.KeepinCrm;
 
 /// <summary>
-/// GET of one KeepinCRM page with header X-Auth-Token, for the clients and the leads sources. Any network, HTTP or JSON
-/// failure is <see cref="KeepinCrmClientsUnavailableException"/> with a Ukrainian reason; Brevi data stays unchanged.
+/// GET of one KeepinCRM page with header X-Auth-Token, for the leads source (the client sync in Counterparties has its
+/// own). Any network, HTTP or JSON failure is <see cref="KeepinCrmLeadsUnavailableException"/> with a Ukrainian reason; Brevi data stays unchanged.
 /// </summary>
 internal static class KeepinCrmPageReader
 {
     /// <summary>The API key, or the refusal when KeepinCRM is not set up.</summary>
-    public static string ApiKey(KeepinCrmClientOptions settings) =>
+    public static string ApiKey(KeepinCrmLeadOptions settings) =>
         string.IsNullOrWhiteSpace(settings.ApiKey)
-            ? throw new KeepinCrmClientsUnavailableException("KeepinCRM не налаштовано: немає ключа API (KeepinCrm__ApiKey).")
+            ? throw new KeepinCrmLeadsUnavailableException("KeepinCRM не налаштовано: немає ключа API (KeepinCrm__ApiKey).")
             : settings.ApiKey;
 
-    public static string BaseUrl(KeepinCrmClientOptions settings) =>
+    public static string BaseUrl(KeepinCrmLeadOptions settings) =>
         settings.BaseUrl.EndsWith('/') ? settings.BaseUrl : settings.BaseUrl + "/";
 
     public static async Task<JsonNode?> GetAsync(HttpClient http, Uri url, string apiKey, CancellationToken cancellationToken)
@@ -33,17 +33,17 @@ internal static class KeepinCrmPageReader
         }
         catch (HttpRequestException error)
         {
-            throw new KeepinCrmClientsUnavailableException("KeepinCRM недоступний. Дані в Brevi не змінено.", error);
+            throw new KeepinCrmLeadsUnavailableException("KeepinCRM недоступний. Дані в Brevi не змінено.", error);
         }
         catch (TaskCanceledException error) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new KeepinCrmClientsUnavailableException("KeepinCRM не відповів вчасно. Дані в Brevi не змінено.", error);
+            throw new KeepinCrmLeadsUnavailableException("KeepinCRM не відповів вчасно. Дані в Brevi не змінено.", error);
         }
 
         using (response)
         {
             if (!response.IsSuccessStatusCode)
-                throw new KeepinCrmClientsUnavailableException(
+                throw new KeepinCrmLeadsUnavailableException(
                     $"KeepinCRM повернув HTTP {(int)response.StatusCode}. Дані в Brevi не змінено.");
 
             try
@@ -52,7 +52,7 @@ internal static class KeepinCrmPageReader
             }
             catch (JsonException error)
             {
-                throw new KeepinCrmClientsUnavailableException("KeepinCRM повернув некоректну відповідь JSON.", error);
+                throw new KeepinCrmLeadsUnavailableException("KeepinCRM повернув некоректну відповідь JSON.", error);
             }
         }
     }

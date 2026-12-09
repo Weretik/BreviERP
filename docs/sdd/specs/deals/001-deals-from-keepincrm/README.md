@@ -12,7 +12,7 @@ Brevi is leaving KeepinCRM. Clients already live in Crm («Клієнти»); th
 - **D2 Lines only from the list.** Lines (KeepinCRM `jobs`) are read only when `GET /agreements` returns them. The import never calls `GET /agreements/{id}` per deal: thousands of extra requests under the limit of 100 a minute.
 - **D3 Read-only in Brevi.** No create, edit or delete of deals in this stage; the deal module owns the data so later stages can add them.
 - **D4 The KeepinCRM import is temporary.** Everything KeepinCRM-specific (agreement id, its last change time, the source, parser, lock, client lookup, endpoint) lives in `KeepinCrm/` folders and one partial class, so it is removed in one change when KeepinCRM is switched off; deals and their columns stay.
-- **D5 Own module.** Deals is a new module, not part of Crm ([ADR-0022](../../../architecture/decisions/0022-deals-module.md)): Crm is already large, and deals will grow their own rules (stages, lines, orders). The client link is the client's public id, read through `Crm.Contracts` `ICustomerDirectory`; no foreign key across schemas.
+- **D5 Own module.** Deals is a new module, not part of Crm ([ADR-0022](../../../architecture/decisions/0022-deals-module.md)): Crm is already large, and deals will grow their own rules (stages, lines, orders). The client link is the client's public id, read through `Crm.Contracts` `ICustomerDirectory`; no foreign key across schemas. Updated by [CP-001](../../counterparties/001-counterparties-module/README.md): the directory is now `Counterparties.Contracts` `ICustomerDirectory` (adapter `Adapters/Counterparties`).
 - **D6 Same KeepinCRM settings.** The import uses section `KeepinCrm` (`KeepinCrm__ApiKey` from Secret Manager, `BaseUrl`) like the client and supplier syncs. No new secret. The key is never logged or shown.
 
 ## Rules
@@ -88,4 +88,4 @@ Migration `20261209144824_InitialDeals`; tables in [the database map](../../../a
 
 - A long import (thousands of agreements at 80 requests a minute) may approach the Cloud Run request timeout; if it does, move it to a «Фонові задачі» task.
 - No endpoint lists the stages for the admin filter yet; the frontend may take them from the loaded page.
-- `ICustomerDirectory` may move to a future Counterparties module; only the adapter in `Adapters/Crm` changes.
+- Done with [CP-001](../../counterparties/001-counterparties-module/README.md): `ICustomerDirectory` moved to Counterparties; only the adapter (now `Adapters/Counterparties`) changed.

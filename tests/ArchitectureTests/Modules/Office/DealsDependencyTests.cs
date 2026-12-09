@@ -2,14 +2,15 @@ using System.Xml.Linq;
 namespace ArchitectureTests.Modules.Office;
 
 /// <summary>
-/// «Угоди» (DEAL-001) use only Crm.Contracts (the client lookup adapter in Infrastructure) and own the deals schema.
+/// «Угоди» (DEAL-001) use only Counterparties.Contracts (the client lookup adapter in Infrastructure) and own the deals
+/// schema.
 /// </summary>
 public sealed class DealsDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Scheduling", "ActivityLog"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Scheduling", "ActivityLog"];
 
     [Test]
-    public void DealsLayersReferenceOnlyBuildingBlocksLowerLayersAndCrmContracts()
+    public void DealsLayersReferenceOnlyBuildingBlocksLowerLayersAndCounterpartiesContracts()
     {
         var root = Root();
         foreach (var layer in new[] { "Domain", "Application", "Infrastructure", "Api" })
@@ -18,7 +19,7 @@ public sealed class DealsDependencyTests
             var references = XDocument.Load(project).Descendants("ProjectReference").Select(x => x.Attribute("Include")!.Value.Replace('\\', '/')).ToArray();
             var others = references.Where(x => OtherModules.Any(module => x.Contains($"/{module}/"))).ToArray();
             if (layer == "Infrastructure")
-                Assert.That(others, Is.EqualTo(new[] { "../../../Crm/Crm.Contracts/Crm.Contracts/Crm.Contracts.csproj" }), layer);
+                Assert.That(others, Is.EqualTo(new[] { "../../../Counterparties/Counterparties.Contracts/Counterparties.Contracts/Counterparties.Contracts.csproj" }), layer);
             else
                 Assert.That(others, Is.Empty, layer);
             if (layer == "Domain") Assert.That(references.All(x => x.Contains("BuildingBlocks.Domain")), Is.True);
@@ -47,7 +48,7 @@ public sealed class DealsDependencyTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(f => Path.GetFileName(f).StartsWith("KeepinCrm", StringComparison.Ordinal) || Path.GetFileName(f).Contains(".KeepinCrm.", StringComparison.Ordinal))
             .Where(f => !Path.GetRelativePath(module, f).Split(Path.DirectorySeparatorChar).Any(part => part.Contains("KeepinCrm", StringComparison.Ordinal) && part != Path.GetFileName(f)))
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Adapters{Path.DirectorySeparatorChar}Crm{Path.DirectorySeparatorChar}"))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Adapters{Path.DirectorySeparatorChar}Counterparties{Path.DirectorySeparatorChar}"))
             .Select(f => Path.GetRelativePath(module, f))
             .ToArray();
         Assert.That(offending, Is.Empty);

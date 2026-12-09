@@ -3,7 +3,6 @@ using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Domain.Events;
 using Reference.Application.Features.Activity.EventHandlers;
 using Reference.Domain.Fabrics;
-using Reference.Domain.Suppliers;
 using BuildingBlocks.Domain;
 
 namespace UnitTests.Reference;
@@ -62,13 +61,13 @@ public sealed class ReferenceActivityTests
     [Test]
     public void Deleting_an_entry_is_listed_with_its_name()
     {
-        var supplier = Supplier.Create(new SupplierId(7), "Спецтекстиль, ТОВ").Value;
+        var fabric = NewFabric();
 
-        supplier.MarkDeleted();
+        fabric.MarkDeleted();
 
-        var entry = Last(supplier);
+        var entry = Last(fabric);
         Assert.That(entry!.Action, Is.EqualTo(ActivityActions.Deleted));
-        Assert.That(entry.SubjectTitle, Is.EqualTo("Спецтекстиль, ТОВ"));
-        Assert.That(entry.SubjectTypeTitle, Is.EqualTo("Постачальник"));
+        Assert.That(entry.SubjectTitle, Is.EqualTo("Сантана"));
+        Assert.That(entry.SubjectTypeTitle, Is.EqualTo("Тканина"));
     }
 }

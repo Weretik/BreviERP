@@ -2,13 +2,13 @@ using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using CatalogImport.Execution;
 using CatalogImport.Source;
 using Microsoft.EntityFrameworkCore;
-using Reference.Domain.Suppliers;
-using Reference.Infrastructure.Persistence;
+using Counterparties.Domain.Suppliers;
+using Counterparties.Infrastructure.Persistence;
 
 namespace CatalogImport.Persistence;
 
 public sealed class SupplierCatalogImporter(
-    ReferenceDbContext db, SourceMappingWriter mappings, CatalogImportReport report, List<Supplier> suppliers)
+    CounterpartiesDbContext db, SourceMappingWriter mappings, CatalogImportReport report, List<Supplier> suppliers)
 {
     private int _nextId = suppliers.Select(x => x.Id.Value).DefaultIfEmpty().Max();
     public Dictionary<string, int> Resolved { get; } = new(StringComparer.Ordinal);

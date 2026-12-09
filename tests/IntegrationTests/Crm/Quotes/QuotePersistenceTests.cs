@@ -1,5 +1,5 @@
+using IntegrationTests.Crm.Support;
 using BuildingBlocks.Domain.Identifiers.People;
-using Crm.Domain.Customers;
 using BuildingBlocks.Domain.Identifiers.Orders;
 using Ardalis.Result;
 using Crm.Domain.Quotes;
@@ -30,6 +30,7 @@ namespace IntegrationTests.Crm.Quotes;
 [NonParallelizable]
 public sealed class QuotePersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly QuoteActor Olena = new(17, false);
     private static readonly QuoteActor Petro = new(18, false);
     private static readonly QuoteActor Director = new(1, true, CanDelete: true);
@@ -52,7 +53,7 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
     private async Task<QuoteResponse> Create(QuoteActor actor, string name = "ТОВ «Агро»", Guid? customerId = null)
     {
         await using var db = Context();
-        var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _clock)
+        var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _customers, _clock)
             .Handle(new CreateQuoteCommand(actor, Input(name: name, customerId: customerId)), default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors.Concat(result.ValidationErrors.Select(x => x.ErrorMessage))));
         return result.Value;
@@ -139,7 +140,7 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
     public async Task UnknownClientIsRejectedAndATypedNameStaysUnlinked()
     {
         await using var db = Context();
-        var handler = new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _clock);
+        var handler = new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _customers, _clock);
         var unknown = await handler.Handle(new CreateQuoteCommand(Olena, Input(customerId: Guid.NewGuid())), default);
         var typed = await Create(Olena, "Просто запит");
 
@@ -150,14 +151,7 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
         });
     }
 
-    private async Task<Guid> AddCustomer(string name)
-    {
-        await using var db = Context();
-        var customer = Customer.Create("organization", name, null, null, new UserId(1)).Value;
-        db.Customers.Add(customer);
-        await db.SaveChangesAsync();
-        return customer.PublicId;
-    }
+    private Task<Guid> AddCustomer(string name) => Task.FromResult(_customers.Add(name));
 
     [Test]
     public async Task SaveKeepsPricesAndRejectsAStaleVersion()
@@ -258,7 +252,7 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
         await using (var db = Context())
         {
             var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog, sewing),
-                new QuoteNumbering(db), _clock).Handle(new CreateQuoteCommand(Olena, input), default);
+                new QuoteNumbering(db), _customers, _clock).Handle(new CreateQuoteCommand(Olena, input), default);
             Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
             created = result.Value;
         }
@@ -305,7 +299,7 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
         await using (var db = Context())
         {
             var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog, sewing),
-                new QuoteNumbering(db), _clock).Handle(new CreateQuoteCommand(Olena, input), default);
+                new QuoteNumbering(db), _customers, _clock).Handle(new CreateQuoteCommand(Olena, input), default);
             Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
             created = result.Value;
         }
@@ -441,14 +435,14 @@ public sealed class QuotePersistenceTests : CrmDatabaseFixture
     private async Task<QuoteResponse> CreateWith(SaveQuoteInput input)
     {
         await using var db = Context();
-        var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _clock)
+        var result = await new CreateQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), new QuoteNumbering(db), _customers, _clock)
             .Handle(new CreateQuoteCommand(Olena, input), default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
         return result.Value;
     }
 
     private Task<Result<QuoteResponse>> Save(CrmDbContext db, long id, SaveQuoteInput input) =>
-        new SaveQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), _clock)
+        new SaveQuoteHandler(db, _staff, new QuoteItemsBuilder(_catalog), _customers, _clock)
             .Handle(new SaveQuoteCommand(Olena, id, input), default).AsTask();
 
     private Task<Result<QuoteRepriceReport>> Reprice(CrmDbContext db, long id, int version, bool apply) =>

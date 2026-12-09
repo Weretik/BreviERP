@@ -1,0 +1,17 @@
+using Crm.Domain.Quotes.ValueObjects;
+
+namespace Crm.Application.Abstractions.Customers;
+
+/// <summary>
+/// Clients of «Контрагенти» that a КП, a manager task or an embroidery calculation links to; an adapter reads them
+/// through Counterparties.Contracts (CP-001).
+/// </summary>
+public interface ICrmCustomerReader
+{
+    /// <summary>The active, not merged client with this public id; null when there is none.</summary>
+    Task<CrmCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken);
+
+    /// <summary>Active, not merged clients by KeepinCRM client id, for the transfer of old КП (R-25).</summary>
+    Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
+        CancellationToken cancellationToken);
+}

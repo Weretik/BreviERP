@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentPartOperations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Reference.Domain.FabricColors;
@@ -5,7 +6,6 @@ using Reference.Domain.PpeMarkupRules;
 using Reference.Domain.ProductSections;
 using Reference.Domain.PricingParameters;
 using Reference.Domain.GarmentAccessories;
-using Reference.Domain.Suppliers;
 using Reference.Domain.Fabrics;
 using Reference.Domain.GarmentParts;
 using BuildingBlocks.Domain;

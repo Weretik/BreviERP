@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules.Site;
 
 public sealed class MediaDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Accounting", "Reminders", "Purchasing", "Warehouse"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Reminders", "Purchasing", "Warehouse"];
 
     [Test]
     public void MediaLayersReferenceOnlyBuildingBlocksAndLowerLayers()

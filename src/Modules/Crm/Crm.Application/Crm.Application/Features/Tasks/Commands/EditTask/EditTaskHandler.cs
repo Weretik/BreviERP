@@ -5,9 +5,12 @@ using Crm.Application.Features.Tasks.Shared.Mapping;
 using Crm.Application.Features.Tasks.Shared.Persistence;
 using Crm.Application.Abstractions.Tasks;
 
+using Crm.Application.Abstractions.Customers;
+
 namespace Crm.Application.Features.Tasks.Commands.EditTask;
 
-public sealed class EditTaskHandler(ITaskStore store, ITaskStaffReader staff, TimeProvider clock)
+public sealed class EditTaskHandler(ITaskStore store, ITaskStaffReader staff, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<EditTaskCommand, Result<TaskDetailResponse>>
 {
     public async ValueTask<Result<TaskDetailResponse>> Handle(EditTaskCommand command,
@@ -20,7 +23,7 @@ public sealed class EditTaskHandler(ITaskStore store, ITaskStaffReader staff, Ti
 
         var by = await staff.PersonAsync(command.Actor, cancellationToken);
         if (by is null) return Result.Forbidden(TaskMessages.ActorUnknown);
-        var draft = await staff.ResolveAsync(store, command.Input, cancellationToken);
+        var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken);
         if (!draft.IsSuccess) return draft.Map(_ => default(TaskDetailResponse)!);
 
         var now = clock.GetUtcNow();

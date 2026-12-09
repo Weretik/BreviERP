@@ -2,12 +2,10 @@ using Crm.Application.Features.Activity.EventHandlers;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Infrastructure.DomainEvents;
 using BuildingBlocks.Infrastructure.Outbox;
-using Crm.Contracts.Customers;
 using Crm.Contracts.Embroidery;
 using Crm.Contracts.Quotes;
 using Crm.Infrastructure.Adapters.Catalog;
 using Crm.Infrastructure.Adapters.Identity;
-using Crm.Infrastructure.Contracts.Customers;
 using Crm.Infrastructure.Contracts.Embroidery;
 using Crm.Infrastructure.Contracts.Quotes;
 using Crm.Infrastructure.Adapters.Media;
@@ -37,6 +35,8 @@ using Crm.Application.Features.Quotes.Shared.Sending.Gmail;
 using Crm.Application.Features.SiteRequests.Shared.Notify;
 using Crm.Application.Features.Tasks.Shared.Persistence;
 using Crm.Application.Abstractions.Customers;
+using Counterparties.Contracts.Customers;
+using Crm.Infrastructure.Adapters.Counterparties;
 using Crm.Application.Abstractions.Embroidery;
 using Crm.Application.Abstractions.Leads;
 using Crm.Application.Abstractions.Quotes;
@@ -45,7 +45,6 @@ using Crm.Application.Abstractions.Tasks;
 using Crm.Infrastructure.Integrations.Gmail;
 using Crm.Infrastructure.Integrations.GoogleSheets;
 using Crm.Infrastructure.Integrations.Pdf;
-using Crm.Infrastructure.Persistence.Repositories.Customers;
 using Crm.Application.Abstractions.Quotes.Products;
 using Crm.Application.Abstractions.Quotes.Sending;
 using BuildingBlocks.Infrastructure.Database;
@@ -61,13 +60,10 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<IActivityDescriber, QuoteActivity>();
         services.AddScoped<IActivityDescriber, TaskActivity>();
         services.AddScoped<IActivityDescriber, LeadActivity>();
-        services.AddScoped<IActivityDescriber, CustomerActivity>();
         services.AddScoped<IActivityDescriber, EmbroideryActivity>();
         services.AddDbContext<CrmDbContext>((provider, options) => options
             .UseNpgsql(connection, x => x.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))
             .AddDomainEvents(provider));
-        services.AddScoped<ICustomerReadRepository, CustomerReadRepository>();
-        services.AddScoped<ICustomerMutationStore, CustomerMutationStore>();
         services.AddScoped<IQuoteStore>(provider => provider.GetRequiredService<CrmDbContext>());
         services.AddScoped<ITaskStore>(provider => provider.GetRequiredService<CrmDbContext>());
         services.AddScoped<IEmbroideryStore>(provider => provider.GetRequiredService<CrmDbContext>());
@@ -79,6 +75,7 @@ public static class CrmInfrastructureExtensions
         services.AddHttpClient<ILeadSheetReader, GoogleLeadSheetReader>(client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<LeadSheetSync>();
         services.AddScoped<LeadKeepinImport>();
+        services.AddCrmKeepinCrmSync(configuration);
         services.AddScoped<QuoteItemsBuilder>();
         services.AddScoped<QuoteNumbering>();
         services.AddScoped<QuoteIntroductionBuilder>();
@@ -86,7 +83,6 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<IQuotePdfRenderer, QuotePdfRenderer>();
         services.AddScoped<QuotePdfComposer>();
         services.AddQuoteGmail(configuration);
-        services.AddCrmKeepinCrmSync(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IDatabaseMigrator, DbMigrator<CrmDbContext>>();
         services.AddOutbox<CrmDbContext>();
@@ -106,14 +102,17 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<IQuoteSewingCalculator, QuoteSewingCalculator>();
         services.AddScoped<IQuoteModelCompositionReader, QuoteModelCompositionReader>();
         services.AddScoped<IQuoteImportLookup, QuoteImportLookup>();
+        services.AddScoped<ICrmCustomerReader, CrmCustomerReader>();
 
         // Crm.Contracts for other modules.
-        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
         services.AddScoped<IQuoteReader, QuoteDirectory>();
         services.AddScoped<IEmbroideryCalculationReader, EmbroideryCalculationReader>();
 
         // Ports that Media declares in its Contracts and Crm implements (ADR-0019).
         services.AddScoped<IMediaFileUsageSource, EmbroideryMediaUsage>();
+
+        // Ports that Counterparties declares in its Contracts and Crm implements (ADR-0019).
+        services.AddScoped<ICustomerUsageSource, QuoteCustomerUsage>();
         return services;
     }
 

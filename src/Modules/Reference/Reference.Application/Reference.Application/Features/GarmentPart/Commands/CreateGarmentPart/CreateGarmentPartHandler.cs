@@ -1,6 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.GarmentPartOperations;
-using Reference.Domain.Suppliers;
 using GarmentPartEntity = Reference.Domain.GarmentParts.GarmentPart;
 using Reference.Application.Abstractions;
 using Reference.Domain.GarmentParts;

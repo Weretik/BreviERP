@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules.Office;
 
 public sealed class AccountingDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Purchasing", "Reminders", "Media", "Production", "Ai", "Warehouse"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Purchasing", "Reminders", "Media", "Production", "Ai", "Warehouse"];
 
     [Test]
     public void AccountingLayersReferenceOnlyBuildingBlocksAndLowerLayers()

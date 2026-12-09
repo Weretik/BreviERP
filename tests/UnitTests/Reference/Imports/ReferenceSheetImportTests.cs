@@ -1,7 +1,10 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
+using Counterparties.Application.Abstractions.Suppliers;
+using Counterparties.Application.Features.Suppliers.Commands.ResolveSupplierNames;
+using Counterparties.Contracts.Suppliers;
+using Counterparties.Domain.Suppliers;
 using Moq;
 using Reference.Domain.GarmentAccessories;
-using Reference.Domain.Suppliers;
 using Reference.Application.Abstractions;
 using Reference.Application.Features.Fabric.Commands.ImportFabrics;
 using Reference.Application.Features.GarmentAccessory.Commands.ImportGarmentAccessories;
@@ -32,6 +35,23 @@ public sealed class ReferenceSheetImportTests
         return repository;
     }
 
+    /// <summary>«Контрагенти» as the import sees it: the real name resolution over an in-memory supplier list.</summary>
+    private static ISupplierRegistry Registry(List<Supplier> stored, List<Supplier> added)
+    {
+        var repository = new Mock<ISupplierRepository>();
+        repository.Setup(x => x.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => stored.Concat(added).ToList());
+        repository.Setup(x => x.AddRangeAsync(It.IsAny<IEnumerable<Supplier>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<Supplier>, CancellationToken>((rows, _) => added.AddRange(rows))
+            .ReturnsAsync((IEnumerable<Supplier> rows, CancellationToken _) => rows);
+        var handler = new ResolveSupplierNamesHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(),
+            repository.Object);
+        var registry = new Mock<ISupplierRegistry>();
+        registry.Setup(x => x.ResolveAsync(It.IsAny<IReadOnlyCollection<string?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns((IReadOnlyCollection<string?> names, bool createMissing, CancellationToken token) =>
+                handler.Handle(new ResolveSupplierNamesCommand(names, createMissing), token).AsTask());
+        return registry.Object;
+    }
+
     private static List<Supplier> Suppliers() =>
     [
         Supplier.Create(new SupplierId(1), "Не указан").Value,
@@ -49,8 +69,8 @@ public sealed class ReferenceSheetImportTests
         var added = new List<Fabric>();
         var addedSuppliers = new List<Supplier>();
         var fabrics = Repository([coded, legacy, stale], added);
-        var suppliers = Repository(Suppliers(), addedSuppliers);
-        var handler = new ImportFabricsHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), fabrics.Object, suppliers.Object);
+        var suppliers = Registry(Suppliers(), addedSuppliers);
+        var handler = new ImportFabricsHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), fabrics.Object, suppliers);
 
         var result = await handler.Handle(new ImportFabricsCommand(
         [
@@ -85,7 +105,7 @@ public sealed class ReferenceSheetImportTests
             "100% бавовна", null, "260", true, null, null), MoneyAmount.From(147), SheetDate).Value;
         var added = new List<Fabric>();
         var fabrics = Repository([fabric], added);
-        var handler = new ImportFabricsHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), fabrics.Object, Repository(Suppliers(), []).Object);
+        var handler = new ImportFabricsHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), fabrics.Object, Registry(Suppliers(), []));
 
         var result = await handler.Handle(new ImportFabricsCommand(
             [FabricRow("FAB-001", "МВО", "Спецтекстиль", 147m), FabricRow("FAB-002", "Бріз", "Спецтекстиль", 68m, 3)],
@@ -106,7 +126,7 @@ public sealed class ReferenceSheetImportTests
     {
         var added = new List<GarmentAccessory>();
         var accessories = Repository(new List<GarmentAccessory>(), added);
-        var handler = new ImportGarmentAccessoriesHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), accessories.Object, Repository(Suppliers(), []).Object);
+        var handler = new ImportGarmentAccessoriesHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(), accessories.Object, Registry(Suppliers(), []));
 
         var result = await handler.Handle(new ImportGarmentAccessoriesCommand(
             [AccessoryRow("FUR-001", "Нитки", "шт"), AccessoryRow("FUR-002", "Тасьма", "кг", 3)],
@@ -127,7 +147,7 @@ public sealed class ReferenceSheetImportTests
     {
         var added = new List<GarmentAccessory>();
         var handler = new ImportGarmentAccessoriesHandler(new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(),
-            Repository(new List<GarmentAccessory>(), added).Object, Repository(Suppliers(), []).Object);
+            Repository(new List<GarmentAccessory>(), added).Object, Registry(Suppliers(), []));
 
         await handler.Handle(new ImportGarmentAccessoriesCommand(
             [AccessoryRow("FUR-011", "Стрічка", "м."), AccessoryRow("FUR-040", "Вишивка", "Послуга", 3)],

@@ -13,9 +13,6 @@ public interface IEmbroideryStore
     /// <summary>«Збережені»: saved calculations, never changed after saving.</summary>
     DbSet<EmbroiderySavedCalculation> EmbroideryCalculations { get; }
 
-    /// <summary>The display name of an active Crm customer, or null.</summary>
-    Task<string?> FindCustomerNameAsync(Guid publicId, CancellationToken cancellationToken);
-
     /// <summary>Saves; a stale <see cref="EmbroiderySettings.Version"/> throws <see cref="DbUpdateConcurrencyException"/>.</summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

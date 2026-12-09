@@ -4,6 +4,7 @@ using Crm.Application.Features.Embroidery.Queries.CalculateEmbroidery;
 using Crm.Application.Features.Embroidery.Shared;
 using Crm.Application.Features.Embroidery.Shared.Access;
 using Crm.Application.Features.Embroidery.Shared.Mapping;
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Embroidery;
 using Crm.Application.Abstractions.Quotes;
 using BuildingBlocks.Application;
@@ -14,6 +15,7 @@ public sealed class SaveEmbroideryCalculationHandler(
     IEmbroideryStore store,
     IEmbroideryStitchRateReader stitchRate,
     IQuoteStaffReader staff,
+    ICrmCustomerReader customers,
     TimeProvider clock)
     : ICommandHandler<SaveEmbroideryCalculationCommand, Result<EmbroiderySavedCalculationResponse>>
 {
@@ -26,7 +28,7 @@ public sealed class SaveEmbroideryCalculationHandler(
         string? customerName = null;
         if (command.Input.CustomerPublicId is { } customerId)
         {
-            customerName = await store.FindCustomerNameAsync(customerId, cancellationToken);
+            customerName = (await customers.FindActiveAsync(customerId, cancellationToken))?.Name;
             if (customerName is null) return Result.Invalid(new ValidationError(EmbroideryMessages.CustomerNotFound));
         }
 

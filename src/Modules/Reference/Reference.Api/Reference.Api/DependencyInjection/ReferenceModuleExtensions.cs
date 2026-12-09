@@ -7,7 +7,6 @@ using Reference.Api.Endpoints.OtherCostPricing;
 using Reference.Api.Endpoints.PpeMarkupRules;
 using Reference.Api.Endpoints.PricingParameters;
 using Reference.Api.Endpoints.ProductSections;
-using Reference.Api.Endpoints.Suppliers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Reference.Application;
@@ -33,5 +32,5 @@ public static class ReferenceModuleExtensions
     public static IEndpointRouteBuilder MapReferenceEndpoints(this IEndpointRouteBuilder app) =>
         app.MapFabricsEndpoints().MapFabricColorsEndpoints().MapGarmentAccessoriesEndpoints().MapGarmentPartsEndpoints()
             .MapGarmentPartOperationsEndpoints().MapProductSectionsEndpoints().MapPricingParametersEndpoints().MapPpeMarkupRulesEndpoints()
-            .MapOtherCostPricingEndpoints().MapSuppliersEndpoints();
+            .MapOtherCostPricingEndpoints();
 }
