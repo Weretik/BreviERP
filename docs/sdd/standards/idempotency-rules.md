@@ -92,6 +92,7 @@ Write them first (Red → Green), next to the use case's other tests:
 | Daily reminders, scheduler tick | A period already sent today is skipped; one tick at a time under `pg_try_advisory_lock` | Protected |
 | Admin creates without a natural key: finance accounts, categories, counterparties, workshop employees, file uploads | A double press could add a second item | Acceptable: the admin buttons are locked while the request runs and nothing leaves the system; counterparties can be merged |
 | Updates and deletes of reference data | Same final state | Naturally idempotent (row versions where several people edit) |
+| Model passports: attach, remove, auto-link ([CAT-020](../specs/catalog/020-model-passports/README.md)) | Same target state: a repeat changes nothing and records nothing; auto-link reports `alreadyLinked` | Naturally idempotent (target values, one `SaveChanges`); two staff editing one model: last write wins |
 
 ## Known deviations
 

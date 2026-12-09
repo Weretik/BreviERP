@@ -15,7 +15,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 - **D-02:** `media.Files` gets `Kind` (Photo, Document) and `PageCount`; a document is any PDF. Existing rows become Photo. The «Фото» search keeps showing photos only unless `kind=document` is asked.
 - **D-03:** Page count is read on upload with **PdfPig** 0.1.16 (Apache-2.0, pure .NET, no native code) behind the Media port `IMediaDocumentReader`; an unreadable or encrypted PDF is still stored with `pageCount` null (pdf.js counts pages itself).
 - **D-04:** The CDN (adm.tools) is not known to send CORS headers, so pdf.js cannot fetch `publicUrl` from the Admin. `GET /api/media/files/{id}/content` streams a document's bytes from the API (the same download by public URL the preview backfill uses). Photos keep their CDN URLs.
-- **D-05:** A PDF uploaded without a folder goes to the library folder «Паспорти моделей» (made when missing, through the folder-path logic of `EnsureMediaFolderPath`), so the bulk drop and the card upload need no folder id.
+- **D-05:** A PDF uploaded without a folder goes to the library folder «Паспорти моделей», so the bulk drop and the card upload need no folder id. The migration `AddMediaFileKind` creates the folder, so parallel uploads of the first drop never race to make it; the upload still makes it when missing (folder-path logic of `EnsureMediaFolderPath`).
 - **D-06:** Routes follow the Catalog convention `api/v1/products/...` (the plan's `/api/catalog/...` adjusted to the code): `GET|PUT|DELETE /api/v1/products/{id}/passport`, `POST /api/v1/products/passports/auto-link`.
 - **D-07:** The site article numbers in a name are every run of 3 to 6 digits (ranges written with `-`, `–` or `—`). Numbers that are not a known article are ignored when the others point to one model; a file links only when all known numbers belong to one sewing model.
 
@@ -92,7 +92,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 
 ### Data and migrations
 
-- Media `AddMediaFileKind`: `Files.Kind integer NOT NULL DEFAULT 1`, `Files.PageCount integer NULL`, index `(Kind, Id)` for the tab list (newest first). Expand only: the previous release ignores both columns and its inserts get Photo.
+- Media `AddMediaFileKind`: `Files.Kind integer NOT NULL DEFAULT 1`, `Files.PageCount integer NULL`, index `(Kind, Id)` for the tab list (newest first), and the root folder «Паспорти моделей» when it does not exist. Expand only: the previous release ignores both columns and its inserts get Photo.
 - Catalog `AddProductPassport`: `Products.PassportMediaFileId integer NULL`, filtered index where not null (usage lookup and the auto-link check). Expand only.
 - Rollback: the previous release runs on the new schema; dropping the columns is a later contract step, not needed.
 
@@ -136,4 +136,20 @@ Volume: 124 passports today, about 1–3 MB each, one per model; auto-link once 
 - **TS-06** Catalog: «Без паспорта» filter and chip. Tests: `ProductOverviewListingTests`.
 - **TS-07** Endpoints, OpenAPI, endpoint snapshot, docs and maps.
 
-See [traceability](traceability.md).
+See [traceability](traceability.md) and the [final audit](audit.md).
+
+## Contract handoff (brevi-web)
+
+- `GET /api/media/files?kind=document` for the tab «Паспорти моделей»; `MediaFileResponse` has `kind` (`photo`/`document`), `pageCount`, `contentUrl`.
+- `POST /api/media/files` accepts `application/pdf` (≤ 20 MB); without `folderId` the PDF lands in «Паспорти моделей».
+- `GET /api/media/files/{id}/content` (`getMediaFileContent`): PDF bytes for pdf.js, same cookie session.
+- `GET|PUT|DELETE /api/v1/products/{id}/passport` → `SewingPassportResponse { productId, mediaFileId, fileName, publicUrl, contentUrl, pageCount, missing }`; PUT body `{ mediaFileId }`.
+- `POST /api/v1/products/passports/auto-link` body `{ files: [{ mediaFileId, fileName }], replaceExisting }` → `PassportLinkReport { files: [{ mediaFileId, fileName, status, reason, productId, modelCode, modelName }], linked, alreadyLinked, notMatched }`.
+- `GET /api/v1/products/overview?withoutPassport=true`; page `withoutPassport`; row `hasPassport`.
+
+## Evidence (2026-12-09)
+
+- Unit: `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Media|FullyQualifiedName~UnitTests.Catalog.Products"` passed.
+- Architecture: `dotnet test tests/ArchitectureTests/ArchitectureTests.csproj` passed. Host API: `dotnet test tests/HostApiTests/HostApiTests.csproj` passed (endpoint snapshot updated).
+- Integration on a local PostgreSQL 16: `ProductPassportPersistenceTests`, `ProductPhotoPersistenceTests`, `IntegrationTests.Catalog.Products`, `IntegrationTests.Media` passed.
+- Not checked: the real CDN download through `getMediaFileContent`, and the migrations on the production database.

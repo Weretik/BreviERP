@@ -65,9 +65,9 @@ Every work page of the admin is guarded by `access:<page>`; the action comes fro
 | `activity-log` (group «Адміністрування», «Журнал дій») | `/api/activity-log/**` ([ACT-001](../../../specs/activity-log/001-staff-activity-log/README.md)); view only | Admin |
 | `background-tasks` (group «Адміністрування», «Фонові задачі») | `/api/scheduling/tasks/**`; create = «Запустити зараз», edit = schedule and on/off | Admin: all |
 | `reminders` | `/api/reminders/**` except the Telegram webhook; create = task, non-working day; delete = archive a task, remove a day; preview is view; close, reopen, chat test are edit | Admin: all |
-| `products`, `product-sections`, `materials`, `operations`, `pricing-parameters`, `price-import` | catalogue and reference writes (`materials` covers fabrics, accessories and colours «Кольори»; `products` also product photos; `price-import` also PPE price sources, whose list shows «Змінити» by `access:price-import:edit`); reads stay `CatalogRead` | Admin, Manager; Accountant view |
+| `products`, `product-sections`, `materials`, `operations`, `pricing-parameters`, `price-import` | catalogue and reference writes (`materials` covers fabrics, accessories and colours «Кольори»; `products` also product photos and model passports, where auto-link is edit, [CAT-020](../../../specs/catalog/020-model-passports/README.md); `price-import` also PPE price sources, whose list shows «Змінити» by `access:price-import:edit`); reads stay `CatalogRead` | Admin, Manager; Accountant view |
 | `counterparties` | suppliers, clients and their contacts | Admin, Manager |
-| `media` | `/api/media/**` | Admin, Manager; Seo view and upload |
+| `media` | `/api/media/**` (also PDF documents, the tab «Паспорти моделей» and the PDF byte stream for pdf.js) | Admin, Manager; Seo view and upload |
 | `content-*` | `/api/content/**` («Контент») | Admin; Manager view; Seo view, create and edit (settings, site pages, «Контакти та компанія»: view and edit; «SEO-огляд»: view) |
 | `content-products` | `/api/content/products` ([CNT-002](../../../specs/content/002-product-pages/README.md)) | Admin; Manager view |
 | `content-categories` | `/api/content/categories` ([CNT-003](../../../specs/content/003-site-categories/README.md)) | Admin; Manager view |

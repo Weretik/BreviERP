@@ -28,9 +28,9 @@ Layers: Catalog.Api, Catalog.Application, Catalog.Contracts, Catalog.Domain, Cat
 
 Aggregates (root → children): `Product` → `ProductCategoryReference`, `ProductCharacteristicTable`, `ProductInformationBlock`, `ProductPhoto`, `SewingArticle`, `SewingMaterialLine`, `SewingOperationLine`; `ProductCategory`.
 
-Uses the `Contracts` of: ActivityLog, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
+Uses the `Contracts` of: ActivityLog, Media, Reference. `Catalog.Contracts` offers: `ICatalogProductReader`, `IProductPassportReader`, `ISewingModelReader`, `ISewingPriceCalculator`. Implements Reference's `IPricingInputUsageSource`, `IPricingInputSubscriber`, `IPricingSettingsSubscriber` and Media's `IMediaFileUsageSource`.
 
-Owns products and product categories. Product photos keep a Media library photo id and read URLs through `IProductMediaReader` (adapter over `Media.Contracts`); Catalog tells the library which products use a photo through the `IMediaFileUsageSource` port Media declares.
+Owns products and product categories. Product photos keep a Media library photo id and read URLs through `IProductMediaReader` (adapter over `Media.Contracts`); Catalog tells the library which products use a photo through the `IMediaFileUsageSource` port Media declares. A sewing model keeps the id of its PDF passport, a document of the same library ([CAT-020](../../specs/catalog/020-model-passports/README.md)), and offers it to other modules through `IProductPassportReader`.
 
 ## Reference
 
@@ -70,7 +70,7 @@ Aggregates (root → children): `MediaFile`; `MediaFolder`.
 
 Uses the `Contracts` of: ActivityLog. `Media.Contracts` offers: `IMediaFileReader`, `IMediaFileUploader`, `IMediaUrlImporter`, `ICdnStorage`; it declares `IMediaFileUsageSource`, which Catalog and Crm implement.
 
-Owns the photo library in schema `media`: folders and photos on the Brevi CDN (adm.tools adapter in Infrastructure). Admin APIs live under `/api/media` for Manager and Admin. Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
+Owns the photo library in schema `media`: folders, photos and PDF documents (model passports, [CAT-020](../../specs/catalog/020-model-passports/README.md)) on the Brevi CDN (adm.tools adapter in Infrastructure; PdfPig counts pages). Admin APIs live under `/api/media` for Manager and Admin. Other modules store only the photo id ([MED-001](../../specs/media/001-media-library/README.md)).
 
 ## Production
 
