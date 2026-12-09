@@ -18,7 +18,7 @@ public static class KeepinCrmTaskMapper
         var lines = new[] { Clean(task.Comment), Clean(task.DealTitle) is { } deal ? $"Угода: {deal}" : null }
             .OfType<string>().ToArray();
         return new ManagerTaskKeepinCard(
-            task.Id,
+            new KeepinCrmTaskId(task.Id),
             Cut(Clean(task.Title), ManagerTaskLimits.TitleMaxLength) ?? $"Завдання KeepinCRM #{task.Id}",
             Cut(lines.Length == 0 ? null : string.Join('\n', lines), ManagerTaskLimits.DescriptionMaxLength),
             assignee,

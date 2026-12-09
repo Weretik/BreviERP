@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.KeepinCrm;
 using Ardalis.Result;
 using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Application.Abstractions.Leads;
@@ -62,7 +63,8 @@ public sealed class LeadMyDayPersistenceTests : CrmDatabaseFixture
     {
         await using var db = Context();
         var sheet = new LeadSheetSync(db, _sheet, _clock, NullLogger<LeadSheetSync>.Instance);
-        var keepin = new LeadKeepinImport(db, _keepin, _clock, NullLogger<LeadKeepinImport>.Instance);
+        var keepin = new LeadKeepinImport(db, _keepin, new KeepinCrmReadLock(Connection), _clock,
+            NullLogger<LeadKeepinImport>.Instance);
         return await new SyncLeadsHandler(sheet, keepin, _clock).Handle(new SyncLeadsCommand(), default);
     }
 

@@ -12,9 +12,11 @@ internal static class SyncCustomersFromKeepinCrmEndpoint
     public static RouteHandlerBuilder Map(RouteGroupBuilder group) =>
         group.MapPost("keepin-sync", HandleAsync).RequireRateLimiting("HeavyOperation")
             .WithSummary("Sync customers from KeepinCRM")
-            .WithDescription("Admin or Manager. Reads every KeepinCRM client (GET /clients, q[lead_false]=true) and brings Brevi clients in line, matched only by the external identity keepincrm/client/id. dryRun (default true) saves nothing. removeUnlinked is Admin-only and is for the one-time transfer - Brevi clients without a KeepinCRM link are deleted, those used by quotes or custom sewing are hidden. The daily brevierp-sync step keepin-clients runs the same use case with dryRun false and removeUnlinked false.")
+            .WithDescription("Admin or Manager. Reads every KeepinCRM client (GET /clients, q[lead_false]=true) and brings Brevi clients in line, matched only by the external identity keepincrm/client/id. dryRun (default true) saves nothing. removeUnlinked is Admin-only and is for the one-time transfer - Brevi clients without a KeepinCRM link are deleted, those used by quotes or custom sewing are hidden. The daily brevierp-sync step keepin-clients runs the same use case with dryRun false and removeUnlinked false. 409 while another KeepinCRM import or sync runs (one shared lock keeps every KeepinCRM reader under its 100 requests a minute); 503 when KeepinCRM cannot be read.")
             .RequireAccessAction(AccessActionAttribute.Edit)
-            .Produces<KeepinCrmClientSyncResult>();
+            .Produces<KeepinCrmClientSyncResult>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
     private static async Task<IResult> HandleAsync(SyncKeepinCrmClientsRequest? request, ClaimsPrincipal user,
         [FromServices] ISender sender, CancellationToken cancellationToken)

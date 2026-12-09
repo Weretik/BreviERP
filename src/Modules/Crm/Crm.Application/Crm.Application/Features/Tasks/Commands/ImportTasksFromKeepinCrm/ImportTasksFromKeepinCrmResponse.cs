@@ -10,6 +10,7 @@ namespace Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm;
 /// <param name="AssigneeNotFound">Imported tasks whose KeepinCRM responsible is no Brevi manager: given to whoever pressed the button.</param>
 /// <param name="LinkedToCustomer">Imported tasks linked to a client of «Клієнти».</param>
 /// <param name="LinkedToLead">Imported tasks linked to a lead.</param>
+/// <param name="Skipped">KeepinCRM tasks Brevi refused, each «#id: reason»; the rest of the import is still saved.</param>
 public sealed record ImportTasksFromKeepinCrmResponse(
     int Received,
     int Added,
@@ -19,4 +20,5 @@ public sealed record ImportTasksFromKeepinCrmResponse(
     int OldCompletedSkipped,
     int AssigneeNotFound,
     int LinkedToCustomer,
-    int LinkedToLead);
+    int LinkedToLead,
+    IReadOnlyList<string> Skipped);

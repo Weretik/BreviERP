@@ -17,7 +17,7 @@ public sealed class ManagerTaskKeepinCrmTests
 
     private static ManagerTaskKeepinCard Card(string title = "Зателефонувати клієнту", DateTimeOffset? completed = null,
         Guid? customer = null, LeadId? lead = null, bool urgent = false) =>
-        new(25789589, title, "Уточнити дату доставки", Olha, Director, Now.AddDays(1), urgent, completed, customer,
+        new(new KeepinCrmTaskId(25789589), title, "Уточнити дату доставки", Olha, Director, Now.AddDays(1), urgent, completed, customer,
             customer is null ? null : "ТОВ Вектум", lead);
 
     private static ManagerTask Imported(ManagerTaskKeepinCard? card = null) =>
@@ -30,7 +30,7 @@ public sealed class ManagerTaskKeepinCrmTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((task.KeepinCrmTaskId, task.KeepinCrmSyncedVersion, task.Version), Is.EqualTo(((long?)25789589, (int?)1, 1)));
+            Assert.That((task.KeepinCrmTaskId?.Value, task.KeepinCrmSyncedVersion, task.Version), Is.EqualTo(((long?)25789589, (int?)1, 1)));
             Assert.That((task.Status, task.CompletedAt), Is.EqualTo((ManagerTaskStatus.New, (DateTimeOffset?)null)));
             Assert.That((task.AssigneeName, task.AuthorName), Is.EqualTo(("Ольга", "Директор")));
             Assert.That(task.Description, Is.EqualTo("Уточнити дату доставки"));
@@ -126,6 +126,6 @@ public sealed class ManagerTaskKeepinCrmTests
     {
         var task = ManagerTask.CreateOwn("Своє", null, Now, Olha, Now).Value;
 
-        Assert.That((task.KeepinCrmTaskId, task.IsChangedInBrevi), Is.EqualTo(((long?)null, false)));
+        Assert.That((task.KeepinCrmTaskId?.Value, task.IsChangedInBrevi), Is.EqualTo(((long?)null, false)));
     }
 }

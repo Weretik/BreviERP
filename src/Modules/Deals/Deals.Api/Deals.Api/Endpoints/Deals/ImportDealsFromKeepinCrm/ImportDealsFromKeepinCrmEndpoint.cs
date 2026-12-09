@@ -16,7 +16,8 @@ internal static class ImportDealsFromKeepinCrmEndpoint
                              "paced under KeepinCRM's 100 requests a minute), and adds or refreshes the deals by the " +
                              "agreement id in one save: a repeat adds nothing and leaves unchanged deals untouched. " +
                              "Clients are matched by their KeepinCRM id in «Клієнти»; deals without a match keep the " +
-                             "client's name only. 409 while another import runs; 503 when KeepinCRM cannot be read, " +
+                             "client's name only. 409 while another KeepinCRM import or sync runs (one shared lock for every " +
+                             "KeepinCRM reader); 503 when KeepinCRM cannot be read, " +
                              "and then nothing in Brevi changes.")
             .Produces<ImportDealsFromKeepinCrmResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict)

@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using BuildingBlocks.Domain.Identifiers.People;
+using BuildingBlocks.Infrastructure.KeepinCrm;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Application.Abstractions.Tasks.KeepinCrm;
 using Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm;
@@ -10,7 +11,8 @@ using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Leads.ValueObjects;
 using Crm.Domain.Tasks;
 using Crm.Domain.Tasks.ValueObjects;
-using Crm.Infrastructure.Integrations.KeepinCrm.Tasks;
+using Crm.Infrastructure.Adapters.Counterparties;
+using Crm.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -47,9 +49,12 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
         var tasks = await db.ManagerTasks.AsNoTracking().OrderBy(x => x.KeepinCrmTaskId).ToListAsync();
         Assert.Multiple(() =>
         {
-            Assert.That(first.Value, Is.EqualTo(new ImportTasksFromKeepinCrmResponse(4, 3, 0, 0, 0, 1, 0, 1, 1)));
+            var r = first.Value;
+            Assert.That((r.Received, r.Added, r.Updated, r.Unchanged, r.ChangedInBrevi, r.OldCompletedSkipped,
+                r.AssigneeNotFound, r.LinkedToCustomer, r.LinkedToLead), Is.EqualTo((4, 3, 0, 0, 0, 1, 0, 1, 1)));
+            Assert.That(first.Value.Skipped, Is.Empty);
             Assert.That((second.Value.Added, second.Value.Unchanged), Is.EqualTo((0, 3)));
-            Assert.That(tasks.Select(x => x.KeepinCrmTaskId), Is.EqualTo(new long?[] { 1, 2, 3 }));
+            Assert.That(tasks.Select(x => x.KeepinCrmTaskId!.Value.Value), Is.EqualTo(new long[] { 1, 2, 3 }));
             Assert.That((tasks[0].CustomerPublicId, tasks[0].CustomerName), Is.EqualTo(((Guid?)_client, "ТОВ Вектум")));
             Assert.That(tasks[1].LeadId, Is.EqualTo((LeadId?)lead));
             Assert.That((tasks[2].CustomerPublicId, tasks[2].LeadId), Is.EqualTo(((Guid?)null, (LeadId?)null)));
@@ -72,12 +77,10 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
     }
 
     [Test]
-    public async Task Only_one_import_holds_the_lock()
+    public async Task Only_one_KeepinCRM_run_holds_the_shared_lock()
     {
-        await using var firstDb = Context();
-        await using var secondDb = Context();
-        var first = await new KeepinCrmTaskImportLock(firstDb).TryAcquireAsync(CancellationToken.None);
-        var second = await new KeepinCrmTaskImportLock(secondDb).TryAcquireAsync(CancellationToken.None);
+        var first = await new KeepinCrmReadLock(Connection).TryAcquireAsync(CancellationToken.None);
+        var second = await new KeepinCrmReadLock(Connection).TryAcquireAsync(CancellationToken.None);
         Assert.Multiple(() =>
         {
             Assert.That(first, Is.Not.Null);
@@ -85,7 +88,7 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
         });
 
         await first!.DisposeAsync();
-        var again = await new KeepinCrmTaskImportLock(secondDb).TryAcquireAsync(CancellationToken.None);
+        var again = await new KeepinCrmReadLock(Connection).TryAcquireAsync(CancellationToken.None);
         Assert.That(again, Is.Not.Null);
         await again!.DisposeAsync();
     }
@@ -95,8 +98,8 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
     private async Task<Result<ImportTasksFromKeepinCrmResponse>> ImportAsync(IKeepinCrmTaskSource source)
     {
         await using var db = Context();
-        var links = new KeepinCrmTaskLinks(new Directory(_client), db);
-        return await new ImportTasksFromKeepinCrmHandler(new KeepinCrmTaskImportLock(db), source, links, new Staff(), db,
+        return await new ImportTasksFromKeepinCrmHandler(new KeepinCrmReadLock(Connection), source,
+            new KeepinCrmTaskCustomerLinks(new Directory(_client)), new KeepinCrmTaskLeadLinks(db), new Staff(), db,
             new FixedClock()).Handle(new ImportTasksFromKeepinCrmCommand(1), CancellationToken.None);
     }
 

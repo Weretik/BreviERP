@@ -3,7 +3,7 @@ using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 using Deals.Application.Features.Deals.Queries.GetDeals;
-using Deals.Infrastructure.Integrations.KeepinCrm;
+using BuildingBlocks.Infrastructure.KeepinCrm;
 using Deals.Infrastructure.Persistence;
 using Deals.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ namespace IntegrationTests.Deals;
 
 /// <summary>
 /// «Угоди» on PostgreSQL (DEAL-001): the first migration on an empty database, the import upsert with line replacement,
-/// the Cyrillic word search on the trigram column, and one import at a time under the advisory lock.
+/// the Cyrillic word search on the trigram column, and one KeepinCRM run at a time under the shared advisory lock.
 /// </summary>
 [NonParallelizable]
 public sealed class DealsPersistenceTests
@@ -105,15 +105,12 @@ public sealed class DealsPersistenceTests
     }
 
     [Test]
-    public async Task A_second_import_does_not_get_the_lock_until_the_first_ends()
+    public async Task A_second_keepincrm_run_does_not_get_the_shared_lock_until_the_first_ends()
     {
-        await using var first = Context();
-        await using var second = Context();
-
-        var held = await new KeepinCrmImportLock(first).TryAcquireAsync(CancellationToken.None);
-        var refused = await new KeepinCrmImportLock(second).TryAcquireAsync(CancellationToken.None);
+        var held = await new KeepinCrmReadLock(_connection).TryAcquireAsync(CancellationToken.None);
+        var refused = await new KeepinCrmReadLock(_connection).TryAcquireAsync(CancellationToken.None);
         await held!.DisposeAsync();
-        await using var after = await new KeepinCrmImportLock(second).TryAcquireAsync(CancellationToken.None);
+        await using var after = await new KeepinCrmReadLock(_connection).TryAcquireAsync(CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -125,7 +122,7 @@ public sealed class DealsPersistenceTests
     private async Task<Result<ImportDealsFromKeepinCrmResponse>> ImportAsync(IKeepinCrmAgreementSource source)
     {
         await using var db = Context();
-        return await new ImportDealsFromKeepinCrmHandler(new KeepinCrmImportLock(db), source, new NoClients(),
+        return await new ImportDealsFromKeepinCrmHandler(new KeepinCrmReadLock(_connection), source, new NoClients(),
                 new DealRepository(db), db, new FixedTime())
             .Handle(new ImportDealsFromKeepinCrmCommand(), CancellationToken.None);
     }

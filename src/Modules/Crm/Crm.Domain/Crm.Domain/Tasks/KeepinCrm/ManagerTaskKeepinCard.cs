@@ -9,7 +9,7 @@ namespace Crm.Domain.Tasks.KeepinCrm;
 /// set means done.
 /// </summary>
 public sealed record ManagerTaskKeepinCard(
-    long KeepinCrmTaskId,
+    KeepinCrmTaskId KeepinCrmTaskId,
     string Title,
     string? Description,
     ManagerTaskPerson Assignee,

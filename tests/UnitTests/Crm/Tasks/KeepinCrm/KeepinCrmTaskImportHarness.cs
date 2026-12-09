@@ -10,6 +10,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
+using UnitTests.Platform.KeepinCrm;
 using UnitTests.TestSupport;
 
 namespace UnitTests.Crm.Tasks.KeepinCrm;
@@ -43,7 +44,8 @@ internal sealed class FakeTaskSource : IKeepinCrmTaskSource
     }
 }
 
-internal sealed class FakeTaskLinks : IKeepinCrmTaskLinks
+/// <summary>Client links (<see cref="IKeepinCrmTaskCustomerLinks"/>) or lead links (<see cref="IKeepinCrmTaskLeadLinks"/>).</summary>
+internal sealed class FakeTaskLinks : IKeepinCrmTaskCustomerLinks, IKeepinCrmTaskLeadLinks
 {
     public Dictionary<long, KeepinCrmTaskLink> Links { get; } = [];
     public List<IReadOnlyCollection<long>> Calls { get; } = [];
@@ -81,25 +83,7 @@ internal sealed class FakeTaskStaff : ITaskStaffReader
             : Managers.FirstOrDefault(x => x.UserId == userId));
 }
 
-internal sealed class FakeTaskImportLock : IKeepinCrmTaskImportLock
-{
-    public bool HeldElsewhere { get; set; }
-    public int Released { get; private set; }
-
-    public Task<IAsyncDisposable?> TryAcquireAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IAsyncDisposable?>(HeldElsewhere ? null : new Held(this));
-
-    private sealed class Held(FakeTaskImportLock owner) : IAsyncDisposable
-    {
-        public ValueTask DisposeAsync()
-        {
-            owner.Released++;
-            return ValueTask.CompletedTask;
-        }
-    }
-}
-
-/// <summary>The KeepinCRM task import with a fake clock, KeepinCRM, client links, staff and lock (TSK-002).</summary>
+/// <summary>The KeepinCRM task import with a fake clock, KeepinCRM, client and lead links, staff and the shared read lock (TSK-002).</summary>
 internal sealed class KeepinCrmTaskImportHarness : IDisposable
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
@@ -117,9 +101,10 @@ internal sealed class KeepinCrmTaskImportHarness : IDisposable
 
     public FakeTimeProvider Time { get; } = new(Now);
     public FakeTaskSource Source { get; } = new();
-    public FakeTaskLinks Links { get; } = new();
+    public FakeTaskLinks Customers { get; } = new();
+    public FakeTaskLinks Leads { get; } = new();
     public FakeTaskStaff Staff { get; } = new();
-    public FakeTaskImportLock Lock { get; } = new();
+    public FakeKeepinCrmReadLock Lock { get; } = new();
 
     public TaskImportTestDb NewContext() =>
         new(new DbContextOptionsBuilder<TaskImportTestDb>().UseSqlite(_connection)
@@ -131,7 +116,7 @@ internal sealed class KeepinCrmTaskImportHarness : IDisposable
     public async Task<Result<ImportTasksFromKeepinCrmResponse>> ImportAsync(int userId = 1)
     {
         await using var db = NewContext();
-        return await new ImportTasksFromKeepinCrmHandler(Lock, Source, Links, Staff, db, Time)
+        return await new ImportTasksFromKeepinCrmHandler(Lock, Source, Customers, Leads, Staff, db, Time)
             .Handle(new ImportTasksFromKeepinCrmCommand(userId), CancellationToken.None);
     }
 

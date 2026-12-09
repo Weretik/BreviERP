@@ -15,7 +15,7 @@ namespace Crm.Domain.Tasks;
 public sealed partial class ManagerTask
 {
     /// <summary>The KeepinCRM task this task was imported from; unique among tasks.</summary>
-    public long? KeepinCrmTaskId { get; private set; }
+    public KeepinCrmTaskId? KeepinCrmTaskId { get; private set; }
 
     /// <summary>
     /// <see cref="Version"/> right after the last import or refresh. Any change in Brevi raises the version, so a

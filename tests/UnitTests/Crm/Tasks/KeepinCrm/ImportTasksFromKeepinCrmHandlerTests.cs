@@ -4,6 +4,7 @@ using Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm;
 using Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm.Source;
 using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Tasks.Enums;
+using Crm.Domain.Tasks.KeepinCrm;
 using Crm.Domain.Tasks.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using static UnitTests.Crm.Tasks.KeepinCrm.KeepinCrmTaskImportHarness;
@@ -25,8 +26,8 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
     public async Task First_import_adds_tasks_linked_to_clients_and_leads_for_matched_managers()
     {
         var client = Guid.NewGuid();
-        _harness.Links.Links[100] = KeepinCrmTaskLink.Customer(client, "ТОВ Вектум");
-        _harness.Links.Links[200] = KeepinCrmTaskLink.Lead(new LeadId(5));
+        _harness.Customers.Links[100] = KeepinCrmTaskLink.Customer(client, "ТОВ Вектум");
+        _harness.Leads.Links[200] = KeepinCrmTaskLink.Lead(new LeadId(5));
         _harness.KeepinCrmReturns(
             Task(1, clientId: 100, deal: "#725 - Замовлення з сайту", important: true,
                 creator: new KeepinCrmPerson("  ігор   ПЕТРЕНКО ", null)),
@@ -37,12 +38,13 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
         var result = await _harness.ImportAsync();
 
         Assert.That(result.IsSuccess, Is.True, string.Join(", ", result.Errors));
-        Assert.That(result.Value, Is.EqualTo(new ImportTasksFromKeepinCrmResponse(4, 4, 0, 0, 0, 0, 1, 1, 1)));
+        Assert.That(Counts(result.Value), Is.EqualTo((4, 4, 0, 0, 0, 0, 1, 1, 1)));
+        Assert.That(result.Value.Skipped, Is.Empty);
         await using var db = _harness.NewContext();
         var tasks = await db.ManagerTasks.OrderBy(x => x.KeepinCrmTaskId).ToListAsync();
         Assert.Multiple(() =>
         {
-            Assert.That(tasks.Select(x => x.KeepinCrmTaskId), Is.EqualTo(new long?[] { 1, 2, 3, 4 }));
+            Assert.That(tasks.Select(x => x.KeepinCrmTaskId!.Value.Value), Is.EqualTo(new long[] { 1, 2, 3, 4 }));
             Assert.That((tasks[0].CustomerPublicId, tasks[0].CustomerName, tasks[0].LeadId),
                 Is.EqualTo(((Guid?)client, "ТОВ Вектум", (LeadId?)null)));
             Assert.That(tasks[0].Description, Is.EqualTo("Уточнити дату доставки\nУгода: #725 - Замовлення з сайту"));
@@ -57,7 +59,8 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
             Assert.That(tasks[3].Title, Is.EqualTo("Завдання KeepinCRM #4"));
             Assert.That(tasks[3].AuthorUserId, Is.EqualTo(new UserId(1)));
             Assert.That(tasks.All(x => x.Status == ManagerTaskStatus.New), Is.True);
-            Assert.That(_harness.Links.Calls.Single(), Is.EquivalentTo(new long[] { 100, 200, 300 }), "one batched lookup");
+            Assert.That(_harness.Customers.Calls.Single(), Is.EquivalentTo(new long[] { 100, 200, 300 }), "one batched lookup");
+            Assert.That(_harness.Leads.Calls.Single(), Is.EquivalentTo(new long[] { 200, 300 }), "only ids that are no client");
             Assert.That(_harness.Staff.ListCalls, Is.EqualTo(1));
             Assert.That(_harness.Lock.Released, Is.EqualTo(1));
         });
@@ -91,7 +94,7 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
         await _harness.ImportAsync();
         await using (var brevi = _harness.NewContext())
         {
-            var task = await brevi.ManagerTasks.SingleAsync(x => x.KeepinCrmTaskId == 2);
+            var task = await brevi.ManagerTasks.SingleAsync(x => x.KeepinCrmTaskId == new KeepinCrmTaskId(2));
             task.ChangeStatus(ManagerTaskStatus.InProgress, new ManagerTaskPerson(new UserId(17), "Олена Коваль"), Now);
             await brevi.SaveChangesAsync();
         }
@@ -106,7 +109,7 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
         var tasks = await db.ManagerTasks.AsNoTracking().OrderBy(x => x.KeepinCrmTaskId).ToListAsync();
         Assert.Multiple(() =>
         {
-            Assert.That(result.Value, Is.EqualTo(new ImportTasksFromKeepinCrmResponse(4, 1, 1, 1, 1, 0, 0, 0, 0)));
+            Assert.That(Counts(result.Value), Is.EqualTo((4, 1, 1, 1, 1, 0, 0, 0, 0)));
             Assert.That((tasks[0].Title, tasks[0].Status, tasks[0].Version), Is.EqualTo(("Нова назва", ManagerTaskStatus.Done, 2)));
             Assert.That(tasks[0].UpdatedAt, Is.EqualTo(Now.AddHours(1)));
             Assert.That((tasks[1].Title, tasks[1].Status), Is.EqualTo(("Зателефонувати клієнту", ManagerTaskStatus.InProgress)));
@@ -125,8 +128,32 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
         Assert.Multiple(() =>
         {
             Assert.That((result.Value.Received, result.Value.Added, result.Value.OldCompletedSkipped), Is.EqualTo((3, 2, 1)));
-            Assert.That(tasks.Select(x => x.KeepinCrmTaskId), Is.EqualTo(new long?[] { 2, 3 }));
+            Assert.That(tasks.Select(x => x.KeepinCrmTaskId!.Value.Value), Is.EqualTo(new long[] { 2, 3 }));
             Assert.That((tasks[0].Status, tasks[0].CompletedAt), Is.EqualTo((ManagerTaskStatus.Done, (DateTimeOffset?)Now.AddDays(-89))));
+        });
+    }
+
+    [Test]
+    public async Task A_task_Brevi_refuses_is_skipped_and_reported_and_the_rest_is_saved()
+    {
+        _harness.KeepinCrmReturns(Task(1), Task(2));
+        await _harness.ImportAsync();
+        _harness.KeepinCrmReturns(Task(1) with { DeadlineAt = default(DateTimeOffset) }, Task(2, title: "Нова назва"),
+            Task(3) with { DeadlineAt = default(DateTimeOffset) }, Task(4));
+
+        var result = await _harness.ImportAsync();
+
+        await using var db = _harness.NewContext();
+        var tasks = await db.ManagerTasks.AsNoTracking().OrderBy(x => x.KeepinCrmTaskId).ToListAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True, string.Join(", ", result.Errors));
+            Assert.That((result.Value.Added, result.Value.Updated, result.Value.Unchanged), Is.EqualTo((1, 1, 0)));
+            Assert.That(result.Value.Skipped, Has.Count.EqualTo(2));
+            Assert.That(result.Value.Skipped[0], Does.StartWith("#1: "));
+            Assert.That(result.Value.Skipped[1], Does.StartWith("#3: "));
+            Assert.That(tasks.Select(x => x.KeepinCrmTaskId!.Value.Value), Is.EqualTo(new long[] { 1, 2, 4 }));
+            Assert.That((tasks[0].DueAt, tasks[1].Title), Is.EqualTo((Now.AddDays(1), "Нова назва")), "task 1 kept as it was");
         });
     }
 
@@ -160,7 +187,7 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
             Assert.That(result.Status, Is.EqualTo(ResultStatus.Unavailable));
             Assert.That(result.Errors, Is.EqualTo(new[] { "KeepinCRM недоступний. Дані в Brevi не змінено." }));
             Assert.That(db.ManagerTasks.Count(), Is.EqualTo(1));
-            Assert.That(_harness.Links.Calls, Is.Empty, "nothing more is read");
+            Assert.That(_harness.Customers.Calls.Concat(_harness.Leads.Calls), Is.Empty, "nothing more is read");
         });
     }
 
@@ -192,6 +219,10 @@ public sealed class ImportTasksFromKeepinCrmHandlerTests
             Assert.That(_harness.Source.Calls, Is.Zero);
         });
     }
+
+    private static (int, int, int, int, int, int, int, int, int) Counts(ImportTasksFromKeepinCrmResponse r) =>
+        (r.Received, r.Added, r.Updated, r.Unchanged, r.ChangedInBrevi, r.OldCompletedSkipped, r.AssigneeNotFound,
+            r.LinkedToCustomer, r.LinkedToLead);
 
     [Test]
     public void The_command_needs_a_signed_in_user()

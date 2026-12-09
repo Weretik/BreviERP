@@ -1,4 +1,5 @@
 using BuildingBlocks.Domain.Identifiers.People;
+using BuildingBlocks.Infrastructure.KeepinCrm;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
 using Counterparties.Application.Abstractions.Suppliers.KeepinCrm;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
@@ -14,15 +15,16 @@ namespace Counterparties.Infrastructure.DependencyInjection;
 internal static class CounterpartiesKeepinCrmExtensions
 {
     /// <summary>
-    /// KeepinCRM client and supplier sources (one "KeepinCrm" section), the client store and both syncs; part of
-    /// AddCounterpartiesInfrastructure.
+    /// KeepinCRM client and supplier sources on the shared KeepinCRM page client and read lock, the client store and
+    /// both syncs; part of AddCounterpartiesInfrastructure.
     /// </summary>
     internal static IServiceCollection AddCounterpartiesKeepinCrmSync(this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.AddKeepinCrmReading(configuration);
         services.Configure<KeepinCrmOptions>(configuration.GetSection(KeepinCrmOptions.Section));
-        services.AddHttpClient<IKeepinCrmClientSource, KeepinCrmClientHttpSource>(client => client.Timeout = TimeSpan.FromSeconds(30));
-        services.AddHttpClient<IKeepinCrmSupplierSource, KeepinCrmSupplierClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddTransient<IKeepinCrmClientSource, KeepinCrmClientHttpSource>();
+        services.AddTransient<IKeepinCrmSupplierSource, KeepinCrmSupplierClient>();
         services.AddSingleton(provider => new KeepinCrmClientSyncSettings(
             new UserId(provider.GetRequiredService<IOptions<KeepinCrmOptions>>().Value.ClientOwnerUserId)));
         services.TryAddSingleton(TimeProvider.System);

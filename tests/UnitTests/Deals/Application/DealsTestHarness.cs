@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
+using UnitTests.Platform.KeepinCrm;
 using UnitTests.TestSupport;
 
 namespace UnitTests.Deals.Application;
@@ -38,25 +39,7 @@ internal sealed class FakeCustomerLookup : IKeepinCrmCustomerLookup
     }
 }
 
-internal sealed class FakeImportLock : IKeepinCrmImportLock
-{
-    public bool HeldElsewhere { get; set; }
-    public int Released { get; private set; }
-
-    public Task<IAsyncDisposable?> TryAcquireAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IAsyncDisposable?>(HeldElsewhere ? null : new Held(this));
-
-    private sealed class Held(FakeImportLock owner) : IAsyncDisposable
-    {
-        public ValueTask DisposeAsync()
-        {
-            owner.Released++;
-            return ValueTask.CompletedTask;
-        }
-    }
-}
-
-/// <summary>«Угоди» on SQLite in memory with a fake clock, a fake KeepinCRM, client lookup and import lock.</summary>
+/// <summary>«Угоди» on SQLite in memory with a fake clock, a fake KeepinCRM, client lookup and the shared read lock.</summary>
 internal sealed class DealsTestHarness : IDisposable
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
@@ -75,7 +58,7 @@ internal sealed class DealsTestHarness : IDisposable
     public FakeTimeProvider Time { get; } = new(Now);
     public FakeAgreementSource Source { get; } = new();
     public FakeCustomerLookup Customers { get; } = new();
-    public FakeImportLock Lock { get; } = new();
+    public FakeKeepinCrmReadLock Lock { get; } = new();
 
     public DealsDbContext NewContext() =>
         new(new DbContextOptionsBuilder<DealsDbContext>().UseSqlite(_connection)

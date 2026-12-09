@@ -19,8 +19,9 @@ internal static class ImportCrmTasksFromKeepinCrmEndpoint
                              "skipped. A task changed in Brevi since its import is left as it is. The KeepinCRM client " +
                              "links the task to a client of «Клієнти», else to a lead; the responsible and the creator " +
                              "are matched to Brevi managers by e-mail, then by name, else they are whoever pressed the " +
-                             "button. 409 while another import runs; 503 when KeepinCRM cannot be read, and then " +
-                             "nothing in Brevi changes.")
+                             "button. A task Brevi refuses is listed in skipped («#id: reason») and the rest is saved. " +
+                             "409 while another KeepinCRM import or sync runs (one shared lock for every KeepinCRM " +
+                             "reader); 503 when KeepinCRM cannot be read, and then nothing in Brevi changes.")
             .Produces<ImportTasksFromKeepinCrmResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);

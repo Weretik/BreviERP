@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.KeepinCrm;
 using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Leads;
 using Crm.Application.Features.Leads.Shared.Access;
@@ -10,13 +11,17 @@ namespace Crm.Application.Features.Leads.Shared.Sync;
 /// KeepinCRM leads → leads (LEAD-001 R-16), the step `keepin-leads` of the daily job and the second half of
 /// «Синхронізувати зараз». Reads every lead first, then applies them in one transaction under the leads sync lock: a
 /// lead linked by <see cref="Lead.KeepinCrmClientId"/> is refreshed, a lead with the same company name is linked, the rest
-/// are created. The owner, stage and calls are never touched, nothing is deleted; a rerun changes nothing.
+/// are created. The owner, stage and calls are never touched, nothing is deleted; a rerun changes nothing. The whole run
+/// holds the shared KeepinCRM read lock, so it never reads KeepinCRM together with another import or sync.
 /// </summary>
-public sealed class LeadKeepinImport(ILeadStore store, IKeepinCrmLeadSource source, TimeProvider clock,
-    ILogger<LeadKeepinImport> logger)
+public sealed class LeadKeepinImport(ILeadStore store, IKeepinCrmLeadSource source, IKeepinCrmReadLock readLock,
+    TimeProvider clock, ILogger<LeadKeepinImport> logger)
 {
     public async Task<Result<LeadKeepinSyncResponse>> RunAsync(CancellationToken cancellationToken)
     {
+        await using var held = await readLock.TryAcquireAsync(cancellationToken);
+        if (held is null) return Result<LeadKeepinSyncResponse>.Conflict(KeepinCrmReadRun.AlreadyRunning);
+
         var now = clock.GetUtcNow();
         IReadOnlyList<LeadKeepinCard> cards;
         try
