@@ -54,6 +54,7 @@ public sealed class UpdateSupplierHandler(ISupplierRepository repository)
         entity.SetActive(request.IsActive);
 
         await repository.UpdateAsync(entity, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

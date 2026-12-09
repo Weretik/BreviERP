@@ -21,7 +21,10 @@ public sealed class ResolveSupplierNamesHandler(IDomainEventSuppression domainEv
             ids[name?.Trim() ?? string.Empty] = resolver.Resolve(name).Id.Value;
 
         if (command.CreateMissing && resolver.Created.Count > 0)
+        {
             await repository.AddRangeAsync(resolver.Created, cancellationToken);
+            await repository.SaveChangesAsync(cancellationToken);
+        }
         return new SupplierNameResolution(ids, resolver.Created.Select(x => x.Name).ToList());
     }
 }

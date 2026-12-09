@@ -18,6 +18,7 @@ public sealed class UpdateSupplierBreviFieldsHandler(ISupplierRepository reposit
         entity.SetActive(command.IsActive);
         entity.SetNotes(command.Notes);
         await repository.UpdateAsync(entity, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

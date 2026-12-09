@@ -25,6 +25,7 @@ public sealed class DeleteSupplierHandler(ISupplierRepository repository, IEnume
 
         entity.MarkDeleted();
         await repository.DeleteAsync(entity, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }
