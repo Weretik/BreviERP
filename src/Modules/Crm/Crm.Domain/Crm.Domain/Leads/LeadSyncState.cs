@@ -2,10 +2,13 @@ using Crm.Domain.Leads.Identifiers;
 using BuildingBlocks.Domain.Entity;
 namespace Crm.Domain.Leads;
 
-/// <summary>The last run of the sheet sync, shown on the leads statistics page (LEAD-001 R-03). One row.</summary>
+/// <summary>The last run of a leads source, shown on the leads statistics page (LEAD-001 R-03, R-16). One row each.</summary>
 public sealed class LeadSyncState : IAggregateRoot
 {
     public const string GoogleSheet = "google-leads";
+
+    /// <summary>The KeepinCRM leads import (R-16).</summary>
+    public const string KeepinCrm = "keepin-leads";
 
     private LeadSyncState() { }
 

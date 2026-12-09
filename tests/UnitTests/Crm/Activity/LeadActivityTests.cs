@@ -2,7 +2,7 @@ using BuildingBlocks.Domain.Identifiers.People;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Domain.Events;
 using Crm.Application.Features.Activity.EventHandlers;
-using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Domain.Leads;
 using Crm.Domain.Leads.Enums;
 using Crm.Domain.Leads.ValueObjects;
@@ -60,12 +60,30 @@ public sealed class LeadActivityTests
     {
         var lead = NewLead();
 
-        lead.ApplySheetOwner("Анастасія", Anastasia, Now);
-        lead.ApplySheetCall("Не взяли", Anastasia, LeadCallResult.Create("Не взяли", LeadOutcome.Retry, 1, 1), null, null, Now);
+        lead.ApplySheet(LeadSheetParser.Parse([Header, ["1", "Анастасія", "L&S Distributions", "Не взяли"]]).Value.Rows[0], Now);
 
-        Assert.That(lead.OwnerUserId, Is.EqualTo(Anastasia.UserId));
-        Assert.That(lead.CallCount, Is.EqualTo(1));
+        Assert.That(lead.OwnerUserId, Is.Null);
+        Assert.That(lead.CallCount, Is.EqualTo(0));
         Assert.That(Events(lead), Is.Empty);
+    }
+
+    [Test]
+    public void Adding_and_assigning_a_lead_are_listed()
+    {
+        var vadym = new LeadPerson(new UserId(18), "Вадим");
+        var lead = Lead.CreateManual(new LeadManualDraft("ТОВ Сокіл", "+380501112233", null, null, null, null, null),
+            new DateOnly(2026, 11, 16), Now).Value;
+
+        lead.AssignOwner(Anastasia, vadym, byAdmin: true, Now);
+        lead.AssignOwner(vadym, vadym, byAdmin: true, Now);
+
+        var entries = Events(lead).Select(_describer.Describe).ToList();
+        Assert.That(entries.Select(x => (x!.Action, x.Summary)), Is.EqualTo(new[]
+        {
+            (ActivityActions.Created, "Додано вручну"),
+            (ActivityActions.Changed, "Передано менеджеру Анастасія"),
+            (ActivityActions.Changed, "Передано менеджеру Вадим (був у Анастасія)"),
+        }));
     }
 
     [Test]

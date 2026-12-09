@@ -52,9 +52,9 @@ internal static class KeepinCrmClientParser
         return new KeepinCrmClientPage(clients, items.Count, totalPages);
     }
 
-    private static JsonNode? Child(JsonNode? node, string key) => node is JsonObject obj ? obj[key] : null;
+    internal static JsonNode? Child(JsonNode? node, string key) => node is JsonObject obj ? obj[key] : null;
 
-    private static void AddValues(List<string> target, JsonNode? value)
+    internal static void AddValues(List<string> target, JsonNode? value)
     {
         switch (value)
         {
@@ -73,7 +73,7 @@ internal static class KeepinCrmClientParser
         }
     }
 
-    private static string Text(JsonNode? value)
+    internal static string Text(JsonNode? value)
     {
         if (value is not JsonValue scalar)
             return string.Empty;

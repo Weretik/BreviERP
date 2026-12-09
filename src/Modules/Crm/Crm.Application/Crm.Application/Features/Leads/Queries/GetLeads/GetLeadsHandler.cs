@@ -23,6 +23,7 @@ public sealed class GetLeadsHandler(ILeadStore store, TimeProvider clock)
         }
 
         if (!string.IsNullOrWhiteSpace(query.Category)) leads = leads.Where(x => x.Category == query.Category);
+        if (Enum.TryParse<LeadSource>(query.Source, out var source)) leads = leads.Where(x => x.Source == source);
         if (query.Stage == "Open")
             leads = leads.Where(x => x.Stage != LeadStage.Client && x.Stage != LeadStage.Closed);
         else if (Enum.TryParse<LeadStage>(query.Stage, out var stage)) leads = leads.Where(x => x.Stage == stage);
@@ -43,10 +44,11 @@ public sealed class GetLeadsHandler(ILeadStore store, TimeProvider clock)
         };
 
         var total = await leads.CountAsync(cancellationToken);
+        // Leads gone from the sheet go last; the rest newest added first.
         var items = await leads
-            .OrderByDescending(x => x.InSheet)
+            .OrderByDescending(x => x.InSheet || x.Source != LeadSource.Sheet)
             .ThenByDescending(x => x.AddedOn)
-            .ThenByDescending(x => x.SourceId)
+            .ThenByDescending(x => x.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToSummaries(now)

@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.Extensions.Options;
-using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Application.Abstractions.Leads;
 
 namespace Crm.Infrastructure.Integrations.GoogleSheets;

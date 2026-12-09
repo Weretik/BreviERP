@@ -30,8 +30,9 @@ public sealed class GetLeadStatsHandler(ILeadStore store, TimeProvider clock)
             .Where(x => x.At >= start && x.At < end)
             .Select(x => new { x.ByUserId, x.ByName, x.ResultName, x.Outcome })
             .ToListAsync(cancellationToken);
-        var sync = await store.LeadSyncStates.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == new LeadSyncStateId(LeadSyncState.GoogleSheet), cancellationToken);
+        var states = await store.LeadSyncStates.AsNoTracking()
+            .Where(x => x.Id == new LeadSyncStateId(LeadSyncState.GoogleSheet) || x.Id == new LeadSyncStateId(LeadSyncState.KeepinCrm))
+            .ToListAsync(cancellationToken);
 
         bool Open(LeadStage stage) => stage is not (LeadStage.Client or LeadStage.Closed);
         var open = leads.Where(x => Open(x.Stage)).ToList();
@@ -90,9 +91,13 @@ public sealed class GetLeadStatsHandler(ILeadStore store, TimeProvider clock)
             results,
             industries,
             categories,
-            sync is null
-                ? null
-                : new LeadSyncStateResponse(sync.LastRunAt, sync.LastSuccessAt, sync.Rows, sync.Added, sync.Updated,
-                    sync.Error, sync.Warning)));
+            State(LeadSyncState.GoogleSheet),
+            State(LeadSyncState.KeepinCrm)));
+
+        LeadSyncStateResponse? State(string id) =>
+            states.SingleOrDefault(x => x.Id == new LeadSyncStateId(id)) is { } sync
+                ? new LeadSyncStateResponse(sync.LastRunAt, sync.LastSuccessAt, sync.Rows, sync.Added, sync.Updated,
+                    sync.Error, sync.Warning)
+                : null;
     }
 }
