@@ -49,7 +49,8 @@ internal static class OrderMapping
                 actor.SeesSewingRate, actor.SeesReportPrice, canTrack, canTrack && order.IsFullyShipped, canEdit,
                 actor.CanReopen(order), canEdit,
                 canEdit && delivery is not { CanSend: false } && telegramReady),
-            order.Items.OrderBy(x => x.Position).Select(x => x.ToResponse(order, actor, embroideries, descriptions)).ToArray(),
+            order.Items.OrderBy(x => x.Position)
+                .Select(x => x.ToResponse(order, actor, embroideries, descriptions)).ToArray(),
             files.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => x.ToResponse()).ToArray(),
             new ProductionTelegramResponse(
                 (delivery?.Status ?? TelegramDeliveryStatus.NotSent).ToString(), delivery?.SentAt,

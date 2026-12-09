@@ -24,7 +24,9 @@ public sealed class ItemDescriptions(IProductionDbContext db, IProductionModelRe
         if (order.Items.Count == 0) return new Dictionary<int, ItemDescriptionResponse>();
         var catalog = await models.ListSewingModelsAsync(cancellationToken);
         var compositions = await models.ListCompositionsAsync(cancellationToken);
-        var fabricList = await fabrics.ListAsync(cancellationToken);
+        IReadOnlyList<ProductionFabric> fabricList = order.Items.Any(x => x.FabricCode is not null)
+            ? await fabrics.ListAsync(cancellationToken)
+            : [];
         var norms = await OrderNorms.ReadAsync(db, order.Items.Select(x => x.ModelCode), cancellationToken);
         return order.Items.ToDictionary(item => item.Id.Value, item =>
             Describe(item, catalog, compositions, fabricList,
