@@ -1,5 +1,6 @@
 using Production.Api.Endpoints.Archive;
 using Production.Api.Endpoints.Dashboard;
+using Production.Api.Endpoints.Files;
 using Production.Api.Endpoints.FabricNorms;
 using Production.Api.Endpoints.Forecast;
 using Production.Api.Endpoints.Orders;
@@ -34,5 +35,6 @@ public static class ProductionModuleExtensions
         app.MapWorkshopArchiveEndpoints().MapWorkshopDashboardEndpoints().MapFabricNormsEndpoints()
             .MapProductionForecastEndpoints().MapProductionOrderTrackingEndpoints().MapProductionOrdersEndpoints()
             .MapPayrollEndpoints().MapWorkshopReportsEndpoints().MapWorkshopSettingsEndpoints()
-            .MapWorkshopStaffEndpoints().MapTimesheetEndpoints().MapProductionWorkEndpoints();
+            .MapWorkshopStaffEndpoints().MapTimesheetEndpoints().MapProductionWorkEndpoints()
+            .MapProductionFilesEndpoints();
 }

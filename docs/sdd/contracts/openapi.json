@@ -2549,7 +2549,7 @@
           "MediaFiles"
         ],
         "summary": "Photos or documents by name and/or folder, newest first, one page at a time",
-        "description": "kind=photo (default, the «Фото» page) or kind=document (PDF, the tab «Паспорти моделей», CAT-020).",
+        "description": "kind=photo (default, «Бібліотека фото», page media) or kind=document (PDF, «Паспорти моделей», page media or model-passports, CAT-020).",
         "operationId": "searchMediaFiles",
         "parameters": [
           {
@@ -2614,6 +2614,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2690,6 +2700,7 @@
           "MediaFiles"
         ],
         "summary": "One photo and the places that use it",
+        "description": "A document needs page media or model-passports; a photo needs page media.",
         "operationId": "getMediaFile",
         "parameters": [
           {
@@ -2710,6 +2721,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MediaFileDetailResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -7234,6 +7255,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductionWorkImportResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/files": {
+      "get": {
+        "tags": [
+          "ProductionFiles"
+        ],
+        "summary": "Files of every production task, newest first, found by file name or task number",
+        "description": "Page production-files («Файли виробничих завдань»). type=image (pictures) or type=document (everything else); search words match the file name, a word like «Ц-00012» or «12» also matches the task number. Read-only.",
+        "operationId": "getProductionFiles",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionFilesPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/files/{id}/content": {
+      "get": {
+        "tags": [
+          "ProductionFiles"
+        ],
+        "summary": "The bytes of a production task's PDF or picture",
+        "description": "Page production-files or production-orders. Only a PDF or a JPEG, PNG, WebP or GIF picture; any other file, a deleted one or an old Google Drive link is 404 and opens by its link. Streams the file from the CDN through the API, up to 20 MB, so the Upload rate limit applies.",
+        "operationId": "getProductionFileContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -33834,6 +33958,122 @@
           }
         }
       },
+      "ProductionFileRowResponse": {
+        "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "itemId",
+          "itemPosition",
+          "itemName",
+          "kind",
+          "name",
+          "contentType",
+          "bytes",
+          "url",
+          "isImage",
+          "isViewable",
+          "isOldLink",
+          "createdByName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "itemPosition": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "itemName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "url": {
+            "type": "string"
+          },
+          "isImage": {
+            "type": "boolean"
+          },
+          "isViewable": {
+            "type": "boolean"
+          },
+          "isOldLink": {
+            "type": "boolean"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductionFilesPageResponse": {
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionFileRowResponse"
+            }
+          }
+        }
+      },
       "ProductionFilterOption": {
         "required": [
           "code",
@@ -49691,6 +49931,9 @@
     },
     {
       "name": "ProductionWork"
+    },
+    {
+      "name": "ProductionFiles"
     },
     {
       "name": "FinanceAccounts"
