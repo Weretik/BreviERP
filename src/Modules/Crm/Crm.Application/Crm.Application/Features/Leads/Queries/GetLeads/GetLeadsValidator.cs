@@ -16,5 +16,7 @@ public sealed class GetLeadsValidator : AbstractValidator<GetLeadsQuery>
             .WithMessage("Невідомий фільтр: очікується All, Mine або Free.");
         RuleFor(x => x.Stage).Must(x => x is null or "Open" || Enum.TryParse<LeadStage>(x, out _))
             .WithMessage("Невідомий етап ліда.");
+        RuleFor(x => x.Source).Must(x => x is null || Enum.TryParse<LeadSource>(x, out _))
+            .WithMessage("Невідоме джерело ліда: очікується Sheet, KeepinCrm або Manual.");
     }
 }

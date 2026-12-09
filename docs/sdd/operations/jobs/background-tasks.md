@@ -27,6 +27,7 @@ The task list is code: `ScheduledTaskCatalog` (keys, Ukrainian names and descrip
 | `media-thumbnails` | Прев'ю фото | Mon–Fri 09:00, **off** | 30 min | `storage-login`, `storage-password` |
 | `purchase-invoices` | Рахунки на закупку | Mon–Fri 09:00, **off** | 30 min | none (sheet shared with the runtime account) |
 | `leads` | Ліди | Mon–Fri 09:00, **off** | 30 min | none (sheet shared with the runtime account) |
+| `keepin-leads` | Ліди з KeepinCRM | Mon–Fri 09:00, **off** | 30 min | `keepincrm-api-key` |
 | `ppe-supplier-prices` | Ціни постачальників ЗІЗ («Імпорт цін» decides which supplier is due) | Mon–Fri 09:00, **off** | 60 min | `trele-login`, `trele-password` (optional) |
 | `purchase-recognition` | Розпізнавання оригіналів закупки: reads the new originals of «Рахунки на закупку» with the AI in batches of 5 until none are left (50-minute budget); started by «Розпізнати всі нові» | Mon–Fri 09:00, **off** | 60 min | none (the OpenAI key is in «Налаштування ШІ») |
 | `activity-log-cleanup` | Очищення журналу дій: deletes «Журнал дій» entries older than one year | every day 03:00, on | 10 min | none |

@@ -234,8 +234,19 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long?>("KeepinCrmClientId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset?>("LastCallAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastComment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("LastOutcome")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("LastResultName")
                         .HasMaxLength(60)
@@ -248,6 +259,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("NextContactAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<string>("Offer")
                         .HasMaxLength(2000)
@@ -267,6 +282,13 @@ namespace Crm.Infrastructure.Persistence.Migrations
                     b.Property<string>("Reliability")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Scale")
                         .HasMaxLength(2000)
@@ -300,7 +322,12 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("SourceId")
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("SourceId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Stage")
@@ -341,13 +368,23 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Category");
 
+                    b.HasIndex("KeepinCrmClientId")
+                        .IsUnique()
+                        .HasFilter("\"KeepinCrmClientId\" IS NOT NULL");
+
                     b.HasIndex("NameKey")
                         .IsUnique();
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
 
                     b.HasIndex("SearchText");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("Source");
 
                     b.HasIndex("SourceId");
 

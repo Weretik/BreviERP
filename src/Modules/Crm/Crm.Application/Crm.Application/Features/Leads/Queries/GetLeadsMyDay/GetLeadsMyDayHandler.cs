@@ -6,14 +6,14 @@ using Crm.Application.Features.Leads.Shared.Persistence;
 using Crm.Application.Abstractions.Leads;
 using Crm.Domain.Leads.Enums;
 
-namespace Crm.Application.Features.Leads.Queries.GetMyDay;
+namespace Crm.Application.Features.Leads.Queries.GetLeadsMyDay;
 
-public sealed class GetMyDayHandler(ILeadStore store, TimeProvider clock)
-    : IQueryHandler<GetMyDayQuery, Result<LeadMyDayResponse>>
+public sealed class GetLeadsMyDayHandler(ILeadStore store, TimeProvider clock)
+    : IQueryHandler<GetLeadsMyDayQuery, Result<LeadMyDayResponse>>
 {
     private const int LaterLimit = 50;
 
-    public async ValueTask<Result<LeadMyDayResponse>> Handle(GetMyDayQuery query, CancellationToken cancellationToken)
+    public async ValueTask<Result<LeadMyDayResponse>> Handle(GetLeadsMyDayQuery query, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var startOfDay = LeadClock.StartOfToday(now);

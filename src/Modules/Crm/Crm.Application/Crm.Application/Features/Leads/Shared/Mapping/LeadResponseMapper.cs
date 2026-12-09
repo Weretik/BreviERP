@@ -25,7 +25,13 @@ internal static class LeadResponseMapper
             x.CallCount,
             x.AddedOn,
             x.InSheet,
-            x.Version));
+            x.Version,
+            x.Source.ToString(),
+            x.LastOutcome == null ? null : x.LastOutcome.Value.ToString(),
+            x.LastComment,
+            x.Contacts,
+            x.Email,
+            x.WhomToCall));
 
     public static LeadDetailResponse ToDetail(this Lead lead, string? categoryDescription, long? openTaskId,
         DateTimeOffset now) =>
@@ -66,7 +72,12 @@ internal static class LeadResponseMapper
                 .Select(x => new LeadCallResponse(x.Id, new LeadPersonResponse(x.ByUserId.Value, x.ByName), x.At, x.ResultId.Value,
                     x.ResultName, x.Outcome.ToString(), x.Comment, x.NextContactAt))
                 .ToArray(),
-            lead.Version);
+            lead.Version,
+            lead.Source.ToString(),
+            lead.KeepinCrmClientId,
+            lead.Note,
+            lead.LastOutcome?.ToString(),
+            lead.LastComment);
 
     public static LeadCallResultResponse ToResponse(this LeadCallResult x) =>
         new(x.Id.Value, x.Name, x.Outcome.ToString(), x.RetryDays, x.IsActive, x.Position);

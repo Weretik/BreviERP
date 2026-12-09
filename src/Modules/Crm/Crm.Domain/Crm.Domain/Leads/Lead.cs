@@ -1,7 +1,9 @@
 using BuildingBlocks.Domain;
 using BuildingBlocks.Domain.Identifiers.People;
+using BuildingBlocks.Domain.Results;
 using Crm.Domain.Leads.Identifiers;
 using BuildingBlocks.Domain.Entity;
+using Crm.Domain.Leads.Errors;
 using Crm.Domain.Leads.Events;
 using Crm.Domain.Leads.Enums;
 using Crm.Domain.Leads.ValueObjects;
@@ -9,35 +11,32 @@ using Crm.Domain.Leads.ValueObjects;
 namespace Crm.Domain.Leads;
 
 /// <summary>
-/// A company the AI found and wrote into the sheet «Лиды Brevi» (LEAD-001). The sheet owns what is known about the
-/// company; the admin owns the calling work: who took it, the stage, the calls and the next contact.
-/// <see cref="Version"/> grows with every change of the work and guards against two managers at once.
+/// A company to call (LEAD-001): from the sheet «Лиды Brevi», from KeepinCRM or added in the admin (<see cref="Source"/>,
+/// R-13). The source owns what is known about the company (Sources/); the admin owns the calling work: who has it, the
+/// stage, the calls and the next contact. <see cref="Version"/> grows with every change of the work and guards against
+/// two people at once.
 /// </summary>
-public sealed class Lead : DomainEventSource, IAggregateRoot
+public sealed partial class Lead : DomainEventSource, IAggregateRoot
 {
     private readonly List<LeadCall> _calls = [];
 
     private Lead() { }
 
-    private Lead(LeadSheetRow row, DateTimeOffset now)
-    {
-        SourceId = row.SourceId;
-        SheetNotes = LeadLimits.Cut(row.SheetNotes, LeadLimits.LongText);
-        Stage = LeadStage.New;
-        CreatedAt = now;
-        Version = 1;
-        ApplySheet(row, now);
-    }
-
-    public static Lead Create(LeadSheetRow row, DateTimeOffset now) =>
-        new(row, now);
-
     public LeadId Id { get; private set; }
 
-    /// <summary>The «ID» column of the sheet: the number managers search by. The AI may repeat it, so it is not a key.</summary>
-    public int SourceId { get; private set; }
+    /// <summary>Where the lead came from first (R-13); a later link to another source keeps it.</summary>
+    public LeadSource Source { get; private set; }
 
-    /// <summary>The company name reduced by <see cref="KeyOf"/>: the key the sync matches rows by (owner, 2026-11-08).</summary>
+    /// <summary>
+    /// The «ID» column of the sheet: the number managers search by. The AI may repeat it, so it is not a key. Null for a
+    /// lead that is not in the sheet.
+    /// </summary>
+    public int? SourceId { get; private set; }
+
+    /// <summary>The KeepinCRM client id of a KeepinCRM lead or of a lead linked to one (R-16); unique.</summary>
+    public long? KeepinCrmClientId { get; private set; }
+
+    /// <summary>The company name reduced by <see cref="KeyOf"/>: the key every source matches leads by (owner, 2026-11-08).</summary>
     public string NameKey { get; private set; } = null!;
 
     public DateOnly? AddedOn { get; private set; }
@@ -60,23 +59,39 @@ public sealed class Lead : DomainEventSource, IAggregateRoot
     public string? Reliability { get; private set; }
     public string? Email { get; private set; }
 
+    /// <summary>The comment written when the lead was added in the admin, or the KeepinCRM comment (R-15, R-16).</summary>
+    public string? Note { get; private set; }
+
     /// <summary>The manager columns of the sheet at the first sync («Кто взял», «Результат звонка», …).</summary>
     public string? SheetNotes { get; private set; }
 
-    /// <summary>The last «Кто взял в работу» of the sheet that was applied, so the same value is applied only once.</summary>
+    /// <summary>Not written since R-12 (2026-12-09); the column is dropped in a later release.</summary>
     public string? SheetOwner { get; private set; }
 
-    /// <summary>The last «Результат звонка» of the sheet that was applied, so the same value is applied only once.</summary>
+    /// <summary>Not written since R-12 (2026-12-09); the column is dropped in a later release.</summary>
     public string? SheetResult { get; private set; }
 
-    /// <summary>False when the row disappeared from the sheet; the lead and its calls stay.</summary>
+    /// <summary>False when the row disappeared from the sheet or the lead was never in it; the lead and its calls stay.</summary>
     public bool InSheet { get; private set; }
+
+    /// <summary>The «Додати лід» attempt (R-15); a repeat with the same id returns this lead (unique).</summary>
+    public Guid? RequestId { get; private set; }
+
+    /// <summary>Hash of what the «Додати лід» request asked for; a repeat with other data answers 409.</summary>
+    public string? RequestHash { get; private set; }
 
     public UserId? OwnerUserId { get; private set; }
     public string? OwnerName { get; private set; }
     public DateTimeOffset? TakenAt { get; private set; }
     public LeadStage Stage { get; private set; }
     public string? LastResultName { get; private set; }
+
+    /// <summary>The outcome of <see cref="LastResultName"/>, for the colour of the table cell (R-19).</summary>
+    public LeadOutcome? LastOutcome { get; private set; }
+
+    /// <summary>The comment of the latest call that had one (R-19).</summary>
+    public string? LastComment { get; private set; }
+
     public DateTimeOffset? LastCallAt { get; private set; }
     public DateTimeOffset? NextContactAt { get; private set; }
     public int CallCount { get; private set; }
@@ -88,74 +103,6 @@ public sealed class Lead : DomainEventSource, IAggregateRoot
     public IReadOnlyList<LeadCall> Calls => _calls;
 
     public bool IsOpen => Stage is not (LeadStage.Client or LeadStage.Closed);
-
-    /// <summary>Overwrites the sheet fields; returns true when something changed.</summary>
-    public bool ApplySheet(LeadSheetRow row, DateTimeOffset now)
-    {
-        var changed = !InSheet
-                      || SourceId != row.SourceId
-                      || AddedOn != row.AddedOn
-                      || Category != Text(row.Category, LeadLimits.CategoryMaxLength)
-                      || Company != Text(row.Company, LeadLimits.ShortText)
-                      || Region != Text(row.Region, LeadLimits.ShortText)
-                      || Industry != Text(row.Industry, LeadLimits.ShortText)
-                      || Scale != Text(row.Scale, LeadLimits.LongText)
-                      || Signal != Text(row.Signal, LeadLimits.LongText)
-                      || SignalDate != row.SignalDate
-                      || FactOrPlan != Text(row.FactOrPlan, LeadLimits.ShortText)
-                      || SignalUrl != Text(row.SignalUrl, LeadLimits.LongText)
-                      || VolumeReason != Text(row.VolumeReason, LeadLimits.LongText)
-                      || Offer != Text(row.Offer, LeadLimits.LongText)
-                      || Website != Text(row.Website, LeadLimits.LongText)
-                      || Contacts != Text(row.Contacts, LeadLimits.LongText)
-                      || WhomToCall != Text(row.WhomToCall, LeadLimits.ShortText)
-                      || TenderCheck != Text(row.TenderCheck, LeadLimits.LongText)
-                      || CallReason != Text(row.CallReason, LeadLimits.LongText)
-                      || Reliability != Text(row.Reliability, LeadLimits.ShortText)
-                      || Email != Text(row.Email, LeadLimits.ShortText);
-
-        SourceId = row.SourceId;
-        NameKey = KeyOf(row.Company);
-        AddedOn = row.AddedOn;
-        Category = Text(row.Category, LeadLimits.CategoryMaxLength);
-        Company = Text(row.Company, LeadLimits.ShortText) ?? $"Лід {row.SourceId}";
-        Region = Text(row.Region, LeadLimits.ShortText);
-        Industry = Text(row.Industry, LeadLimits.ShortText);
-        Scale = Text(row.Scale, LeadLimits.LongText);
-        Signal = Text(row.Signal, LeadLimits.LongText);
-        SignalDate = row.SignalDate;
-        FactOrPlan = Text(row.FactOrPlan, LeadLimits.ShortText);
-        SignalUrl = Text(row.SignalUrl, LeadLimits.LongText);
-        VolumeReason = Text(row.VolumeReason, LeadLimits.LongText);
-        Offer = Text(row.Offer, LeadLimits.LongText);
-        Website = Text(row.Website, LeadLimits.LongText);
-        Contacts = Text(row.Contacts, LeadLimits.LongText);
-        WhomToCall = Text(row.WhomToCall, LeadLimits.ShortText);
-        TenderCheck = Text(row.TenderCheck, LeadLimits.LongText);
-        CallReason = Text(row.CallReason, LeadLimits.LongText);
-        Reliability = Text(row.Reliability, LeadLimits.ShortText);
-        Email = Text(row.Email, LeadLimits.ShortText);
-        InSheet = true;
-        SyncedAt = now;
-        return changed;
-    }
-
-    /// <summary>
-    /// «ТОВ "Ромашка"» and «тов  ромашка» give the same key: case, quotes and extra spaces are ignored, so the AI
-    /// rewriting the quotes does not make a new lead.
-    /// </summary>
-    public static string KeyOf(string company)
-    {
-        var text = new string(company.Select(c => "\"'«»„“”‘’`".Contains(c) ? ' ' : char.ToLowerInvariant(c)).ToArray());
-        var key = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return key.Length <= LeadLimits.ShortText ? key : key[..LeadLimits.ShortText];
-    }
-
-    public void MarkGoneFromSheet(DateTimeOffset now)
-    {
-        InSheet = false;
-        SyncedAt = now;
-    }
 
     public bool IsOwnedBy(UserId userId) => OwnerUserId == userId;
 
@@ -181,33 +128,39 @@ public sealed class Lead : DomainEventSource, IAggregateRoot
     }
 
     /// <summary>
-    /// «Кто взял в работу» of the sheet (owner, 2026-11-08): a new value naming a Brevi manager takes a free lead for
-    /// them, once. Giving the lead back in Brevi is not undone by the next sync, because the sheet value is not new.
-    /// A name without a manager is not remembered, so it applies once that manager exists. True when the lead was taken.
+    /// «Менеджер» of the table (R-14). <paramref name="owner"/> null frees the lead. Without <paramref name="byAdmin"/>
+    /// the actor only takes a free lead for himself or gives back his own; Admin (the director included) gives any open
+    /// lead to anybody or frees it. Assigning the same owner again changes nothing.
     /// </summary>
-    public bool ApplySheetOwner(string? sheetOwner, LeadPerson? manager, DateTimeOffset now)
+    public DomainResult AssignOwner(LeadPerson? owner, LeadPerson by, bool byAdmin, DateTimeOffset now)
     {
-        var owner = LeadLimits.Cut(sheetOwner, LeadLimits.NameMaxLength);
-        if (owner == SheetOwner) return false;
-        if (owner is not null && manager is null) return false;
-        SheetOwner = owner;
-        return manager is not null && OwnerUserId is null && IsOpen && TakeFor(manager, now);
-    }
+        if (owner is null)
+        {
+            if (OwnerUserId is null) return DomainResult.Success();
+            if (!byAdmin && OwnerUserId != by.UserId) return LeadErrors.ReleaseForbidden();
+            Release(now);
+            return DomainResult.Success();
+        }
 
-    /// <summary>
-    /// «Результат звонка» of the sheet (owner, 2026-11-08): a new value becomes a call of the manager who has the lead,
-    /// once; <paramref name="result"/> null (such as «Не звонили») only remembers the value. A closed lead or a lead of
-    /// somebody else is left as it is. Returns the call, or null when none was recorded.
-    /// </summary>
-    public LeadCall? ApplySheetCall(string sheetResult, LeadPerson by, LeadCallResult? result, string? comment,
-        DateTimeOffset? nextContactAt, DateTimeOffset at)
-    {
-        var value = LeadLimits.Cut(sheetResult, LeadLimits.ShortText);
-        if (value is null || value == SheetResult) return null;
-        SheetResult = value;
-        return result is not null && IsOpen && IsOwnedBy(by.UserId)
-            ? Call(by, result, comment, nextContactAt, at, null)
-            : null;
+        if (!byAdmin && owner.UserId != by.UserId) return LeadErrors.OnlyForSelf();
+        if (OwnerUserId == owner.UserId) return DomainResult.Success();
+        if (!IsOpen) return LeadErrors.Closed();
+        if (OwnerUserId is not null && !byAdmin) return LeadErrors.TakenBy(OwnerName);
+
+        if (OwnerUserId is null && owner.UserId == by.UserId)
+        {
+            Take(owner, now);
+            return DomainResult.Success();
+        }
+
+        var former = OwnerName;
+        OwnerUserId = owner.UserId;
+        OwnerName = owner.Name;
+        TakenAt = now;
+        if (Stage == LeadStage.New) Stage = LeadStage.InWork;
+        Touch(now);
+        Raise(new LeadOwnerAssigned(this, owner.Name, former));
+        return DomainResult.Success();
     }
 
     /// <summary>Gives the lead back to «Вільні»; calls stay, the next contact is cleared (R-04).</summary>
@@ -229,23 +182,18 @@ public sealed class Lead : DomainEventSource, IAggregateRoot
     public LeadCall RecordCall(LeadPerson by, LeadCallResult result, string? comment, DateTimeOffset? nextContactAt,
         DateTimeOffset now, RequestKey? request = null)
     {
-        var call = Call(by, result, comment, nextContactAt, now, request);
-        Raise(new LeadCallRecorded(this, result.Name, call.Comment, call.NextContactAt));
-        return call;
-    }
-
-    private LeadCall Call(LeadPerson by, LeadCallResult result, string? comment, DateTimeOffset? nextContactAt,
-        DateTimeOffset now, RequestKey? request)
-    {
         var next = result.Outcome.Closes() ? null : nextContactAt;
         var call = new LeadCall(by, result, comment, next, now, request);
         _calls.Add(call);
         Stage = result.Outcome.Stage();
         LastResultName = result.Name;
+        LastOutcome = result.Outcome;
+        if (call.Comment is not null) LastComment = call.Comment;
         LastCallAt = now;
         NextContactAt = next;
         CallCount++;
         Touch(now);
+        Raise(new LeadCallRecorded(this, result.Name, call.Comment, call.NextContactAt));
         return call;
     }
 

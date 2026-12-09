@@ -2,10 +2,15 @@ namespace Crm.Application.Features.Leads.Shared;
 
 public sealed record LeadPersonResponse(int UserId, string Name);
 
-/// <summary>A row of «Усі ліди» and of the «Мій день» queue.</summary>
+/// <summary>A row of the «Ліди» table and of the «Мій день» queue (R-19).</summary>
+/// <param name="SourceId">The sheet «ID»; null for a lead that was never in the sheet.</param>
+/// <param name="Source">`Sheet`, `KeepinCrm` or `Manual` (R-13).</param>
+/// <param name="LastOutcome">The outcome of the last result (`Retry`, `Callback`, `Talking`, `Offer`, `Client`, `Closed`) for its colour.</param>
+/// <param name="LastComment">The comment of the latest call that had one.</param>
+/// <param name="Contacts">Phones and other open contacts as written; the admin finds the phone in it.</param>
 public sealed record LeadSummaryResponse(
     long Id,
-    int SourceId,
+    int? SourceId,
     string Company,
     string? Category,
     string? Region,
@@ -20,7 +25,13 @@ public sealed record LeadSummaryResponse(
     int CallCount,
     DateOnly? AddedOn,
     bool InSheet,
-    int Version);
+    int Version,
+    string Source,
+    string? LastOutcome,
+    string? LastComment,
+    string? Contacts,
+    string? Email,
+    string? WhomToCall);
 
 /// <param name="Free">Counts for the filter chips; they ignore the chosen chip but follow search and category.</param>
 public sealed record LeadPageResponse(
@@ -43,9 +54,10 @@ public sealed record LeadCallResponse(
     DateTimeOffset? NextContactAt);
 
 /// <param name="OpenTaskId">The open «Подзвонити» task in «Мої завдання», if any.</param>
+/// <param name="Note">The comment written when the lead was added, or the KeepinCRM comment.</param>
 public sealed record LeadDetailResponse(
     long Id,
-    int SourceId,
+    int? SourceId,
     string Company,
     string? Category,
     string? CategoryDescription,
@@ -78,7 +90,12 @@ public sealed record LeadDetailResponse(
     int CallCount,
     long? OpenTaskId,
     IReadOnlyList<LeadCallResponse> Calls,
-    int Version);
+    int Version,
+    string Source,
+    long? KeepinCrmClientId,
+    string? Note,
+    string? LastOutcome,
+    string? LastComment);
 
 /// <summary>«Мій день» (R-09).</summary>
 /// <param name="Queue">Own open leads due by the end of today or never called: overdue and today first, then new.</param>
@@ -94,58 +111,5 @@ public sealed record LeadCallResultResponse(long Id, string Name, string Outcome
 
 public sealed record LeadCategoryResponse(string Code, string? Description, int Leads);
 
-public sealed record LeadSyncResponse(
-    int Rows,
-    int Added,
-    int Updated,
-    int Gone,
-    int Skipped,
-    DateTimeOffset At,
-    int Duplicates,
-    int Assigned,
-    int Calls,
-    string? Warning);
-
-public sealed record LeadSyncStateResponse(
-    DateTimeOffset? LastRunAt,
-    DateTimeOffset? LastSuccessAt,
-    int Rows,
-    int Added,
-    int Updated,
-    string? Error,
-    string? Warning);
-
-/// <summary>A manager row of «Зведення» for the period.</summary>
-/// <param name="ReachedPercent">Calls whose result is not «не дозвонились»-like, of all calls; null without calls.</param>
-/// <param name="Overdue">Own open leads whose next contact has passed (now, not the period).</param>
-public sealed record LeadManagerStatsResponse(
-    LeadPersonResponse Manager,
-    int InWork,
-    int Calls,
-    int? ReachedPercent,
-    int Offers,
-    int Clients,
-    int Overdue);
-
-public sealed record LeadCountResponse(string Name, int Count);
-
-public sealed record LeadIndustryStatsResponse(string Industry, IReadOnlyList<LeadCountResponse> Categories, int Total);
-
-/// <summary>«Адміністрування › Ліди»: the old «Сводка» (R-10).</summary>
-public sealed record LeadStatsResponse(
-    DateOnly From,
-    DateOnly To,
-    int Total,
-    int Free,
-    int InWork,
-    int Offer,
-    int Clients,
-    int Closed,
-    int Overdue,
-    int CallsInPeriod,
-    int AddedInPeriod,
-    IReadOnlyList<LeadManagerStatsResponse> Managers,
-    IReadOnlyList<LeadCountResponse> Results,
-    IReadOnlyList<LeadIndustryStatsResponse> Industries,
-    IReadOnlyList<string> Categories,
-    LeadSyncStateResponse? Sync);
+/// <summary>An active Manager the lead can be given to (R-14).</summary>
+public sealed record LeadManagerResponse(int UserId, string Name);

@@ -20,6 +20,7 @@ internal static class ScheduledTaskRunners
         new PpeSupplierPricesTaskRunner(),
         new PurchaseInvoicesTaskRunner(),
         new LeadsTaskRunner(),
+        new KeepinLeadsTaskRunner(),
     ];
 
     public static IReadOnlyList<IScheduledTaskRunner> All { get; } =

@@ -70,7 +70,7 @@ Aggregates (root → children): `EmbroiderySavedCalculation`; `EmbroiderySetting
 
 Uses the `Contracts` of: ActivityLog, Catalog, Counterparties, Identity, Media, Reference, Reminders. `Crm.Contracts` offers: `IQuoteReader`, `IEmbroideryCalculationReader`; it declares `IQuoteOrderLinks`, which Production implements. Implements Media's `IMediaFileUsageSource` and Counterparties' `ICustomerUsageSource`.
 
-Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../specs/crm/003-quotes/README.md)), embroidery prices, manager tasks, site requests and leads; deals («Угоди») are the separate module Deals. A КП, task or calculation keeps the client's ids (`QuoteCustomer`) and checks the client through its port `ICrmCustomerReader` over Counterparties' `ICustomerDirectory`. See the [feature map](../../features/crm/clients-and-quotes.md).
+Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../specs/crm/003-quotes/README.md)), embroidery prices, manager tasks, site requests, and leads with «Мій день» ([LEAD-001](../../specs/crm/006-leads/README.md)): one `Lead` aggregate whatever the source (AI sheet, KeepinCRM leads, the admin), with its own KeepinCRM lead source on the shared `KeepinCrm` section; deals («Угоди») are the separate module Deals. A КП, task or calculation keeps the client's ids (`QuoteCustomer`) and checks the client through its port `ICrmCustomerReader` over Counterparties' `ICustomerDirectory`. See the [feature map](../../features/crm/clients-and-quotes.md).
 
 ## Deals
 

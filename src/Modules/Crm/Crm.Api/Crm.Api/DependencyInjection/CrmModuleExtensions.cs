@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Crm.Api;
 using BuildingBlocks.Application.Validation;
 using Crm.Api.Endpoints.Mailboxes;
+using Crm.Api.Endpoints.MyDay;
 
 namespace Crm.Api.DependencyInjection;
 
@@ -31,5 +32,5 @@ public static class CrmModuleExtensions
             .MapLeadsEndpoints().MapMailboxesEndpoints().MapQuoteImportEndpoints().MapQuoteIntroTemplatesEndpoints()
             .MapQuoteIntroductionsEndpoints().MapQuoteLookupsEndpoints().MapQuoteSettingsEndpoints()
             .MapQuotesEndpoints().MapPublicSiteRequestsEndpoints().MapSiteRequestsEndpoints()
-            .MapManagerTasksEndpoints();
+            .MapManagerTasksEndpoints().MapMyDayEndpoints();
 }

@@ -39,6 +39,9 @@ internal static class CrmAccess
     /// <summary>«Ліди»: «Мій день» and «Усі ліди» (LEAD-001).</summary>
     public const string Leads = "access:leads";
 
+    /// <summary>«Мій день»: own leads and tasks for today, own tasks (LEAD-001 R-17, R-18).</summary>
+    public const string MyDay = "access:my-day";
+
     /// <summary>«Адміністрування › Ліди»: statistics, references; creating is «Синхронізувати зараз».</summary>
     public const string LeadStats = "access:lead-stats";
 

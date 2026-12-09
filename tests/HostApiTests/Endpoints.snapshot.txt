@@ -93,9 +93,11 @@ GET api/crm/lead-stats/call-results | getCrmLeadStatsCallResults | policy:access
 GET api/crm/lead-stats/categories | getCrmLeadCategories | policy:access:lead-stats
 GET api/crm/leads | getCrmLeads | policy:access:leads
 GET api/crm/leads/call-results | getCrmLeadCallResults | policy:access:leads
+GET api/crm/leads/managers | getCrmLeadManagers | policy:access:leads
 GET api/crm/leads/my-day | getCrmLeadsMyDay | policy:access:leads
 GET api/crm/leads/{id:long} | getCrmLead | policy:access:leads
 GET api/crm/mailboxes/google-callback | crmMailboxGoogleCallback | anonymous,rate-limit:PublicRead
+GET api/crm/my-day | getCrmMyDay | policy:access:my-day
 GET api/crm/quote-intro-templates | getCrmQuoteIntroTemplates | policy:access:quotes
 GET api/crm/quote-lookups/catalog | searchCrmQuoteCatalog | policy:access:quotes:view
 GET api/crm/quote-lookups/catalog/{productId:int}/composition | getCrmQuoteModelComposition | policy:access:quotes:view
@@ -266,10 +268,12 @@ POST api/crm/embroidery/calculations | saveCrmEmbroideryCalculation | policy:acc
 POST api/crm/embroidery/calculations/import | importCrmEmbroideryArchive | policy:access:embroidery,roles:Admin,body-limit:20000000,rate-limit:HeavyOperation
 POST api/crm/lead-stats/call-results | createCrmLeadCallResult | policy:access:lead-stats,action:edit
 POST api/crm/lead-stats/sync | syncCrmLeads | policy:access:lead-stats,policy:access:lead-stats:create,rate-limit:HeavyOperation
+POST api/crm/leads | createCrmLead | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/calls | recordCrmLeadCall | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/release | releaseCrmLead | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/take | takeCrmLead | policy:access:leads,action:edit
 POST api/crm/mailboxes/{userId:int}/connect | connectCrmMailbox | policy:access:quotes:view
+POST api/crm/my-day/tasks | createCrmMyDayTask | policy:access:my-day,action:edit
 POST api/crm/quote-import | importCrmQuotes | roles:Admin,rate-limit:HeavyOperation
 POST api/crm/quote-intro-templates | createCrmQuoteIntroTemplate | policy:access:quotes
 POST api/crm/quote-introductions | createCrmQuoteIntroduction | policy:access:quotes
@@ -407,6 +411,7 @@ PUT api/crm/embroidery/calculations/{id:long}/mockup | setCrmEmbroideryMockup | 
 PUT api/crm/embroidery/settings | saveCrmEmbroiderySettings | policy:access:embroidery-settings
 PUT api/crm/lead-stats/call-results/{id:long} | editCrmLeadCallResult | policy:access:lead-stats
 PUT api/crm/lead-stats/categories/{code} | editCrmLeadCategory | policy:access:lead-stats
+PUT api/crm/leads/{id:long}/owner | assignCrmLeadOwner | policy:access:leads
 PUT api/crm/quote-introductions/{id:long} | saveCrmQuoteIntroduction | policy:access:quotes
 PUT api/crm/quote-settings | saveCrmQuoteSettings | policy:access:quote-settings
 PUT api/crm/quotes/{id:long} | saveCrmQuote | policy:access:quotes

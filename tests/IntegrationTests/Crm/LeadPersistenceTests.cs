@@ -9,10 +9,10 @@ using Crm.Application.Features.Leads.Commands.ReleaseLead;
 using Crm.Application.Features.Leads.Commands.TakeLead;
 using Crm.Application.Features.Leads.Queries.GetLeadStats;
 using Crm.Application.Features.Leads.Queries.GetLeads;
-using Crm.Application.Features.Leads.Queries.GetMyDay;
+using Crm.Application.Features.Leads.Queries.GetLeadsMyDay;
 using Crm.Application.Features.Leads.Shared;
 using Crm.Application.Features.Leads.Shared.Access;
-using Crm.Application.Features.Leads.Shared.Sheet;
+using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Application.Abstractions.Leads;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Leads.Enums;
@@ -51,7 +51,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
     private async Task<LeadSyncResponse> Sync()
     {
         await using var db = Context();
-        var result = await new LeadSheetSync(db, _sheet, _staff, _clock, NullLogger<LeadSheetSync>.Instance).RunAsync(default);
+        var result = await new LeadSheetSync(db, _sheet, _clock, NullLogger<LeadSheetSync>.Instance).RunAsync(default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
         return result.Value;
     }
@@ -89,8 +89,6 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
     {
         var first = await Sync();
         Assert.That((first.Rows, first.Added, first.Updated, first.Gone), Is.EqualTo((3, 3, 0, 0)));
-        // «Кто взял в работу» = «Анастасия» took the lead for the manager «Анастасія».
-        Assert.That(first.Assigned, Is.EqualTo(1));
 
         var taken = (await Take(Anastasia, await IdOf(1))).Value;
         // The AI changed the IDs, rewrote the quotes and repeated one ID and one company: rows still match by name.
@@ -106,8 +104,6 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
             Assert.That((second.Rows, second.Added, second.Updated, second.Gone), Is.EqualTo((2, 0, 2, 1)));
             Assert.That(second.Duplicates, Is.EqualTo(1));
             Assert.That(second.Warning, Does.Contain("«ERC Київ» — рядки 3, 4"));
-            Assert.That(second.Warning, Does.Contain("«Олег»"));
-            Assert.That(second.Assigned, Is.EqualTo(0));
             Assert.That(lead.SourceId, Is.EqualTo(5));
             Assert.That(lead.Company, Is.EqualTo("«L&S Distributions»"));
             Assert.That(lead.OwnerUserId, Is.EqualTo(new UserId(17)));
@@ -122,42 +118,28 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
     }
 
     [Test]
-    public async Task SyncBringsTheSheetCallsOfManagersOnceWithACallTaskForANextContact()
+    public async Task TheSheetManagerColumnsNeitherTakeLeadsNorRecordCalls()
     {
+        // SC-07 (R-12): the sheet is only an inlet of companies.
         _sheet.Rows =
         [
             ["ID", "Дата добавления", "Кто взял в работу", "Предприятие", "Результат звонка", "Следующий контакт", "Комментарий"],
             ["1", "2026-08-19", "Вадим", "Альфа", "Вышли на ответственного", "4.11.26", "Просили КП"],
             ["2", "2026-08-19", "Анастасия", "Бета", "Отказ", null, "Є постачальник"],
-            ["3", "2026-08-19", "Анастасия", "Гама", "Не звонили", null, null],
-            ["4", "2026-08-19", "Анастасия", "Дельта", "Щось нове", null, null],
-            ["5", "2026-08-19", null, "Епсилон", "Не дозвонились", null, null],
         ];
 
         var first = await Sync();
-        var second = await Sync();
 
         await using var db = Context();
-        var leads = await db.Leads.Include(x => x.Calls).ToDictionaryAsync(x => x.Company);
-        var task = await db.ManagerTasks.SingleAsync();
+        var leads = await db.Leads.Include(x => x.Calls).ToListAsync();
         Assert.Multiple(() =>
         {
-            Assert.That((first.Assigned, first.Calls), Is.EqualTo((4, 2)));
-            Assert.That(first.Warning, Does.Contain("«Щось нове»"));
-            Assert.That((second.Assigned, second.Calls), Is.EqualTo((0, 0)), "the same sheet values apply once");
-
-            var alpha = leads["Альфа"];
-            Assert.That((alpha.OwnerUserId, alpha.Stage, alpha.CallCount), Is.EqualTo(((UserId?)new UserId(18), LeadStage.Talking, 1)));
-            Assert.That(alpha.Calls.Single().ResultName, Is.EqualTo("Вийшли на відповідального"));
-            Assert.That(alpha.Calls.Single().Comment, Is.EqualTo("У таблиці: «Вышли на ответственного». Просили КП"));
-            Assert.That(alpha.Calls.Single().At, Is.EqualTo(new DateTimeOffset(2026, 8, 19, 6, 0, 0, TimeSpan.Zero)));
-            Assert.That(alpha.NextContactAt, Is.EqualTo(new DateTimeOffset(2026, 11, 4, 7, 0, 0, TimeSpan.Zero)));
-            Assert.That((task.LeadId?.Value, task.AssigneeUserId, task.Title), Is.EqualTo(((long?)alpha.Id.Value, new UserId(18), "Подзвонити: Альфа")));
-
-            Assert.That((leads["Бета"].Stage, leads["Бета"].NextContactAt), Is.EqualTo((LeadStage.Closed, (DateTimeOffset?)null)));
-            Assert.That((leads["Гама"].OwnerUserId, leads["Гама"].CallCount), Is.EqualTo(((UserId?)new UserId(17), 0)));
-            Assert.That((leads["Дельта"].OwnerUserId, leads["Дельта"].CallCount), Is.EqualTo(((UserId?)new UserId(17), 0)));
-            Assert.That((leads["Епсилон"].OwnerUserId, leads["Епсилон"].CallCount), Is.EqualTo(((UserId?)null, 0)));
+            Assert.That(first.Added, Is.EqualTo(2));
+            Assert.That(first.Warning, Is.Null);
+            Assert.That(leads.Select(x => (x.OwnerUserId, x.CallCount, x.Stage)),
+                Is.All.EqualTo(((UserId?)null, 0, LeadStage.New)));
+            Assert.That(leads.Single(x => x.Company == "Альфа").SheetNotes, Does.Contain("Результат дзвінка: Вышли на ответственного"));
+            Assert.That(db.ManagerTasks.Count(), Is.EqualTo(0));
         });
     }
 
@@ -268,7 +250,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         await Call(Anastasia, later, "Передзвонити", _clock.Now.AddDays(4));
 
         await using var db = Context();
-        var day = (await new GetMyDayHandler(db, _clock).Handle(new GetMyDayQuery(Anastasia), default)).Value;
+        var day = (await new GetLeadsMyDayHandler(db, _clock).Handle(new GetLeadsMyDayQuery(Anastasia), default)).Value;
         var page = (await new GetLeadsHandler(db, _clock)
             .Handle(new GetLeadsQuery(Anastasia, "київ", "All", null, null, 1, 25), default)).Value;
         var free = (await new GetLeadsHandler(db, _clock)

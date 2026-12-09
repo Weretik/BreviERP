@@ -10081,7 +10081,7 @@
           "Leads"
         ],
         "summary": "Get CRM leads",
-        "description": "Requires access:leads (view). A page of «Усі ліди»: leads still in the sheet first, newest added first. Search matches the number, company, region, industry, contacts and owner. Chip counts follow search, category and stage but not the scope.",
+        "description": "Requires access:leads (view). A page of the «Ліди» table: leads gone from the sheet last, the rest newest added first; `source` filters by where the lead came from. Search matches the number, company, region, industry, contacts and owner. Chip counts follow search, category and stage but not the scope.",
         "operationId": "getCrmLeads",
         "parameters": [
           {
@@ -10129,6 +10129,13 @@
               "format": "int32",
               "default": 25
             }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10138,6 +10145,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LeadPageResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Create CRM lead",
+        "description": "Requires access:leads (edit). «Додати лід»: a lead with source `Manual`; company and phone are required, `takeForMe` takes it at once. A company that already has a lead (case, quotes and spaces ignored) answers 409 naming it. `requestId` is new for every form: a repeat returns the first lead (200), the same id with other data answers 409.",
+        "operationId": "createCrmLead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeadInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadDetailResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadDetailResponse"
                 }
               }
             }
@@ -10184,6 +10231,31 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/LeadCallResultResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/leads/managers": {
+      "get": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Get CRM lead managers",
+        "description": "Requires access:leads (view). Active (not blocked) users with the Manager role, by name: the choice of «Менеджер» in the leads table.",
+        "operationId": "getCrmLeadManagers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeadManagerResponse"
                   }
                 }
               }
@@ -10328,6 +10400,50 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RecordLeadCallInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/leads/{id}/owner": {
+      "put": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Assign CRM lead owner",
+        "description": "Requires access:leads (edit). Sets the manager of a lead; `ownerUserId` null frees it. A Manager takes only a free lead for himself (403 otherwise, 409 with the owner's name when taken) and frees only his own; Admin and the director give any open lead to any active Manager or free it. A change of owner deletes the open «Подзвонити» task. `version` as loaded; 409 when stale.",
+        "operationId": "assignCrmLeadOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignLeadOwnerInput"
               }
             }
           },
@@ -12191,6 +12307,60 @@
         "responses": {
           "200": {
             "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/my-day": {
+      "get": {
+        "tags": [
+          "MyDay"
+        ],
+        "summary": "Get CRM my day",
+        "description": "Requires access:my-day (view). «Мій день» of the signed-in user: own open leads never called or due before the end of the Kyiv day (overdue first), own open tasks due before the end of the day or urgent (overdue first, then urgent) with their group `FromManager`, `Crm` or `Own`, and the counts of free leads, overdue items and today's calls.",
+        "operationId": "getCrmMyDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/my-day/tasks": {
+      "post": {
+        "tags": [
+          "MyDay"
+        ],
+        "summary": "Create CRM my day task",
+        "description": "Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user; it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».",
+        "operationId": "createCrmMyDayTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnTaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -17597,6 +17767,26 @@
           }
         }
       },
+      "AssignLeadOwnerInput": {
+        "required": [
+          "ownerUserId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AssignReminderChatRequest": {
         "required": [
           "chatId",
@@ -19446,6 +19636,91 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "CreateLeadInput": {
+        "required": [
+          "requestId",
+          "company",
+          "phone",
+          "email",
+          "region",
+          "industry",
+          "whomToCall",
+          "comment",
+          "takeForMe"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "company": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "region": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "industry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whomToCall": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "takeForMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateOwnTaskInput": {
+        "required": [
+          "title",
+          "dueAt",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28362,7 +28637,12 @@
           "callCount",
           "openTaskId",
           "calls",
-          "version"
+          "version",
+          "source",
+          "keepinCrmClientId",
+          "note",
+          "lastOutcome",
+          "lastComment"
         ],
         "type": "object",
         "properties": {
@@ -28371,7 +28651,10 @@
             "format": "int64"
           },
           "sourceId": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "company": {
@@ -28565,6 +28848,34 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "source": {
+            "type": "string"
+          },
+          "keepinCrmClientId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastComment": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28588,6 +28899,68 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "LeadKeepinSyncResponse": {
+        "required": [
+          "received",
+          "added",
+          "linked",
+          "updated",
+          "skipped",
+          "warning",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LeadManagerResponse": {
+        "required": [
+          "userId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -28748,7 +29121,8 @@
           "results",
           "industries",
           "categories",
-          "sync"
+          "sync",
+          "keepinSync"
         ],
         "type": "object",
         "properties": {
@@ -28829,6 +29203,16 @@
                 "$ref": "#/components/schemas/LeadSyncStateResponse"
               }
             ]
+          },
+          "keepinSync": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LeadSyncStateResponse"
+              }
+            ]
           }
         }
       },
@@ -28850,7 +29234,13 @@
           "callCount",
           "addedOn",
           "inSheet",
-          "version"
+          "version",
+          "source",
+          "lastOutcome",
+          "lastComment",
+          "contacts",
+          "email",
+          "whomToCall"
         ],
         "type": "object",
         "properties": {
@@ -28859,7 +29249,10 @@
             "format": "int64"
           },
           "sourceId": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "company": {
@@ -28942,6 +29335,39 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "source": {
+            "type": "string"
+          },
+          "lastOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastComment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contacts": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whomToCall": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28954,9 +29380,8 @@
           "skipped",
           "at",
           "duplicates",
-          "assigned",
-          "calls",
-          "warning"
+          "warning",
+          "keepin"
         ],
         "type": "object",
         "properties": {
@@ -28988,18 +29413,20 @@
             "type": "integer",
             "format": "int32"
           },
-          "assigned": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "calls": {
-            "type": "integer",
-            "format": "int32"
-          },
           "warning": {
             "type": [
               "null",
               "string"
+            ]
+          },
+          "keepin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LeadKeepinSyncResponse"
+              }
             ]
           }
         }
@@ -29816,6 +30243,141 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "MyDayResponse": {
+        "required": [
+          "leads",
+          "tasks",
+          "freeLeads",
+          "overdue",
+          "callsToday",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "leads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeadSummaryResponse"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayTaskResponse"
+            }
+          },
+          "freeLeads": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "callsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayTaskResponse": {
+        "required": [
+          "id",
+          "number",
+          "title",
+          "description",
+          "status",
+          "lane",
+          "group",
+          "isUrgent",
+          "isOverdue",
+          "dueAt",
+          "author",
+          "customerPublicId",
+          "customerName",
+          "leadId",
+          "stepsTotal",
+          "stepsDone",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "isUrgent": {
+            "type": "boolean"
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "$ref": "#/components/schemas/TaskPersonResponse"
+          },
+          "customerPublicId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "stepsTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stepsDone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -49057,6 +49619,9 @@
     },
     {
       "name": "ManagerTasks"
+    },
+    {
+      "name": "MyDay"
     },
     {
       "name": "CustomerContacts"

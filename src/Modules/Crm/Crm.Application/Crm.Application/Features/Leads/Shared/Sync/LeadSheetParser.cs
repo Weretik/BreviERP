@@ -2,7 +2,7 @@ using Crm.Domain.Leads;
 using Crm.Domain.Leads.Errors;
 using Crm.Domain.Leads.ValueObjects;
 
-namespace Crm.Application.Features.Leads.Shared.Sheet;
+namespace Crm.Application.Features.Leads.Shared.Sync;
 
 /// <summary>
 /// Turns the rows of the leads tab into <see cref="LeadSheetRow"/> (LEAD-001 R-02). Columns are found by their header,
@@ -84,11 +84,7 @@ public static class LeadSheetParser
                 Cell(Column.Reliability),
                 Cell(Column.Email),
                 Notes(Cell(Column.Owner), Cell(Column.Status), Cell(Column.CallResult), Cell(Column.NextContact),
-                    Cell(Column.Comment)),
-                Cell(Column.Owner),
-                Cell(Column.CallResult),
-                Cell(Column.Comment),
-                Date(Cell(Column.NextContact))));
+                    Cell(Column.Comment))));
         }
 
         var duplicates = result
@@ -104,7 +100,10 @@ public static class LeadSheetParser
             ? date
             : null;
 
-    /// <summary>The manager columns of the sheet as they were before the admin, kept once on a new lead.</summary>
+    /// <summary>
+    /// The manager columns of the sheet as they were before the admin, kept once on a new lead. They no longer take the
+    /// lead or record a call (R-12).
+    /// </summary>
     private static string? Notes(string? owner, string? status, string? result, string? next, string? comment)
     {
         var lines = new List<string>();
