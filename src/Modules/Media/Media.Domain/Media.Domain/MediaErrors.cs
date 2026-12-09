@@ -18,6 +18,9 @@ public static class MediaErrors
     public static Error AltTooLong(int maxLength) =>
         Error.Validation("media.alt_too_long", $"Опис має бути не довший за {maxLength} символів.", "alt");
 
+    public static Error OnlyDocumentReplaced() =>
+        Error.Conflict("media.only_document_replaced", "Замінити вміст можна лише в документа.");
+
     public static Error FolderOwnParent() =>
         Error.Conflict("media.folder_own_parent", "Папку не можна перемістити саму в себе.");
 }

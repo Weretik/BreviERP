@@ -14,22 +14,23 @@ public sealed class UploadMediaFileHandler(
     IMediaStorage storage,
     MediaImagePreparer images,
     IMediaDocumentReader documents,
+    IMediaUsageReader usages,
     MediaUploadSettings settings,
     TimeProvider clock,
     ILogger<UploadMediaFileHandler> logger)
-    : ICommandHandler<UploadMediaFileCommand, Result<MediaFileResponse>>
+    : ICommandHandler<UploadMediaFileCommand, Result<UploadedMediaFileResponse>>
 {
-    public async ValueTask<Result<MediaFileResponse>> Handle(UploadMediaFileCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Result<UploadedMediaFileResponse>> Handle(UploadMediaFileCommand command, CancellationToken cancellationToken)
     {
         if (command.FolderId is { } folderId && !await db.Folders.AnyAsync(x => x.Id == new MediaFolderId(folderId), cancellationToken))
-            return Result<MediaFileResponse>.NotFound(FileMessages.FolderNotFound);
+            return Result<UploadedMediaFileResponse>.NotFound(FileMessages.FolderNotFound);
         var sourceKey = string.IsNullOrWhiteSpace(command.SourceKey) ? null : command.SourceKey.Trim();
         if (sourceKey is not null && await db.Files.AnyAsync(x => x.SourceKey == sourceKey, cancellationToken))
-            return Result<MediaFileResponse>.Conflict(FileMessages.SourceAlreadyImported);
+            return Result<UploadedMediaFileResponse>.Conflict(FileMessages.SourceAlreadyImported);
 
         // The name is checked before the CDN upload, so a rejected name leaves no file behind.
         var name = MediaNames.Normalize(command.DisplayName, MediaFile.FileNameMaxLength, "fileName");
-        if (name.IsFailure) return name.Error!.ToResult<MediaFileResponse>();
+        if (name.IsFailure) return name.Error!.ToResult<UploadedMediaFileResponse>();
 
         var targetFolderId = command.FolderId;
         if (targetFolderId is null && command.IsDocument)
@@ -40,6 +41,11 @@ public sealed class UploadMediaFileHandler(
             targetFolderId = passports.Value;
         }
 
+        // A PDF uploaded again under the same name replaces the stored one, so its links stay (CAT-020 R-14).
+        var existing = command.IsDocument && targetFolderId is { } documentFolder
+            ? await SameNameDocument.FindAsync(db, usages, new MediaFolderId(documentFolder), name.Value, cancellationToken)
+            : null;
+
         var content = await ReadAllAsync(command.Content, cancellationToken);
         var storageKey = $"/{settings.BaseFolder.Trim().Trim('/')}/{Guid.NewGuid():N}{UploadMediaFileCommand.Extensions[command.ContentType]}";
         string publicUrl;
@@ -48,6 +54,9 @@ public sealed class UploadMediaFileHandler(
 
         var now = clock.GetUtcNow();
         var pageCount = command.IsDocument ? CountPages(content, command.DisplayName) : null;
+        if (existing is not null)
+            return await ReplaceAsync(existing, command, storageKey, publicUrl, pageCount, now, cancellationToken);
+
         var file = MediaFile.Create(
             name.Value,
             targetFolderId is { } folder ? new MediaFolderId(folder) : null,
@@ -65,6 +74,30 @@ public sealed class UploadMediaFileHandler(
             file.SetImage(image.Width, image.Height, image.ThumbnailStorageKey, image.ThumbnailUrl, now);
 
         db.Files.Add(file);
+        await SaveOrCleanUpAsync(cancellationToken, storageKey, image?.ThumbnailStorageKey);
+        return Result.Success(new UploadedMediaFileResponse(MediaFileResponse.From(file), replaced: false));
+    }
+
+    /// <summary>The old CDN object goes only after the save; a failed delete leaves an orphan and a warning, not an error.</summary>
+    private async Task<Result<UploadedMediaFileResponse>> ReplaceAsync(MediaFile file, UploadMediaFileCommand command,
+        string storageKey, string publicUrl, int? pageCount, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var oldKey = file.StorageKey;
+        var replaced = file.ReplaceContent(command.ContentType, command.SizeInBytes, storage.ProviderName, storageKey,
+            publicUrl, pageCount, now);
+        if (replaced.IsFailure)
+        {
+            await TryDeleteAsync(storageKey);
+            return replaced.Error!.ToResult<UploadedMediaFileResponse>();
+        }
+
+        await SaveOrCleanUpAsync(cancellationToken, storageKey);
+        if (oldKey != storageKey) await TryDeleteAsync(oldKey);
+        return Result.Success(new UploadedMediaFileResponse(MediaFileResponse.From(file), replaced: true));
+    }
+
+    private async Task SaveOrCleanUpAsync(CancellationToken cancellationToken, params string?[] uploadedKeys)
+    {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -72,12 +105,10 @@ public sealed class UploadMediaFileHandler(
         catch
         {
             // The CDN already has the files; remove them so they do not stay without a library row.
-            await TryDeleteAsync(storageKey);
-            if (image?.ThumbnailStorageKey is { } thumbnailKey) await TryDeleteAsync(thumbnailKey);
+            foreach (var key in uploadedKeys)
+                if (key is not null) await TryDeleteAsync(key);
             throw;
         }
-
-        return Result.Success(MediaFileResponse.From(file));
     }
 
     /// <summary>A preview failure never blocks the upload: the photo stays unprocessed and the nightly backfill retries it.</summary>
@@ -113,6 +144,6 @@ public sealed class UploadMediaFileHandler(
     private async Task TryDeleteAsync(string key)
     {
         try { await storage.DeleteAsync(key, CancellationToken.None); }
-        catch (Exception cleanup) { logger.LogWarning(cleanup, "Could not remove orphan CDN file {StorageKey}", key); }
+        catch (Exception cleanup) { logger.LogWarning(cleanup, "Could not remove CDN file {StorageKey}; it stays as an orphan", key); }
     }
 }

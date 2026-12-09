@@ -23,6 +23,8 @@ public static class CorsRegistrationExtensions
                     .AllowAnyHeader()
                     .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                     .AllowCredentials()
+                    // The admin reads it after a 429 to wait for the rate limit window (CAT-020 bulk passport upload).
+                    .WithExposedHeaders("Retry-After")
                     .SetPreflightMaxAge(TimeSpan.FromMinutes(30));
             });
         });

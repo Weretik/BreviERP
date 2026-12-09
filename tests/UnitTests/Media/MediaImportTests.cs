@@ -62,7 +62,7 @@ public sealed class MediaImportTests
         });
     }
 
-    private static async Task<Result<global::Media.Application.Features.Files.Shared.MediaFileResponse>> Upload(MediaTestHarness media, string sourceKey)
+    private static async Task<Result<UploadedMediaFileResponse>> Upload(MediaTestHarness media, string sourceKey)
     {
         await using var content = new MemoryStream(MediaTestHarness.Jpeg);
         return await media.UploadHandler().Handle(
