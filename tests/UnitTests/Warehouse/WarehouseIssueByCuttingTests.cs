@@ -164,6 +164,33 @@ public sealed class WarehouseIssueByCuttingTests
     }
 
     [Test]
+    public async Task An_issue_larger_than_the_stock_is_refused_with_the_shortage_and_changes_nothing()
+    {
+        using var workshop = Workshop();
+        await Receive(workshop, Chief, "Opening", 10m);
+        var (orderId, itemId, version) = await Order(workshop);
+        var operationId = Guid.NewGuid();
+
+        // 6 m and 6 m of the same pair: 12 m asked, 10 m on the shelf.
+        var refused = await IssueCut(workshop, Chief, orderId, itemId, version, 3,
+            [L("темно-сірий", "Темно-сірий", 6m), L(null, "Темно-сірий", 6m, layer: "Lining")], operationId);
+        workshop.Db.ChangeTracker.Clear(); // a request is one scope: the refused attempt leaves nothing behind
+        var exact = await IssueCut(workshop, Chief, orderId, itemId, version, 3,
+            [L("темно-сірий", "Темно-сірий", 10m)]);
+        var list = await List(workshop, Chief);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused.Status, Is.EqualTo(ResultStatus.Invalid));
+            Assert.That(refused.ValidationErrors.Single().ErrorMessage, Is.EqualTo("Не вистачає 2 м: на складі 10 м."));
+            Assert.That(exact.IsSuccess, Is.True, "all the stock may be issued");
+            Assert.That(Pair(list, "Темно-сірий").Meters, Is.EqualTo(0m));
+        });
+        workshop.Db.ChangeTracker.Clear();
+        Assert.That(workshop.Db.StockOperations.Any(x => x.Id == new global::Warehouse.Domain.Stock.Movements.Identifiers.StockOperationId(operationId)), Is.False, "a refusal records no operation");
+    }
+
+    [Test]
     public void The_plan_of_a_cut_is_rounded_half_up_to_hundredths()
     {
         Assert.Multiple(() =>
