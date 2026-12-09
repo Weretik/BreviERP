@@ -4577,180 +4577,6 @@
         }
       }
     },
-    "/api/reference/suppliers": {
-      "get": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "List suppliers",
-        "operationId": "getSuppliers",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SupplierRowDTO"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "Create a supplier with a client supplied ID",
-        "operationId": "createSupplier",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSupplierRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int32"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/reference/suppliers/{id}": {
-      "put": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "Update a supplier",
-        "description": "Manual suppliers only. For a KeepinCRM supplier (keepinCrmId set) it returns 400; use updateSupplierBreviFields.",
-        "operationId": "updateSupplier",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSupplierRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "Delete a supplier",
-        "operationId": "deleteSupplier",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/reference/suppliers/{id}/brevi-fields": {
-      "put": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "Change the fields Brevi always owns",
-        "description": "isActive («Використовувати в проєкті») and notes, for any supplier including a KeepinCRM one.",
-        "operationId": "updateSupplierBreviFields",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSupplierBreviFieldsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/reference/suppliers/keepin-sync": {
-      "post": {
-        "tags": [
-          "Suppliers"
-        ],
-        "summary": "Refresh suppliers from KeepinCRM",
-        "description": "Reads GET /v1/suppliers from KeepinCRM page by page. A linked supplier is refreshed by keepinCrmId, an unlinked supplier with the same name (ignoring case, punctuation and ТОВ/ФОП) is linked, the rest are created. isActive and notes are never changed; nothing is deleted. Safe to repeat. The daily Cloud Run job runs the same use case.",
-        "operationId": "syncSuppliersFromKeepinCrm",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KeepinCrmSupplierSyncResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/production/archive": {
       "get": {
         "tags": [
@@ -9612,342 +9438,6 @@
         }
       }
     },
-    "/api/crm/customers/{customerId}/contacts": {
-      "post": {
-        "tags": [
-          "CustomerContacts"
-        ],
-        "summary": "Create CRM customer contact",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "createCrmCustomerContact",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SaveCustomerContactRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/crm/customers/{customerId}/contacts/{contactId}": {
-      "put": {
-        "tags": [
-          "CustomerContacts"
-        ],
-        "summary": "Revise CRM customer contact",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "reviseCrmCustomerContact",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "contactId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SaveCustomerContactRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/crm/customers": {
-      "get": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "List CRM customers in the owner scope",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "getCrmCustomers",
-        "parameters": [
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "active",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 25
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CrmCustomerPageResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Create CRM customer",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "createCrmCustomer",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCustomerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/crm/customers/{customerId}": {
-      "get": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Get CRM customer",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "getCrmCustomer",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Revise CRM customer",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "reviseCrmCustomer",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviseCustomerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/crm/customers/{customerId}/merge": {
-      "post": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Merge CRM customers",
-        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
-        "operationId": "mergeCrmCustomers",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MergeCustomersRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerDetail"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/crm/customers/keepin-sync": {
-      "post": {
-        "tags": [
-          "Customers"
-        ],
-        "summary": "Sync CRM customers from KeepinCRM CRM",
-        "description": "Admin or Manager. Reads every KeepinCRM client (GET /clients, q[lead_false]=true) and brings Brevi clients in line, matched only by the external identity keepincrm/client/id. dryRun (default true) saves nothing. removeUnlinked is Admin-only and is for the one-time transfer - Brevi clients without a KeepinCRM link are deleted, those used by quotes or custom sewing are hidden. The daily brevierp-sync step keepin-clients runs the same use case with dryRun false and removeUnlinked false.",
-        "operationId": "syncCrmCustomersFromKeepinCrm",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncKeepinCrmClientsRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KeepinCrmClientSyncResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/crm/embroidery/form": {
       "get": {
         "tags": [
@@ -12650,6 +12140,516 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TaskDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/contacts": {
+      "post": {
+        "tags": [
+          "CustomerContacts"
+        ],
+        "summary": "Create customer contact",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "createCounterpartyCustomerContact",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/contacts/{contactId}": {
+      "put": {
+        "tags": [
+          "CustomerContacts"
+        ],
+        "summary": "Revise customer contact",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "reviseCounterpartyCustomerContact",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "List customers in the owner scope",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "getCounterpartyCustomers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmCustomerPageResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Create customer",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "createCounterpartyCustomer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get customer",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "getCounterpartyCustomer",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Revise customer",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "reviseCounterpartyCustomer",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/merge": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Merge customers",
+        "description": "Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.",
+        "operationId": "mergeCounterpartyCustomers",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeCustomersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/keepin-sync": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Sync customers from KeepinCRM",
+        "description": "Admin or Manager. Reads every KeepinCRM client (GET /clients, q[lead_false]=true) and brings Brevi clients in line, matched only by the external identity keepincrm/client/id. dryRun (default true) saves nothing. removeUnlinked is Admin-only and is for the one-time transfer - Brevi clients without a KeepinCRM link are deleted, those used by quotes or custom sewing are hidden. The daily brevierp-sync step keepin-clients runs the same use case with dryRun false and removeUnlinked false.",
+        "operationId": "syncCounterpartyCustomersFromKeepinCrm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncKeepinCrmClientsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeepinCrmClientSyncResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/suppliers": {
+      "get": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "List suppliers",
+        "operationId": "getCounterpartySuppliers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierRowDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "Create a supplier with a client supplied ID",
+        "operationId": "createCounterpartySupplier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/suppliers/{id}": {
+      "put": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "Update a supplier",
+        "description": "Manual suppliers only. For a KeepinCRM supplier (keepinCrmId set) it returns 400; use updateCounterpartySupplierBreviFields.",
+        "operationId": "updateCounterpartySupplier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "Delete a supplier",
+        "operationId": "deleteCounterpartySupplier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/counterparties/suppliers/{id}/brevi-fields": {
+      "put": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "Change the fields Brevi always owns",
+        "description": "isActive («Використовувати в проєкті») and notes, for any supplier including a KeepinCRM one.",
+        "operationId": "updateCounterpartySupplierBreviFields",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierBreviFieldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/counterparties/suppliers/keepin-sync": {
+      "post": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "Refresh suppliers from KeepinCRM",
+        "description": "Reads GET /v1/suppliers from KeepinCRM page by page. A linked supplier is refreshed by keepinCrmId, an unlinked supplier with the same name (ignoring case, punctuation and ТОВ/ФОП) is linked, the rest are created. isActive and notes are never changed; nothing is deleted. Safe to repeat. The daily Cloud Run job runs the same use case.",
+        "operationId": "syncCounterpartySuppliersFromKeepinCrm",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeepinCrmSupplierSyncResult"
                 }
               }
             }
@@ -47883,9 +47883,6 @@
       "name": "OtherCostPricing"
     },
     {
-      "name": "Suppliers"
-    },
-    {
       "name": "WorkshopArchive"
     },
     {
@@ -47961,12 +47958,6 @@
       "name": "FinanceTransfers"
     },
     {
-      "name": "CustomerContacts"
-    },
-    {
-      "name": "Customers"
-    },
-    {
       "name": "Embroidery"
     },
     {
@@ -48004,6 +47995,15 @@
     },
     {
       "name": "ManagerTasks"
+    },
+    {
+      "name": "CustomerContacts"
+    },
+    {
+      "name": "Customers"
+    },
+    {
+      "name": "Suppliers"
     },
     {
       "name": "ProductOverview"
