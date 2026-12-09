@@ -1,7 +1,7 @@
 using Ai.Contracts.Prompts;
 using Purchasing.Infrastructure.Adapters.Accounting;
 using Purchasing.Infrastructure.Adapters.Ai;
-using Purchasing.Infrastructure.Adapters.Reference;
+using Purchasing.Infrastructure.Adapters.Counterparties;
 using Purchasing.Infrastructure.Adapters.Scheduling;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

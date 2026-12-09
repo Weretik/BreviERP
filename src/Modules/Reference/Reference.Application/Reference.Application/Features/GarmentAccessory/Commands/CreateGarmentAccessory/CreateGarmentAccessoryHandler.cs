@@ -1,7 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Application.Features.GarmentAccessory.Shared;
 using Reference.Domain.GarmentAccessories;
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using GarmentAccessoryEntity = Reference.Domain.GarmentAccessories.GarmentAccessory;
 using Reference.Application.Abstractions;
 using BuildingBlocks.Application;
@@ -11,7 +11,7 @@ namespace Reference.Application.Features.GarmentAccessory.Commands.CreateGarment
 
 public sealed class CreateGarmentAccessoryHandler(
     IReferenceRepository<GarmentAccessoryEntity> repository,
-    IReferenceReadRepository<SupplierEntity> supplierRepository,
+    ISupplierDirectory suppliers,
     TimeProvider timeProvider)
     : ICommandHandler<CreateGarmentAccessoryCommand, Result<int>>
 {
@@ -20,8 +20,7 @@ public sealed class CreateGarmentAccessoryHandler(
         CancellationToken cancellationToken)
     {
         var request = command.Request;
-        var supplier = await supplierRepository.FirstOrDefaultAsync(
-            new SupplierByNameSpec(request.SupplierName.Trim()), cancellationToken);
+        var supplier = await suppliers.FindByNameAsync(request.SupplierName.Trim(), cancellationToken);
         var code = GarmentAccessoryEntity.NormalizeCode(request.Code);
 
         var errors = new List<ValidationError>();
@@ -36,7 +35,7 @@ public sealed class CreateGarmentAccessoryHandler(
 
         var created = GarmentAccessoryEntity.Create(
             new GarmentAccessoryId(request.Id),
-            GarmentAccessoryDetailsFactory.From(request, supplier!.Id),
+            GarmentAccessoryDetailsFactory.From(request, new SupplierId(supplier!.Id)),
             MoneyAmount.From(request.Price),
             KyivDate.Today(timeProvider));
         if (created.IsFailure) return created.Error!.ToResult<int>();

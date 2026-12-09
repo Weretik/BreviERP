@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="../CatalogImport/CatalogImport.csproj" />
     <ProjectReference Include="../../Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="../../Modules/Counterparties/Counterparties.Infrastructure/Counterparties.Infrastructure/Counterparties.Infrastructure.csproj" />
     <ProjectReference Include="../../Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Reference.Infrastructure.csproj" />
     <ProjectReference Include="../../Modules/Identity/Identity.Contracts/Identity.Contracts/Identity.Contracts.csproj" />
   </ItemGroup>

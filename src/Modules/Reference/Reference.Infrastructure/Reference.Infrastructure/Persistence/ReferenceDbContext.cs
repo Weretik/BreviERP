@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using BuildingBlocks.Infrastructure.Database;
 using BuildingBlocks.Infrastructure.Outbox;
 using Reference.Domain.FabricColors;
@@ -6,7 +7,6 @@ using Reference.Domain.PricingParameters;
 using Reference.Domain.ProductSections;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.GarmentPartOperations;
-using Reference.Domain.Suppliers;
 using Reference.Application.Abstractions;
 using Reference.Domain.Fabrics;
 using Reference.Domain.GarmentParts;
@@ -26,7 +26,6 @@ public partial class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opt
     public DbSet<GarmentAccessory> GarmentAccessories => Set<GarmentAccessory>();
     public DbSet<GarmentPart> GarmentParts => Set<GarmentPart>();
     public DbSet<GarmentPartOperation> GarmentPartOperations => Set<GarmentPartOperation>();
-    public DbSet<Supplier> Suppliers => Set<Supplier>();
 
     public void DiscardChanges() => ChangeTracker.Clear();
 

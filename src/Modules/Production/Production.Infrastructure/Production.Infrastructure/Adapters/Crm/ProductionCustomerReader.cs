@@ -1,4 +1,4 @@
-using Crm.Contracts.Customers;
+using Counterparties.Contracts.Customers;
 using Production.Application.Abstractions.Sales;
 
 namespace Production.Infrastructure.Adapters.Crm;

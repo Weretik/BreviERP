@@ -1,3 +1,4 @@
+using Counterparties.Infrastructure.DependencyInjection;
 using Crm.Infrastructure.DependencyInjection;
 using Accounting.Infrastructure.DependencyInjection;
 using Catalog.Infrastructure.DependencyInjection;
@@ -39,6 +40,7 @@ public static class SeedHostServicesExtensions
                 typeof(Identity.Application.IdentityApplicationAssemblyMarker).Assembly,
                 typeof(Catalog.Application.CatalogApplicationAssemblyMarker).Assembly,
                 typeof(Crm.Application.CrmApplicationAssemblyMarker).Assembly,
+                typeof(Counterparties.Application.CounterpartiesApplicationAssemblyMarker).Assembly,
                 typeof(Reference.Application.ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(Reminders.Application.RemindersApplicationAssemblyMarker).Assembly,
                 typeof(Scheduling.Application.SchedulingApplicationAssemblyMarker).Assembly,
@@ -63,6 +65,8 @@ public static class SeedHostServicesExtensions
         services.AddAccountingInfrastructure(configuration);
         services.AddCatalogInfrastructure(configuration);
         services.AddCrmInfrastructure(configuration);
+        // Counterparties after Crm and Reference: its first migration copies their clients and suppliers (CP-001).
+        services.AddCounterpartiesInfrastructure(configuration);
         services.AddRemindersInfrastructure(configuration);
         services.AddSchedulingInfrastructure(configuration);
         services.AddMediaInfrastructure(configuration);

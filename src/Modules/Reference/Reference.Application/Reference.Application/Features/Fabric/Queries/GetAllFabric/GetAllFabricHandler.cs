@@ -1,13 +1,12 @@
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using FabricEntity = Reference.Domain.Fabrics.Fabric;
 using Reference.Application.Abstractions;
-using Reference.Application.Features.Supplier.Queries.GetSuppliers;
 
 namespace Reference.Application.Features.Fabric.Queries.GetAllFabric;
 
 public sealed class GetAllFabricHandler(
     IReferenceReadRepository<FabricEntity> referenceRepository,
-    IReferenceReadRepository<SupplierEntity> supplierRepository)
+    ISupplierDirectory supplierDirectory)
     : IQueryHandler<GetAllFabricQuery, Result<List<FabricRowDTO>>>
 {
     public async ValueTask<Result<List<FabricRowDTO>>> Handle(
@@ -19,7 +18,7 @@ public sealed class GetAllFabricHandler(
         if (fabrics is { Count: 0 })
             return Result.NotFound();
 
-        var suppliers = await supplierRepository.ListAsync(new GetSuppliersSpec(), cancellationToken);
+        var suppliers = await supplierDirectory.ListAsync(cancellationToken);
         var supplierNamesById = suppliers.ToDictionary(x => x.Id, x => x.Name);
 
         var result = fabrics

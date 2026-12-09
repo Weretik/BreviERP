@@ -1,0 +1,55 @@
+using ActivityLog.Contracts.Activity;
+using BuildingBlocks.Infrastructure.Database;
+using BuildingBlocks.Infrastructure.DomainEvents;
+using BuildingBlocks.Infrastructure.Outbox;
+using Counterparties.Application.Abstractions.Customers;
+using Counterparties.Application.Abstractions.Suppliers;
+using Counterparties.Application.Features.Activity.EventHandlers;
+using Counterparties.Contracts.Customers;
+using Counterparties.Contracts.Suppliers;
+using Counterparties.Infrastructure.Contracts.Customers;
+using Counterparties.Infrastructure.Contracts.Suppliers;
+using Counterparties.Infrastructure.Persistence;
+using Counterparties.Infrastructure.Persistence.Repositories;
+using Counterparties.Infrastructure.Persistence.Repositories.Customers;
+using Counterparties.Infrastructure.Persistence.Seeding.Suppliers;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Counterparties.Infrastructure.DependencyInjection;
+
+public static class CounterpartiesInfrastructureExtensions
+{
+    /// <summary>
+    /// DbContext of schema <c>counterparties</c>, its migrator, the KeepinCRM syncs and the Contracts for other modules.
+    /// Register it after Crm and Reference: its first migration copies clients and suppliers from their schemas.
+    /// </summary>
+    public static IServiceCollection AddCounterpartiesInfrastructure(this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connection = configuration.GetConnectionString("Default")
+                         ?? throw new InvalidOperationException("Missing ConnectionStrings:Default");
+        services.AddDomainEvents();
+        services.AddScoped<IActivityDescriber, CustomerActivity>();
+        services.AddScoped<IActivityDescriber, SupplierActivity>();
+        services.AddDbContext<CounterpartiesDbContext>((provider, options) => options
+            .UseNpgsql(connection, x => x.MigrationsHistoryTable("__EFMigrationsHistory", CounterpartiesDbContext.Schema))
+            .AddDomainEvents(provider));
+        services.AddScoped<IDatabaseMigrator, DbMigrator<CounterpartiesDbContext>>();
+        services.AddOutbox<CounterpartiesDbContext>();
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddScoped<ICustomerReadRepository, CustomerReadRepository>();
+        services.AddScoped<ICustomerMutationStore, CustomerMutationStore>();
+        services.AddScoped<SupplierRepository>();
+        services.AddScoped<ISupplierRepository>(provider => provider.GetRequiredService<SupplierRepository>());
+        services.AddScoped<ISupplierReadRepository>(provider => provider.GetRequiredService<SupplierRepository>());
+        services.AddCounterpartiesKeepinCrmSync(configuration);
+        services.AddScoped<ISeeder, SupplierSeeder>();
+
+        // Counterparties.Contracts for other modules (ADR-0006).
+        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
+        services.AddScoped<ISupplierDirectory, SupplierDirectory>();
+        services.AddScoped<ISupplierRegistry, SupplierRegistry>();
+        return services;
+    }
+}

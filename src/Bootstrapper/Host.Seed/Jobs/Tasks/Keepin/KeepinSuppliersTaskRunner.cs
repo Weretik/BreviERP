@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Reference.Application.Features.Supplier.Commands.SyncKeepinCrmSuppliers;
+using Counterparties.Application.Features.Suppliers.Commands.SyncKeepinCrmSuppliers;
 
 namespace Host.Seed.Jobs.Tasks.Keepin;
 

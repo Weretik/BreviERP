@@ -1,5 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Application.Features.GarmentAccessory.Shared;
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using GarmentAccessoryEntity = Reference.Domain.GarmentAccessories.GarmentAccessory;
 using Reference.Application.Abstractions;
 using Reference.Application.Abstractions.Pricing;
@@ -9,7 +10,7 @@ namespace Reference.Application.Features.GarmentAccessory.Commands.UpdateGarment
 
 public sealed class UpdateGarmentAccessoryHandler(
     IReferenceRepository<GarmentAccessoryEntity> repository,
-    IReferenceReadRepository<SupplierEntity> supplierRepository,
+    ISupplierDirectory suppliers,
     TimeProvider timeProvider)
     : ICommandHandler<UpdateGarmentAccessoryCommand, Result>
 {
@@ -23,8 +24,7 @@ public sealed class UpdateGarmentAccessoryHandler(
             return Result.NotFound();
 
         var request = command.Request;
-        var supplier = await supplierRepository.FirstOrDefaultAsync(
-            new SupplierByNameSpec(request.SupplierName.Trim()), cancellationToken);
+        var supplier = await suppliers.FindByNameAsync(request.SupplierName.Trim(), cancellationToken);
 
         if (supplier is null)
             return Result.Invalid([new ValidationError("Request.SupplierName", "Постачальника з такою назвою не знайдено.")]);
@@ -33,7 +33,7 @@ public sealed class UpdateGarmentAccessoryHandler(
         if (code is not null && await repository.AnyAsync(new GarmentAccessoryByCodeSpec(code, command.Id), cancellationToken))
             return Result.Invalid([new ValidationError("Request.Code", "Фурнітура з таким кодом уже існує.")]);
 
-        entity.ApplyDetails(GarmentAccessoryDetailsFactory.From(request, supplier.Id));
+        entity.ApplyDetails(GarmentAccessoryDetailsFactory.From(request, new SupplierId(supplier.Id)));
         var price = MoneyAmount.From(request.Price);
         if (entity.Price != price)
             entity.SetPrice(price, KyivDate.Today(timeProvider));

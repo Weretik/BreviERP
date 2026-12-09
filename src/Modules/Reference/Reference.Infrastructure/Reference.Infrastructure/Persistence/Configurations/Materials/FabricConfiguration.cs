@@ -1,6 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.GarmentPartOperations;
-using Reference.Domain.Suppliers;
 using Reference.Infrastructure.Persistence;
 using Reference.Domain.Fabrics;
 
@@ -47,10 +47,8 @@ public sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
         builder.Property(x => x.ProviderId)
             .IsRequired();
 
-        builder.HasOne<Supplier>()
-            .WithMany()
-            .HasForeignKey(x => x.ProviderId)
-            .IsRequired();
+        // The supplier lives in «Контрагенти» (another schema), so there is no foreign key, only the index (CP-001 R-04).
+        builder.HasIndex(x => x.ProviderId);
     }
 }
 

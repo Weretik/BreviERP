@@ -1,5 +1,4 @@
-using Accounting.Infrastructure.Adapters.Crm;
-using Accounting.Infrastructure.Adapters.Reference;
+using Accounting.Infrastructure.Adapters;
 using Accounting.Contracts.Payments;
 using Accounting.Infrastructure.Contracts.Payments;
 using Accounting.Application.Abstractions;

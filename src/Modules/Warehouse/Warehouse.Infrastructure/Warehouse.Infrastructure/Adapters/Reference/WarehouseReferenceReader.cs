@@ -1,6 +1,6 @@
 using Reference.Contracts.FabricColors;
 using Reference.Contracts.Fabrics;
-using Reference.Contracts.Suppliers;
+using Counterparties.Contracts.Suppliers;
 
 using Warehouse.Application.Abstractions;
 

@@ -115,6 +115,10 @@ public static class AccessCatalog
         // ACC-002 R-01: giving, changing and deleting tasks is «Завдання менеджерам» in «Адміністрування».
         new(Tasks, Service, "Мої завдання", VE, Grant((RoleNames.Admin, VE), (RoleNames.Manager, VE)),
             Labels: new(View: "Бачить свої завдання", Edit: "Змінювати статус і відмічати кроки")),
+        // CP-001 R-09: «Контрагенти» (clients and suppliers) moved here from «Загальні довідники»; the key stays, so saved
+        // roles keep what they had.
+        new(Counterparties, Service, "Контрагенти", All,
+            Grant((RoleNames.Admin, All), (RoleNames.Manager, All))),
 
         new(ProductionOrders, Workshop, "Виробничі завдання", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),
@@ -166,8 +170,6 @@ public static class AccessCatalog
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.Accountant, V))),
         new(Operations, References, "Операції", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.Accountant, V))),
-        new(Counterparties, References, "Контрагенти", All,
-            Grant((RoleNames.Admin, All), (RoleNames.Manager, All))),
         new(PricingParameters, References, "Параметри ціноутворення", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.Accountant, V))),
         new(PriceImport, References, "Імпорт цін", All,

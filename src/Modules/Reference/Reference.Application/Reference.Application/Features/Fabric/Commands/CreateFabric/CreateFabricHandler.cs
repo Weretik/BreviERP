@@ -1,7 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Application.Features.Fabric.Shared;
 using Reference.Domain.GarmentAccessories;
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using FabricEntity = Reference.Domain.Fabrics.Fabric;
 using Reference.Application.Abstractions;
 using Reference.Domain.Fabrics;
@@ -12,7 +12,7 @@ namespace Reference.Application.Features.Fabric.Commands.CreateFabric;
 
 public sealed class CreateFabricHandler(
     IReferenceRepository<FabricEntity> repository,
-    IReferenceReadRepository<SupplierEntity> supplierRepository,
+    ISupplierDirectory suppliers,
     TimeProvider timeProvider)
     : ICommandHandler<CreateFabricCommand, Result<int>>
 {
@@ -21,8 +21,7 @@ public sealed class CreateFabricHandler(
         CancellationToken cancellationToken)
     {
         var request = command.Request;
-        var supplier = await supplierRepository.FirstOrDefaultAsync(
-            new SupplierByNameSpec(request.ProviderName.Trim()), cancellationToken);
+        var supplier = await suppliers.FindByNameAsync(request.ProviderName.Trim(), cancellationToken);
         var code = FabricEntity.NormalizeCode(request.Code);
 
         var errors = new List<ValidationError>();
@@ -37,7 +36,7 @@ public sealed class CreateFabricHandler(
 
         var created = FabricEntity.Create(
             new FabricId(request.Id),
-            FabricDetailsFactory.From(request, supplier!.Id),
+            FabricDetailsFactory.From(request, new SupplierId(supplier!.Id)),
             MoneyAmount.From(request.Price),
             KyivDate.Today(timeProvider));
         if (created.IsFailure) return created.Error!.ToResult<int>();

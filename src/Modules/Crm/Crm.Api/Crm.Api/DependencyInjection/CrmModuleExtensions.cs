@@ -1,4 +1,3 @@
-using Crm.Api.Endpoints.Customers;
 using Crm.Api.Endpoints.Embroidery;
 using Crm.Api.Endpoints.Leads;
 using Crm.Api.Endpoints.Quotes;
@@ -28,7 +27,7 @@ public static class CrmModuleExtensions
 
     /// <summary>Maps the Crm module's HTTP endpoints.</summary>
     public static IEndpointRouteBuilder MapCrmEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapCustomerContactsEndpoints().MapCustomersEndpoints().MapEmbroideryEndpoints().MapLeadStatsEndpoints()
+        app.MapEmbroideryEndpoints().MapLeadStatsEndpoints()
             .MapLeadsEndpoints().MapMailboxesEndpoints().MapQuoteImportEndpoints().MapQuoteIntroTemplatesEndpoints()
             .MapQuoteIntroductionsEndpoints().MapQuoteLookupsEndpoints().MapQuoteSettingsEndpoints()
             .MapQuotesEndpoints().MapPublicSiteRequestsEndpoints().MapSiteRequestsEndpoints()

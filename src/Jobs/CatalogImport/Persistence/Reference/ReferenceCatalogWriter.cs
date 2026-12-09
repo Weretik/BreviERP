@@ -1,16 +1,19 @@
 using CatalogImport.Execution;
 using CatalogImport.Planning;
+using Counterparties.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Reference.Infrastructure.Persistence;
 
 namespace CatalogImport.Persistence;
 
-public sealed class ReferenceCatalogWriter(ReferenceDbContext db, SourceMappingWriter mappings)
+public sealed class ReferenceCatalogWriter(ReferenceDbContext db, CounterpartiesDbContext counterparties,
+    SourceMappingWriter mappings)
 {
     public async Task<ReferenceImportResult> WriteAsync(CatalogImportPlan plan, CatalogImportReport report,
         CancellationToken cancellationToken)
     {
-        var suppliers = new SupplierCatalogImporter(db, mappings, report, await db.Suppliers.ToListAsync(cancellationToken));
+        var suppliers = new SupplierCatalogImporter(counterparties, mappings, report,
+            await counterparties.Suppliers.ToListAsync(cancellationToken));
         suppliers.Import(plan.Snapshot);
         var result = new ReferenceImportResult
         {
@@ -22,6 +25,7 @@ public sealed class ReferenceCatalogWriter(ReferenceDbContext db, SourceMappingW
             suppliers.Resolve(row.Text(5));
         foreach (var (name, id) in suppliers.Resolved)
             result.Suppliers.Add(name, id);
+        await counterparties.SaveChangesAsync(cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         report.References = new Dictionary<string, int>
         {

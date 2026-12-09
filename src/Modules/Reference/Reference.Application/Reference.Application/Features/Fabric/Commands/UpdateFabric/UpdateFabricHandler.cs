@@ -1,5 +1,6 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Reference.Application.Features.Fabric.Shared;
-using SupplierEntity = Reference.Domain.Suppliers.Supplier;
+using Counterparties.Contracts.Suppliers;
 using FabricEntity = Reference.Domain.Fabrics.Fabric;
 using Reference.Application.Abstractions;
 using Reference.Application.Abstractions.Pricing;
@@ -9,7 +10,7 @@ namespace Reference.Application.Features.Fabric.Commands.UpdateFabric;
 
 public sealed class UpdateFabricHandler(
     IReferenceRepository<FabricEntity> repository,
-    IReferenceReadRepository<SupplierEntity> supplierRepository,
+    ISupplierDirectory suppliers,
     TimeProvider timeProvider)
     : ICommandHandler<UpdateFabricCommand, Result>
 {
@@ -23,8 +24,7 @@ public sealed class UpdateFabricHandler(
             return Result.NotFound();
 
         var request = command.Request;
-        var supplier = await supplierRepository.FirstOrDefaultAsync(
-            new SupplierByNameSpec(request.ProviderName.Trim()), cancellationToken);
+        var supplier = await suppliers.FindByNameAsync(request.ProviderName.Trim(), cancellationToken);
 
         if (supplier is null)
             return Result.Invalid([new ValidationError("Request.ProviderName", "Постачальника з такою назвою не знайдено.")]);
@@ -33,7 +33,7 @@ public sealed class UpdateFabricHandler(
         if (code is not null && await repository.AnyAsync(new FabricByCodeSpec(code, command.Id), cancellationToken))
             return Result.Invalid([new ValidationError("Request.Code", "Тканина з таким кодом уже існує.")]);
 
-        entity.ApplyDetails(FabricDetailsFactory.From(request, supplier.Id));
+        entity.ApplyDetails(FabricDetailsFactory.From(request, new SupplierId(supplier.Id)));
         var price = MoneyAmount.From(request.Price);
         if (entity.Price != price)
             entity.SetPrice(price, KyivDate.Today(timeProvider));

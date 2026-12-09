@@ -4,7 +4,7 @@ using Reference.Contracts.GarmentAccessories;
 using Reference.Contracts.GarmentPartOperations;
 using Reference.Contracts.PricingParameters;
 using Reference.Contracts.ProductSections;
-using Reference.Contracts.Suppliers;
+using Counterparties.Contracts.Suppliers;
 using Catalog.Application.Abstractions.Reference;
 using Catalog.Application.Abstractions.Reference.Items;
 

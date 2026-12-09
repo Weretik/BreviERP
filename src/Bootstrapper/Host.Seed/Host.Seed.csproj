@@ -35,7 +35,7 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-        <Content Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Persistence\Seeding\Suppliers\Data\supplier.json">
+        <Content Include="..\..\Modules\Counterparties\Counterparties.Infrastructure\Counterparties.Infrastructure\Persistence\Seeding\Suppliers\Data\supplier.json">
             <Link>Persistence\Seeding\Suppliers\Data\supplier.json</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
@@ -55,6 +55,7 @@
       <ProjectReference Include="..\..\Jobs\SewingPricing\SewingPricing.csproj" />
       <ProjectReference Include="..\..\Modules\Accounting\Accounting.Infrastructure\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Catalog\Catalog.Infrastructure\Catalog.Infrastructure\Catalog.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Counterparties\Counterparties.Infrastructure\Counterparties.Infrastructure\Counterparties.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Crm\Crm.Infrastructure\Crm.Infrastructure\Crm.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Identity\Identity.Infrastructure\Identity.Infrastructure\Identity.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Reference\Reference.Infrastructure\Reference.Infrastructure\Reference.Infrastructure.csproj" />

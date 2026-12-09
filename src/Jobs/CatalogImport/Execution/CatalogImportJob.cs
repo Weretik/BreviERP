@@ -6,6 +6,7 @@ using CatalogImport.Source;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Catalog.Infrastructure.Persistence;
+using Counterparties.Infrastructure.Persistence;
 using Reference.Infrastructure.Persistence;
 using CatalogImport.Execution.Target;
 
@@ -39,16 +40,18 @@ public static class CatalogImportJob
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         await using var catalog = new CatalogDbContext(new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql(connection).Options);
         await using var reference = new ReferenceDbContext(new DbContextOptionsBuilder<ReferenceDbContext>().UseNpgsql(connection).Options);
+        await using var counterparties = new CounterpartiesDbContext(new DbContextOptionsBuilder<CounterpartiesDbContext>().UseNpgsql(connection).Options);
         await using var provenance = new CatalogImportDbContext(new DbContextOptionsBuilder<CatalogImportDbContext>().UseNpgsql(connection).Options);
         await catalog.Database.UseTransactionAsync(transaction, cancellationToken);
         await reference.Database.UseTransactionAsync(transaction, cancellationToken);
+        await counterparties.Database.UseTransactionAsync(transaction, cancellationToken);
         await provenance.Database.UseTransactionAsync(transaction, cancellationToken);
 
         await catalog.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(824315002)", cancellationToken);
         if (mode != "validate")
             await catalog.Database.ExecuteSqlRawAsync("""
                 LOCK TABLE catalog."Products", catalog."ProductCategories",
-                reference."Suppliers", reference."FabricsReference", reference."GarmentAccessoriesReference",
+                counterparties."Suppliers", reference."FabricsReference", reference."GarmentAccessoriesReference",
                 reference."GarmentParts", reference."GarmentPartOperations" IN EXCLUSIVE MODE
                 """, cancellationToken);
         var batch = await provenance.Batches.AsNoTracking().SingleOrDefaultAsync(x => x.SnapshotHash == hash, cancellationToken);
@@ -76,7 +79,7 @@ public static class CatalogImportJob
             CompletedAt = DateTimeOffset.UtcNow
         });
         var mappingWriter = new SourceMappingWriter(provenance, hash);
-        var references = await new ReferenceCatalogWriter(reference, mappingWriter).WriteAsync(plan, report, cancellationToken);
+        var references = await new ReferenceCatalogWriter(reference, counterparties, mappingWriter).WriteAsync(plan, report, cancellationToken);
         await new CatalogProductWriter(catalog, mappingWriter).WriteAsync(plan, references, report, mode == "trial", cancellationToken);
         var currentMappings = provenance.Mappings.Local.ToDictionary(x => x.Dataset + ":" + x.SourceKey, x => x.TargetId);
         await CatalogImportReconciler.VerifyAsync(catalog, plan, report, cancellationToken, currentMappings);

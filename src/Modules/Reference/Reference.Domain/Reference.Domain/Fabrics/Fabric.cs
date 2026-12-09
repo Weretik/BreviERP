@@ -1,7 +1,6 @@
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Results;
-using Reference.Domain.Suppliers;
 
 using Reference.Domain.GarmentAccessories;
 using BuildingBlocks.Domain;

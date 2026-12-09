@@ -2,7 +2,6 @@ using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using BuildingBlocks.Infrastructure.Seeding;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.GarmentPartOperations;
-using Reference.Domain.Suppliers;
 using Microsoft.Extensions.Hosting;
 using Reference.Infrastructure.Persistence;
 using Reference.Domain.Fabrics;

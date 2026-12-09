@@ -3,6 +3,7 @@ using Crm.Domain.Tasks;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Application.Features.Tasks.Shared.Access;
 using Crm.Application.Features.Tasks.Shared.Persistence;
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Tasks.ValueObjects;
 
@@ -11,7 +12,7 @@ namespace Crm.Application.Features.Tasks.Shared.Building;
 /// <summary>Turns the side panel into a domain draft: the assignee must be an active Manager, the client must exist.</summary>
 internal static class TaskDraftResolver
 {
-    public static async Task<Result<ManagerTaskDraft>> ResolveAsync(this ITaskStaffReader staff, ITaskStore store,
+    public static async Task<Result<ManagerTaskDraft>> ResolveAsync(this ITaskStaffReader staff, ICrmCustomerReader customers,
         SaveTaskInput input, CancellationToken cancellationToken)
     {
         var assignee = await staff.FindAssigneeAsync(input.AssigneeUserId, cancellationToken);
@@ -20,7 +21,7 @@ internal static class TaskDraftResolver
         string? customerName = null;
         if (input.CustomerPublicId is { } customerId)
         {
-            customerName = await store.FindCustomerNameAsync(customerId, cancellationToken);
+            customerName = (await customers.FindActiveAsync(customerId, cancellationToken))?.Name;
             if (customerName is null) return Result.Invalid(new ValidationError(TaskMessages.CustomerNotFound));
         }
 

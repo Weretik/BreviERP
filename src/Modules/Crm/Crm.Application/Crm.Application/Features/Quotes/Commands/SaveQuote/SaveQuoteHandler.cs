@@ -8,10 +8,13 @@ using Crm.Application.Abstractions.Quotes;
 using Crm.Domain.Quotes.Enums;
 using BuildingBlocks.Application;
 
+using Crm.Application.Abstractions.Customers;
+
 namespace Crm.Application.Features.Quotes.Commands.SaveQuote;
 
 public sealed class SaveQuoteHandler(
-    IQuoteStore store, IQuoteStaffReader staff, QuoteItemsBuilder builder, TimeProvider clock)
+    IQuoteStore store, IQuoteStaffReader staff, QuoteItemsBuilder builder, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<SaveQuoteCommand, Result<QuoteResponse>>
 {
     public async ValueTask<Result<QuoteResponse>> Handle(SaveQuoteCommand command, CancellationToken cancellationToken)
@@ -29,7 +32,7 @@ public sealed class SaveQuoteHandler(
         if (!items.IsSuccess) return items.Map(_ => default(QuoteResponse)!);
 
         var input = command.Input;
-        var customer = await store.ResolveCustomerAsync(input.CustomerPublicId, cancellationToken);
+        var customer = await customers.ResolveCustomerAsync(input.CustomerPublicId, cancellationToken);
         if (!customer.IsSuccess) return customer.Map(_ => default(QuoteResponse)!);
         var updated = quote.Update(new QuoteHeader(input.InternalName, customer.Value, input.RecipientName, input.CompanyName,
             input.ClientComment, input.ManagerNote), items.Value, now);
