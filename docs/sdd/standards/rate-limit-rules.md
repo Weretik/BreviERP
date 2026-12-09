@@ -31,8 +31,8 @@ A request must pass the global limit **and** its named policy. All limits are pe
 | `SiteRequest` | 20 per 10 minutes | the public site «Заявка» (`POST /api/public/site-requests`) |
 | `PublicRead` | 600 per minute | anonymous reads of the public site (`api/public/*` groups, the store product categories, the Google mailbox callback) |
 | `PublicSearch` | 300 per minute | the public product list with search and filters (`getPublicCatalogProducts`) |
-| `Upload` | 60 per minute | file uploads (media, avatar, quote photo, production order file, bank statement, finance attachment) |
-| `HeavyOperation` | 20 per minute | imports, synchronisations, reports, exports and PDF (every `import*`, `sync*`, finance and warehouse report, quote PDF) |
+| `Upload` | 60 per minute | file uploads (media, avatar, quote photo, production order file, bank statement, finance attachment) and the PDF byte stream of a library document (`getMediaFileContent`) |
+| `HeavyOperation` | 20 per minute | imports, synchronisations, reports, exports and PDF (every `import*`, `sync*`, finance and warehouse report, quote PDF, the passport auto-link) |
 
 The full list of endpoints with their policy is `tests/HostApiTests/Endpoints.snapshot.txt` (column `rate-limit:`). The Telegram webhook and the scheduler tick name no policy: the webhook carries Telegram's secret token and `/internal/*` is called by Cloud Scheduler with a shared secret; the global limit still covers the webhook.
 

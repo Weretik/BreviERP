@@ -4,6 +4,7 @@ using Media.Domain;
 using Media.Domain.Files;
 using Media.Application.Features.Files.Shared;
 using Media.Application.Features.Files.Shared.Images;
+using Media.Application.Features.Folders.Shared;
 using BuildingBlocks.Application;
 
 namespace Media.Application.Features.Files.Commands.UploadMediaFile;
@@ -12,6 +13,7 @@ public sealed class UploadMediaFileHandler(
     IMediaDbContext db,
     IMediaStorage storage,
     MediaImagePreparer images,
+    IMediaDocumentReader documents,
     MediaUploadSettings settings,
     TimeProvider clock,
     ILogger<UploadMediaFileHandler> logger)
@@ -29,6 +31,15 @@ public sealed class UploadMediaFileHandler(
         var name = MediaNames.Normalize(command.DisplayName, MediaFile.FileNameMaxLength, "fileName");
         if (name.IsFailure) return name.Error!.ToResult<MediaFileResponse>();
 
+        var targetFolderId = command.FolderId;
+        if (targetFolderId is null && command.IsDocument)
+        {
+            var passports = await MediaFolderPaths.EnsureAsync(db, MediaFolderPaths.Passports, clock, cancellationToken);
+            // The folder name is a valid constant, so a failure here is a bug, not an input error.
+            if (!passports.IsSuccess) throw new InvalidOperationException("The passport folder could not be made.");
+            targetFolderId = passports.Value;
+        }
+
         var content = await ReadAllAsync(command.Content, cancellationToken);
         var storageKey = $"/{settings.BaseFolder.Trim().Trim('/')}/{Guid.NewGuid():N}{UploadMediaFileCommand.Extensions[command.ContentType]}";
         string publicUrl;
@@ -36,17 +47,20 @@ public sealed class UploadMediaFileHandler(
             publicUrl = await storage.UploadAsync(original, storageKey, command.ContentType, cancellationToken);
 
         var now = clock.GetUtcNow();
+        var pageCount = command.IsDocument ? CountPages(content, command.DisplayName) : null;
         var file = MediaFile.Create(
             name.Value,
-            command.FolderId is { } folder ? new MediaFolderId(folder) : null,
+            targetFolderId is { } folder ? new MediaFolderId(folder) : null,
             command.ContentType,
             command.SizeInBytes,
             storage.ProviderName,
             storageKey,
             publicUrl,
             now,
-            sourceKey).Value;
-        var image = await TryPrepareAsync(content, command.DisplayName, cancellationToken);
+            sourceKey,
+            command.IsDocument ? MediaFileKind.Document : MediaFileKind.Photo,
+            pageCount).Value;
+        var image = command.IsDocument ? null : await TryPrepareAsync(content, command.DisplayName, cancellationToken);
         if (image is not null)
             file.SetImage(image.Width, image.Height, image.ThumbnailStorageKey, image.ThumbnailUrl, now);
 
@@ -78,6 +92,14 @@ public sealed class UploadMediaFileHandler(
             logger.LogWarning(error, "Preview for «{Name}» was not made; the nightly sync will retry", name);
             return null;
         }
+    }
+
+    /// <summary>An unreadable PDF is still stored; pdf.js counts its pages when it shows it.</summary>
+    private int? CountPages(byte[] content, string name)
+    {
+        var pages = documents.CountPages(content);
+        if (pages is null) logger.LogWarning("Pages of «{Name}» could not be counted; the PDF is stored without them", name);
+        return pages;
     }
 
     private static async Task<byte[]> ReadAllAsync(Stream stream, CancellationToken cancellationToken)

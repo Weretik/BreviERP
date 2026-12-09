@@ -2548,7 +2548,8 @@
         "tags": [
           "MediaFiles"
         ],
-        "summary": "Photos by name and/or folder, newest first, one page at a time",
+        "summary": "Photos or documents by name and/or folder, newest first, one page at a time",
+        "description": "kind=photo (default, the «Фото» page) or kind=document (PDF, the tab «Паспорти моделей», CAT-020).",
         "operationId": "searchMediaFiles",
         "parameters": [
           {
@@ -2591,6 +2592,13 @@
               "format": "int32",
               "default": 48
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2603,6 +2611,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -2610,8 +2628,8 @@
         "tags": [
           "MediaFiles"
         ],
-        "summary": "Upload one photo into a folder",
-        "description": "The file is stored on the CDN first; the library row is created only after the CDN accepted it. Upload several photos with several requests.",
+        "summary": "Upload one photo or PDF document into a folder",
+        "description": "JPG, PNG, WebP or PDF (CAT-020). The file is stored on the CDN first; the library row is created only after the CDN accepted it. A PDF becomes kind=document with its page count and no preview; without folderId it goes to the folder «Паспорти моделей». Upload several files with several requests.",
         "operationId": "uploadMediaFile",
         "requestBody": {
           "content": {
@@ -2760,6 +2778,43 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media/files/{id}/content": {
+      "get": {
+        "tags": [
+          "MediaFiles"
+        ],
+        "summary": "The bytes of a PDF document of the library",
+        "description": "Only documents (kind=document); a photo or a missing file is 404. Streams the file from the CDN through the API, so pdf.js on the Admin origin can read it. Up to 20 MB, so the Upload rate limit applies.",
+        "operationId": "getMediaFileContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -12833,7 +12888,7 @@
           "ProductOverview"
         ],
         "summary": "One page of a «Товари» tab (CAT-013)",
-        "description": "CatalogRead. The server searches, filters, sorts and pages the rows of one type and returns them with their prices, so the list needs this single request. Prices are read, never recalculated: sewing prices are the stored published prices of each fabric variant (automatic publication keeps them current, CAT-012); PPE prices come from the current offer and rule. prices is the lowest price of each tier among the active variants. problems lists the reasons a price is missing (of the row or of an active variant) and is empty when everything is priced. sections and withoutPrice count every row of the type, for the filter chips.",
+        "description": "CatalogRead. The server searches, filters, sorts and pages the rows of one type and returns them with their prices, so the list needs this single request. Prices are read, never recalculated: sewing prices are the stored published prices of each fabric variant (automatic publication keeps them current, CAT-012); PPE prices come from the current offer and rule. prices is the lowest price of each tier among the active variants. problems lists the reasons a price is missing (of the row or of an active variant) and is empty when everything is priced. sections and withoutPrice count every row of the type, for the filter chips. withoutPassport=true shows only sewing models without a PDF passport, counted in withoutPassport; hasPassport marks a row with one (CAT-020).",
         "operationId": "getProductOverview",
         "parameters": [
           {
@@ -12902,6 +12957,14 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "withoutPassport",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -14553,6 +14616,206 @@
                   "items": {
                     "$ref": "#/components/schemas/SewingPublishedProductPrices"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}/passport": {
+      "get": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "The PDF passport of a sewing model",
+        "description": "Needs «Товари» view. mediaFileId is null when the model has no passport; missing is true when the library file is gone. contentUrl streams the PDF from the API for pdf.js (needs «Фото» view); publicUrl is the CDN address.",
+        "operationId": "getSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Attaches or replaces the PDF passport of a sewing model",
+        "description": "Needs «Товари» edit. The file must be a PDF document of the library (400 otherwise; 409 when it is not in the library). Only a sewing model has a passport (409 for PPE). Repeating it with the same file changes nothing.",
+        "operationId": "attachSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachSewingPassportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Removes the passport from a sewing model; the PDF stays in the library",
+        "description": "Needs «Товари» delete. Removing a missing passport succeeds and changes nothing.",
+        "operationId": "removeSewingPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SewingPassportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/passports/auto-link": {
+      "post": {
+        "tags": [
+          "ProductPassport"
+        ],
+        "summary": "Links PDF passports to sewing models by the article numbers in their names",
+        "description": "Needs «Товари» edit. Every run of 3–6 digits in a file name is a site article (sale SKU of a fabric variant), so «ВЕРДЕ 246-247 — паспорт моделі.pdf» finds the model selling 246 and 247. Per file: status linked, alreadyLinked or notMatched with reason noArticleNumbers, articlesNotFound, articlesOfDifferentModels, modelHasOtherPassport, notADocument or fileNotFound. Without replaceExisting a model with another passport keeps it; two files for one model: the first wins. A repeat changes nothing.",
+        "operationId": "autoLinkSewingPassports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoLinkSewingPassportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLinkReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -17373,6 +17636,18 @@
           }
         }
       },
+      "AttachSewingPassportRequest": {
+        "required": [
+          "mediaFileId"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AuditAction": {
         "enum": [
           "Create",
@@ -17400,6 +17675,40 @@
           "Transfer",
           "Counterparty"
         ]
+      },
+      "AutoLinkSewingPassportFile": {
+        "required": [
+          "mediaFileId",
+          "fileName"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "type": "string"
+          }
+        }
+      },
+      "AutoLinkSewingPassportsRequest": {
+        "required": [
+          "files",
+          "replaceExisting"
+        ],
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoLinkSewingPassportFile"
+            }
+          },
+          "replaceExisting": {
+            "type": "boolean"
+          }
+        }
       },
       "AvatarResponse": {
         "required": [
@@ -28984,7 +29293,10 @@
           "sizeInBytes",
           "width",
           "height",
-          "createdAt"
+          "createdAt",
+          "kind",
+          "pageCount",
+          "contentUrl"
         ],
         "type": "object",
         "properties": {
@@ -29041,6 +29353,22 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contentUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30299,6 +30627,84 @@
           "totalRecords": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PassportLinkReport": {
+        "required": [
+          "files",
+          "linked",
+          "alreadyLinked",
+          "notMatched"
+        ],
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PassportLinkResult"
+            }
+          },
+          "linked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyLinked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notMatched": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PassportLinkResult": {
+        "required": [
+          "mediaFileId",
+          "fileName",
+          "status",
+          "reason",
+          "productId",
+          "modelCode",
+          "modelName"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaFileId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "productId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "modelCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -34766,7 +35172,8 @@
           "problems",
           "variants",
           "mainPhotoUrl",
-          "mainPhotoFullUrl"
+          "mainPhotoFullUrl",
+          "hasPassport"
         ],
         "type": "object",
         "properties": {
@@ -34858,6 +35265,10 @@
               "null",
               "string"
             ]
+          },
+          "hasPassport": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -34870,7 +35281,8 @@
           "all",
           "sections",
           "withoutPrice",
-          "inactive"
+          "inactive",
+          "withoutPassport"
         ],
         "type": "object",
         "properties": {
@@ -34907,6 +35319,11 @@
             "format": "int32"
           },
           "inactive": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "withoutPassport": {
             "type": "integer",
             "format": "int32",
             "default": 0
@@ -43434,6 +43851,59 @@
           }
         }
       },
+      "SewingPassportResponse": {
+        "required": [
+          "productId",
+          "mediaFileId",
+          "fileName",
+          "publicUrl",
+          "contentUrl",
+          "pageCount",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mediaFileId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "missing": {
+            "type": "boolean"
+          }
+        }
+      },
       "SewingPriceRange": {
         "required": [
           "minPrice",
@@ -48614,6 +49084,9 @@
     },
     {
       "name": "SewingPublishedProducts"
+    },
+    {
+      "name": "ProductPassport"
     },
     {
       "name": "ContentArticles"

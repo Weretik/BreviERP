@@ -13,7 +13,7 @@ using Media.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Media.Application.Features.Files.Shared.Images;
 using Media.Infrastructure.Integrations.AdmTools;
-using Media.Infrastructure.Integrations.Skia;
+using Media.Infrastructure.Integrations.FileFormats;
 using BuildingBlocks.Infrastructure.Database;
 
 namespace Media.Infrastructure.DependencyInjection;
@@ -44,6 +44,7 @@ public static class MediaInfrastructureExtensions
         services.AddAdmToolsHttpClient(configuration);
         services.AddSingleton<IMediaStorage, AdmToolsMediaStorage>();
         services.AddSingleton<IMediaImageProcessor, SkiaMediaImageProcessor>();
+        services.AddSingleton<IMediaDocumentReader, PdfPigDocumentReader>();
         services.AddScoped<MediaImagePreparer>();
         services.AddScoped<MediaImageBackfill>();
         services.TryAddSingleton(TimeProvider.System);

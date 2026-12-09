@@ -34,6 +34,7 @@ DELETE api/reference/suppliers/{id:int} | deleteSupplier | policy:access:counter
 DELETE api/reminders/non-working-days/{date} | removeReminderNonWorkingDay | policy:access:reminders
 DELETE api/reminders/tasks/{id:long} | archiveReminderTask | policy:access:reminders
 DELETE api/v1/products/{id:int} | deleteProduct | policy:access:products
+DELETE api/v1/products/{id:int}/passport | removeSewingPassport | policy:access:products
 DELETE api/v1/products/{productId:int}/articles/{articleId:long} | deleteSewingArticle | policy:access:products
 DELETE api/warehouse/fabric-stock/{id:int} | deleteFabricStock | policy:access:fabric-stock
 GET api/accounting/accounts | getFinanceAccounts | policy:access:accounting
@@ -116,6 +117,7 @@ GET api/crm/tasks/overview | getCrmTaskOverview | policy:access:tasks
 GET api/crm/tasks/{id:long} | getCrmTask | policy:access:tasks
 GET api/media/files | searchMediaFiles | policy:access:media
 GET api/media/files/{id:int} | getMediaFile | policy:access:media
+GET api/media/files/{id:int}/content | getMediaFileContent | policy:access:media,rate-limit:Upload
 GET api/media/folders | getMediaFolders | policy:access:media
 GET api/production/archive | getWorkshopArchive | policy:access:workshop-archive
 GET api/production/dashboard | getWorkshopDashboard | policy:access:production-orders
@@ -189,6 +191,7 @@ GET api/v1/products/overview | getProductOverview | policy:CatalogRead
 GET api/v1/products/overview/code-check | getProductCodeCheck | policy:CatalogRead
 GET api/v1/products/{id:int} | getAdminProductById | policy:access:products
 GET api/v1/products/{id:int}/overview | getProductOverviewItem | policy:CatalogRead
+GET api/v1/products/{id:int}/passport | getSewingPassport | policy:access:products
 GET api/v1/products/{id:int}/photos | getProductPhotos | policy:CatalogRead
 GET api/v1/products/{productId:int}/articles | listSewingArticles | policy:CatalogRead
 GET api/v1/products/{productId:int}/articles/pricing-summary | getSewingArticleSummary | policy:CatalogRead
@@ -340,6 +343,7 @@ POST api/v1/pricing/sewing/settings/versions | createSewingSettingsVersion | pol
 POST api/v1/products | createProduct | policy:access:products
 POST api/v1/products/old-site-photo-import | importOldSitePhotos | policy:RequireAdminRole,body-limit:10485760,rate-limit:HeavyOperation
 POST api/v1/products/overview | createCatalogProduct | policy:access:products
+POST api/v1/products/passports/auto-link | autoLinkSewingPassports | policy:access:products,action:edit,rate-limit:HeavyOperation
 POST api/v1/products/sheet-import | importSheetProducts | policy:access:products,rate-limit:HeavyOperation
 POST api/v1/products/{productId:int}/articles | createSewingArticle | policy:access:products
 POST api/v1/products/{productId:int}/articles/{articleId:long}/pricing/calculations | saveSewingCalculation | policy:access:products,action:edit
@@ -436,6 +440,7 @@ PUT api/scheduling/tasks/{key}/schedule | updateScheduledTaskSchedule | policy:a
 PUT api/v1/pricing/ppe/supplier-prices/{key} | updatePpePriceSource | policy:access:price-import
 PUT api/v1/products/{id:int} | replaceProduct | policy:access:products
 PUT api/v1/products/{id:int}/overview | updateProductOverview | policy:access:products
+PUT api/v1/products/{id:int}/passport | attachSewingPassport | policy:access:products
 PUT api/v1/products/{id:int}/photos | setProductPhotos | policy:access:products
 PUT api/v1/products/{productId:int}/articles/{articleId:long} | updateSewingArticle | policy:access:products
 PUT api/v1/products/{productId:int}/composition | replaceSewingComposition | policy:access:products

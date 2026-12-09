@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 using Media.Application.Features.Files.Commands.DeleteMediaFile;
 using Media.Application.Features.Files.Shared.Images;
-using Media.Infrastructure.Integrations.Skia;
+using Media.Infrastructure.Integrations.FileFormats;
 
 namespace UnitTests.Media;
 

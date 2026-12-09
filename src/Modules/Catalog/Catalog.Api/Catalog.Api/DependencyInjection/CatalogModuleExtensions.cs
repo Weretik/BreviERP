@@ -1,4 +1,5 @@
 using Catalog.Api.Endpoints.Overview;
+using Catalog.Api.Endpoints.Passports;
 using Catalog.Api.Endpoints.Photos;
 using Catalog.Api.Endpoints.Ppe;
 using Catalog.Api.Endpoints.Product;
@@ -39,5 +40,6 @@ public static class CatalogModuleExtensions
             .MapPpePricingRulesEndpoints().MapPpeProductPricingEndpoints().MapPpeSupplierOfferEndpoints()
             .MapPpeSupplierPricesEndpoints().MapProductsEndpoints().MapProductCategoriesEndpoints()
             .MapSewingArticleSummaryEndpoints().MapSewingArticlesEndpoints().MapSewingCompositionEndpoints()
-            .MapSewingPricingEndpoints().MapSewingPricingSettingsEndpoints().MapSewingPublishedProductsEndpoints();
+            .MapSewingPricingEndpoints().MapSewingPricingSettingsEndpoints().MapSewingPublishedProductsEndpoints()
+            .MapPassportsEndpoints();
 }

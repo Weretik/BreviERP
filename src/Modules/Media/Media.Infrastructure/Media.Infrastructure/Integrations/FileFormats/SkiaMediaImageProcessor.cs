@@ -1,7 +1,7 @@
 using Media.Application.Abstractions;
 using SkiaSharp;
 
-namespace Media.Infrastructure.Integrations.Skia;
+namespace Media.Infrastructure.Integrations.FileFormats;
 
 /// <summary>Reads and resizes JPEG, PNG and WebP photos with SkiaSharp; previews are WebP.</summary>
 internal sealed class SkiaMediaImageProcessor : IMediaImageProcessor

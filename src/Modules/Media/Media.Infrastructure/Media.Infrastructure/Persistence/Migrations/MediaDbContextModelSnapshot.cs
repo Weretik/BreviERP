@@ -18,7 +18,7 @@ namespace Media.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("media")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -96,6 +96,14 @@ namespace Media.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ImageProcessedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<int?>("PageCount")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PublicUrl")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -155,6 +163,8 @@ namespace Media.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("StorageKey")
                         .IsUnique();
+
+                    b.HasIndex("Kind", "Id");
 
                     b.ToTable("Files", "media");
                 });

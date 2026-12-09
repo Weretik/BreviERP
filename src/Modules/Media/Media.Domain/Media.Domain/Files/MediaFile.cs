@@ -6,7 +6,10 @@ using BuildingBlocks.Domain.Results;
 
 namespace Media.Domain.Files;
 
-/// <summary>A photo stored on the CDN. It is created only after the CDN accepted the file, so every row has a working URL.</summary>
+/// <summary>
+/// A photo or a PDF document stored on the CDN. It is created only after the CDN accepted the file, so every row has a
+/// working URL.
+/// </summary>
 public sealed class MediaFile : DomainEventSource, IAggregateRoot
 {
     public const int FileNameMaxLength = 255;
@@ -28,11 +31,14 @@ public sealed class MediaFile : DomainEventSource, IAggregateRoot
         string storageKey,
         string publicUrl,
         DateTimeOffset now,
-        string? sourceKey = null)
+        string? sourceKey = null,
+        MediaFileKind kind = MediaFileKind.Photo,
+        int? pageCount = null)
     {
         var name = MediaNames.Normalize(fileName, FileNameMaxLength, "fileName");
         if (name.IsFailure) return name.Error!;
-        return new MediaFile(name.Value, folderId, contentType, sizeInBytes, storageProvider, storageKey, publicUrl, now, sourceKey);
+        return new MediaFile(name.Value, folderId, contentType, sizeInBytes, storageProvider, storageKey, publicUrl, now, sourceKey,
+            kind, pageCount);
     }
 
     private MediaFile(
@@ -44,9 +50,16 @@ public sealed class MediaFile : DomainEventSource, IAggregateRoot
         string storageKey,
         string publicUrl,
         DateTimeOffset now,
-        string? sourceKey = null)
+        string? sourceKey,
+        MediaFileKind kind,
+        int? pageCount)
     {
         if (sizeInBytes <= 0) throw new ArgumentOutOfRangeException(nameof(sizeInBytes));
+        if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+        if (pageCount is not null && (kind != MediaFileKind.Document || pageCount <= 0))
+            throw new ArgumentOutOfRangeException(nameof(pageCount), "Only a document has a page count, and it is positive.");
+        Kind = kind;
+        PageCount = pageCount;
         FileName = fileName;
         FolderId = folderId;
         ContentType = Required(contentType, nameof(contentType));
@@ -70,6 +83,11 @@ public sealed class MediaFile : DomainEventSource, IAggregateRoot
 
     /// <summary>Null when the photo lies in the library root.</summary>
     public MediaFolderId? FolderId { get; private set; }
+
+    public MediaFileKind Kind { get; private set; } = MediaFileKind.Photo;
+
+    /// <summary>Pages of a document; null for photos and for a PDF whose pages could not be counted.</summary>
+    public int? PageCount { get; private set; }
 
     public string ContentType { get; private set; } = null!;
     public long SizeInBytes { get; private set; }
@@ -120,6 +138,7 @@ public sealed class MediaFile : DomainEventSource, IAggregateRoot
     /// <summary>Records the image size and preview. Unreadable images keep null values but count as processed.</summary>
     public void SetImage(int? width, int? height, string? thumbnailStorageKey, string? thumbnailUrl, DateTimeOffset now)
     {
+        if (Kind != MediaFileKind.Photo) throw new InvalidOperationException("A document has no image size or preview.");
         if (width is <= 0 || height is <= 0) throw new ArgumentOutOfRangeException(nameof(width), "Image size must be positive.");
         if ((thumbnailStorageKey is null) != (thumbnailUrl is null))
             throw new ArgumentException("Thumbnail key and URL go together.", nameof(thumbnailUrl));
