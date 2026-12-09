@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules.Office;
 
 public sealed class RemindersDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Accounting", "Media", "Purchasing", "Warehouse"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse"];
 
     [Test]
     public void RemindersLayersReferenceOnlyBuildingBlocksAndLowerLayers()

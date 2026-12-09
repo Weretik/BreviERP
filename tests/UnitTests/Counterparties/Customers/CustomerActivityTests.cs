@@ -1,11 +1,11 @@
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Domain.Events;
-using Crm.Application.Features.Activity.EventHandlers;
-using Crm.Domain.Customers;
-using Crm.Domain.Customers.Identifiers;
+using Counterparties.Application.Features.Activity.EventHandlers;
+using Counterparties.Domain.Customers;
+using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
 
-namespace UnitTests.Crm.Activity;
+namespace UnitTests.Counterparties.Customers;
 
 /// <summary>Client actions read as «Журнал дій» entries (ACT-001).</summary>
 public sealed class CustomerActivityTests

@@ -1,8 +1,7 @@
+using Counterparties.Domain.Suppliers;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
-using Reference.Domain.Suppliers;
-using Reference.Domain.Suppliers;
 
-namespace UnitTests.Reference.Suppliers;
+namespace UnitTests.Counterparties.Suppliers;
 
 public sealed class SupplierTests
 {

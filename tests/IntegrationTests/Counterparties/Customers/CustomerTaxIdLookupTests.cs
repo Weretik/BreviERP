@@ -1,15 +1,15 @@
-using Crm.Domain.Customers;
-using Crm.Domain.Customers.Identifiers;
+using Counterparties.Domain.Customers;
+using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
-using Crm.Application.Features.Customers.Queries.GetCustomerLookup;
-using Crm.Application.Features.Customers.Queries.GetCustomersByTaxIds;
-using Crm.Infrastructure.Persistence.Repositories.Customers;
+using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
+using Counterparties.Application.Features.Customers.Queries.GetCustomersByTaxIds;
+using Counterparties.Infrastructure.Persistence.Repositories.Customers;
 
-namespace IntegrationTests.Crm.Customers;
+namespace IntegrationTests.Counterparties.Customers;
 
 /// <summary>Active clients by ЄДРПОУ/ІПН for the bank statement import of «Бухгалтерія» (ACC-001 stage 6).</summary>
 [NonParallelizable]
-public sealed class CustomerTaxIdLookupTests : CrmDatabaseFixture
+public sealed class CustomerTaxIdLookupTests : CounterpartiesDatabaseFixture
 {
     [Test]
     public async Task Only_active_clients_with_one_of_the_codes_are_found()

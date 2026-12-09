@@ -1,0 +1,33 @@
+using BuildingBlocks.Domain.Identifiers.People;
+using Crm.Application.Abstractions.Customers;
+using Crm.Domain.Quotes.ValueObjects;
+
+namespace IntegrationTests.Crm.Support;
+
+/// <summary>
+/// «Контрагенти» as Crm sees them in these tests (CP-001): clients live in another module, so a test adds the ones it
+/// links to here instead of saving them in the crm schema.
+/// </summary>
+public sealed class FakeCrmCustomers : ICrmCustomerReader
+{
+    private readonly Dictionary<Guid, CrmCustomer> _byPublicId = [];
+    private readonly Dictionary<string, QuoteCustomer> _byKeepinId = new(StringComparer.Ordinal);
+    private long _nextId = 1;
+
+    /// <summary>Adds an active client and returns its public id.</summary>
+    public Guid Add(string name, string? keepinId = null)
+    {
+        var ids = new QuoteCustomer(new CustomerId(_nextId++), Guid.NewGuid());
+        _byPublicId[ids.PublicId] = new CrmCustomer(ids, name);
+        if (keepinId is not null) _byKeepinId[keepinId] = ids;
+        return ids.PublicId;
+    }
+
+    public Task<CrmCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
+        Task.FromResult(_byPublicId.GetValueOrDefault(publicId));
+
+    public Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, QuoteCustomer>>(keepinIds.Where(_byKeepinId.ContainsKey).Distinct()
+            .ToDictionary(x => x, x => _byKeepinId[x], StringComparer.Ordinal));
+}

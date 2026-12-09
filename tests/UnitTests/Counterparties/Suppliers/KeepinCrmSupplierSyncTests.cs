@@ -1,13 +1,13 @@
+using Counterparties.Domain.Suppliers;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
-using Reference.Domain.Suppliers;
-using Reference.Application.Abstractions;
-using Reference.Application.Features.Supplier.Commands.SyncKeepinCrmSuppliers;
-using Reference.Application.Abstractions.KeepinCrm;
+using Counterparties.Application.Abstractions.Suppliers;
+using Counterparties.Application.Features.Suppliers.Commands.SyncKeepinCrmSuppliers;
+using Counterparties.Application.Abstractions.Suppliers.KeepinCrm;
 
-namespace UnitTests.Reference.Suppliers;
+namespace UnitTests.Counterparties.Suppliers;
 
 public sealed class KeepinCrmSupplierSyncTests
 {
@@ -16,13 +16,13 @@ public sealed class KeepinCrmSupplierSyncTests
     private static KeepinCrmSupplierSnapshot Keepin(string id, string name, string? purchases = null) =>
         new(id, name, purchases, null, null, "0501112233", null, null);
 
-    private static (KeepinCrmSupplierSync Sync, List<Supplier> Added, Mock<IReferenceRepository<Supplier>> Repository)
+    private static (KeepinCrmSupplierSync Sync, List<Supplier> Added, Mock<ISupplierRepository> Repository)
         Create(IReadOnlyList<KeepinCrmSupplierSnapshot> keepin, List<Supplier> stored)
     {
         var source = new Mock<IKeepinCrmSupplierSource>();
         source.Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(keepin);
         var added = new List<Supplier>();
-        var repository = new Mock<IReferenceRepository<Supplier>>();
+        var repository = new Mock<ISupplierRepository>();
         repository.Setup(x => x.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(stored);
         repository.Setup(x => x.AddRangeAsync(It.IsAny<IEnumerable<Supplier>>(), It.IsAny<CancellationToken>()))
             .Callback<IEnumerable<Supplier>, CancellationToken>((rows, _) => added.AddRange(rows))

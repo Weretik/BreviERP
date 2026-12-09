@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules.Workshop;
 
 public sealed class ProductionDependencyTests
 {
-    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Crm", "Accounting", "Reminders", "Media", "Purchasing", "Warehouse"];
+    private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Reminders", "Media", "Purchasing", "Warehouse"];
 
     [Test]
     public void ProductionLayersReferenceOnlyBuildingBlocksAndLowerLayers()

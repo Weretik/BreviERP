@@ -1,27 +1,27 @@
 using Ardalis.Result;
-using Crm.Infrastructure.Persistence;
+using Counterparties.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Crm.Application.Features.Customers.Commands.CreateCustomer;
-using Crm.Application.Features.Customers.Commands.MergeCustomers;
-using Crm.Application.Features.Customers.Commands.ReviseCustomer;
-using Crm.Application.Features.Customers.Commands.SaveCustomerContact;
-using Crm.Application.Features.Customers.Queries.GetCustomer;
-using Crm.Application.Features.Customers.Queries.GetCustomers;
-using Crm.Application.Features.Customers.Shared.Inputs;
-using Crm.Application.Abstractions.Customers;
-using Crm.Infrastructure.Persistence.Repositories.Customers;
-using Crm.Application.Abstractions.Customers.Views;
-namespace IntegrationTests.Crm.Customers;
+using Counterparties.Application.Features.Customers.Commands.CreateCustomer;
+using Counterparties.Application.Features.Customers.Commands.MergeCustomers;
+using Counterparties.Application.Features.Customers.Commands.ReviseCustomer;
+using Counterparties.Application.Features.Customers.Commands.SaveCustomerContact;
+using Counterparties.Application.Features.Customers.Queries.GetCustomer;
+using Counterparties.Application.Features.Customers.Queries.GetCustomers;
+using Counterparties.Application.Features.Customers.Shared.Inputs;
+using Counterparties.Application.Abstractions.Customers;
+using Counterparties.Infrastructure.Persistence.Repositories.Customers;
+using Counterparties.Application.Abstractions.Customers.Views;
+namespace IntegrationTests.Counterparties.Customers;
 
 [NonParallelizable]
-public sealed class CustomerPersistenceTests : CrmDatabaseFixture
+public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
 {
-    private static readonly CrmActor Manager = new(17, false);
-    private static readonly CrmActor Admin = new(1, true);
+    private static readonly CustomerActor Manager = new(17, false);
+    private static readonly CustomerActor Admin = new(1, true);
     private static CustomerInput Input(string name = "Synthetic client", bool external = false) => new("organization", name, null, "SYNTHETIC",
         external ? [new("fixture", "client", "source-1")] : []);
 
-    private async Task<CustomerDetail> Create(CrmActor? actor = null, CustomerInput? input = null)
+    private async Task<CustomerDetail> Create(CustomerActor? actor = null, CustomerInput? input = null)
     {
         await using var db = Context();
         var result = await new CreateCustomerHandler(new CustomerMutationStore(db))
@@ -51,7 +51,7 @@ public sealed class CustomerPersistenceTests : CrmDatabaseFixture
     {
         var customer = await Create();
         await using var db = Context();
-        var foreign = new CrmActor(19, false);
+        var foreign = new CustomerActor(19, false);
         var detail = await new GetCustomerHandler(new CustomerReadRepository(db)).Handle(new(customer.PublicId, foreign), default);
         var update = await new ReviseCustomerHandler(new CustomerMutationStore(db))
             .Handle(new(customer.PublicId, 1, Input("Unauthorized"), true, Guid.NewGuid(), foreign), default);
@@ -117,7 +117,7 @@ public sealed class CustomerPersistenceTests : CrmDatabaseFixture
     public async Task MutationReplayCannotReadAClientAfterMergeRemovedAccessToThatRoot()
     {
         var survivor = await Create();
-        var oldOwner = new CrmActor(18, false);
+        var oldOwner = new CustomerActor(18, false);
         var command = new CreateCustomerCommand(Input("Victim"), Guid.NewGuid(), oldOwner);
         await using var db = Context();
         var writer = new CreateCustomerHandler(new CustomerMutationStore(db));

@@ -1,9 +1,7 @@
-using Crm.Domain.Customers;
-using Crm.Domain.Customers.Identifiers;
+using IntegrationTests.Crm.Support;
 using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Quotes;
 using Microsoft.EntityFrameworkCore;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
 using Crm.Application.Features.Quotes.Commands.CreateQuote;
 using Crm.Application.Features.Quotes.Commands.ImportQuotes;
 using Crm.Application.Features.Quotes.Commands.RepriceQuote;
@@ -15,7 +13,6 @@ using Crm.Application.Features.Quotes.Shared.Catalog;
 using Crm.Application.Abstractions.Quotes;
 using Crm.Domain.Quotes.Enums;
 using Crm.Application.Abstractions.Quotes.Products;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
 namespace IntegrationTests.Crm.Quotes;
 
@@ -23,6 +20,7 @@ namespace IntegrationTests.Crm.Quotes;
 [NonParallelizable]
 public sealed class QuoteImportPersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly QuoteActor Director = new(1, true);
     private static readonly DateTimeOffset Created = new(2026, 9, 16, 10, 0, 0, TimeSpan.Zero);
     private readonly QuoteTestClock _clock = new(new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.Zero));
@@ -44,7 +42,7 @@ public sealed class QuoteImportPersistenceTests : CrmDatabaseFixture
     private async Task<QuoteImportReport> Import(bool dryRun, params ImportQuoteInput[] quotes)
     {
         await using var db = Context();
-        var result = await new ImportQuotesHandler(db, new QuoteTestStaff(), new EmptyLookup(), _clock)
+        var result = await new ImportQuotesHandler(db, new QuoteTestStaff(), new EmptyLookup(), _customers, _clock)
             .Handle(new ImportQuotesCommand(Director, dryRun, quotes), default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
         return result.Value;
@@ -53,19 +51,13 @@ public sealed class QuoteImportPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task DryRunSavesNothingThenTheRunSavesAndARerunSkips()
     {
-        await using (var db = Context())
-        {
-            var customer = Customer.Create("organization", "ТОВ «Агро»", null, null, new UserId(1)).Value;
-            customer.AddExternalIdentity(KeepinCrmClientIdentity.Create("18701991").Value);
-            db.Customers.Add(customer);
-            await db.SaveChangesAsync();
-        }
+        _customers.Add("ТОВ «Агро»", keepinId: "18701991");
 
         // A new Brevi КП already holds 1-11-2026.
         await using (var db = Context())
         {
             var created = await new CreateQuoteHandler(db, new QuoteTestStaff(), new QuoteItemsBuilder(new NoCatalog()),
-                    new QuoteNumbering(db), _clock)
+                    new QuoteNumbering(db), _customers, _clock)
                 .Handle(new CreateQuoteCommand(Director, new SaveQuoteInput(0, "Новий", null, null, null, null, null, [])),
                     default);
             Assert.That(created.Value.Number, Is.EqualTo("1-11-2026"));

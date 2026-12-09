@@ -86,5 +86,9 @@
       <ProjectReference Include="..\..\src\Modules\Ai\Ai.Api\Ai.Api\Ai.Api.csproj" />
       <ProjectReference Include="..\..\src\Modules\Crm\Crm.Infrastructure\Crm.Infrastructure\Crm.Infrastructure.csproj" />
       <ProjectReference Include="..\..\src\Modules\Crm\Crm.Api\Crm.Api\Crm.Api.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Domain\Counterparties.Domain\Counterparties.Domain.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Application\Counterparties.Application\Counterparties.Application.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Infrastructure\Counterparties.Infrastructure\Counterparties.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Counterparties\Counterparties.Api\Counterparties.Api\Counterparties.Api.csproj" />
     </ItemGroup>
 </Project>

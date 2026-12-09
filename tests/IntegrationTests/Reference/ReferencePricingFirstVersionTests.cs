@@ -3,7 +3,6 @@ using IntegrationTests.TestSupport;
 using Microsoft.EntityFrameworkCore;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.Pricing;
-using Reference.Domain.Suppliers;
 using Reference.Domain.Fabrics;
 using BuildingBlocks.Domain;
 

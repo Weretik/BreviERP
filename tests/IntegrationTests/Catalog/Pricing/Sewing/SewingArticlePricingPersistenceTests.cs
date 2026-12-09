@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Catalog.Domain.Pricing.Sewing;
@@ -10,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.Pricing;
-using Reference.Domain.Suppliers;
 
 using IntegrationTests.TestSupport;
 using Reference.Application.Abstractions;

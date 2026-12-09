@@ -1,7 +1,7 @@
 ﻿using System.Text.Json.Nodes;
-using Reference.Infrastructure.Integrations.KeepinCrm;
+using Counterparties.Infrastructure.Integrations.KeepinCrm.Suppliers;
 
-namespace UnitTests.Reference.Suppliers;
+namespace UnitTests.Counterparties.Suppliers;
 
 public sealed class KeepinCrmSupplierParserTests
 {

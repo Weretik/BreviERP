@@ -1,21 +1,22 @@
-using Crm.Domain.Customers;
-using Crm.Domain.Customers.Identifiers;
+using Counterparties.Domain.Customers;
+using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
-using Crm.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
-using Crm.Infrastructure.Persistence.Repositories.Customers;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients;
+using Counterparties.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
+using Counterparties.Infrastructure.Persistence.Repositories.Customers;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
-namespace IntegrationTests.Crm.Customers;
+namespace IntegrationTests.Counterparties.Customers;
 
 /// <summary>Clients by KeepinCRM id for the finance archive move of «Бухгалтерія» (ACC-001 stage 5).</summary>
 [NonParallelizable]
-public sealed class CustomerKeepinLookupTests : CrmDatabaseFixture
+public sealed class CustomerKeepinLookupTests : CounterpartiesDatabaseFixture
 {
     [Test]
     public async Task Clients_are_found_by_their_KeepinCRM_ids_archived_too()
     {
         Guid active, archived;
+        long activeId, archivedId;
         await using (var db = Context())
         {
             var first = Customer.Create("organization", "ТОВ «Агро»", null, "12345678", new UserId(1)).Value;
@@ -27,6 +28,7 @@ public sealed class CustomerKeepinLookupTests : CrmDatabaseFixture
             db.Customers.AddRange(first, second, other);
             await db.SaveChangesAsync();
             (active, archived) = (first.PublicId, second.PublicId);
+            (activeId, archivedId) = (first.Id.Value, second.Id.Value);
         }
 
         await using var read = Context();
@@ -35,8 +37,8 @@ public sealed class CustomerKeepinLookupTests : CrmDatabaseFixture
 
         Assert.That(rows.OrderBy(x => x.KeepinId), Is.EqualTo(new[]
         {
-            new KeepinCustomerLookup("100", active, "ТОВ «Агро»", "12345678", true),
-            new KeepinCustomerLookup("200", archived, "ФОП Старий", null, false),
+            new KeepinCustomerLookup("100", activeId, active, "ТОВ «Агро»", "12345678", true),
+            new KeepinCustomerLookup("200", archivedId, archived, "ФОП Старий", null, false),
         }));
     }
 }

@@ -17,7 +17,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
-using Reference.Domain.Suppliers;
 using Catalog.Application.Features.Product.Commands.ImportSheetProducts;
 using Catalog.Infrastructure.Persistence;
 using Reference.Infrastructure.Persistence;
@@ -640,16 +639,8 @@ internal sealed class SheetImportHost(WebApplication app, HttpClient client, str
         return text;
     }
 
-    public async Task SeedSuppliersAsync(IEnumerable<string> names)
-    {
-        await using var db = new ReferenceDbContext(new DbContextOptionsBuilder<ReferenceDbContext>().UseNpgsql(connection).Options);
-        var stored = await db.Suppliers.ToListAsync();
-        var next = stored.Count == 0 ? 0 : stored.Max(x => x.Id.Value);
-        var existing = stored.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in names.Where(x => !existing.Contains(x)))
-            db.Suppliers.Add(Supplier.Create(new SupplierId(++next), name).Value);
-        await db.SaveChangesAsync();
-    }
+    public Task SeedSuppliersAsync(IEnumerable<string> names) =>
+        CounterpartiesTestData.SeedSuppliersAsync(connection, [.. names]);
 
     public async ValueTask DisposeAsync()
     {

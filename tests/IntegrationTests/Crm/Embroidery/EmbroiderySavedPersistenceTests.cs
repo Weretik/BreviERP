@@ -1,3 +1,4 @@
+using IntegrationTests.Crm.Support;
 using Ardalis.Result;
 using Crm.Application.Features.Embroidery.Commands.DeleteEmbroideryCalculation;
 using Crm.Application.Features.Embroidery.Commands.SaveEmbroideryCalculation;
@@ -19,6 +20,7 @@ namespace IntegrationTests.Crm.Embroidery;
 [NonParallelizable]
 public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly EmbroideryActor Director = new(1, true);
     private static readonly EmbroideryActor Olena = new(17, false);
     private readonly QuoteTestStaff _staff = new();
@@ -33,7 +35,7 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
         SaveEmbroideryCalculationInput input)
     {
         await using var db = Context();
-        return await new SaveEmbroideryCalculationHandler(db, _stitchRate, _staff, _clock)
+        return await new SaveEmbroideryCalculationHandler(db, _stitchRate, _staff, _customers, _clock)
             .Handle(new SaveEmbroideryCalculationCommand(actor, input), default);
     }
 

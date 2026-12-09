@@ -1,17 +1,17 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
-using Crm.Domain.Customers;
-using Crm.Domain.Customers.Identifiers;
+using Counterparties.Domain.Customers;
+using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients;
-using Crm.Application.Abstractions.Customers;
-using Crm.Infrastructure.Integrations.KeepinCrm;
-using Crm.Application.Abstractions.Customers.KeepinCrm;
-using Crm.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients;
+using Counterparties.Application.Abstractions.Customers;
+using Counterparties.Infrastructure.Integrations.KeepinCrm.Clients;
+using Counterparties.Application.Abstractions.Customers.KeepinCrm;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
-namespace UnitTests.Crm.Customers;
+namespace UnitTests.Counterparties.Customers;
 
 /// <summary>KeepinCRM → Brevi clients (CRM-KC): match by KeepinCRM ID, hide missing, transfer deletes unlinked.</summary>
 [TestFixture]

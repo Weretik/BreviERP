@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Reference.Domain.GarmentAccessories;
 using Reference.Domain.Pricing;
-using Reference.Domain.Suppliers;
 using Catalog.Infrastructure.Persistence;
 using Reference.Infrastructure.Persistence;
 
@@ -39,8 +38,7 @@ public abstract class SewingPricingDatabaseFixture
         await create.ExecuteNonQueryAsync();
         await using var reference = Reference();
         await reference.Database.MigrateAsync();
-        reference.Suppliers.Add(Supplier.Create(new SupplierId(1), "Не указан").Value);
-        await reference.SaveChangesAsync();
+        await CounterpartiesTestData.SeedSuppliersAsync(_connection, "Не указан");
         await using var catalog = Catalog();
         await catalog.Database.MigrateAsync();
         await using var provenance = new CatalogImportDbContext(new DbContextOptionsBuilder<CatalogImportDbContext>().UseNpgsql(_connection).Options);

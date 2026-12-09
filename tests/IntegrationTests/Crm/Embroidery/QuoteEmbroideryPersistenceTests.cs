@@ -1,3 +1,4 @@
+using IntegrationTests.Crm.Support;
 using Ardalis.Result;
 using Crm.Domain.Quotes;
 using Crm.Application.Features.Embroidery.Commands.SaveEmbroideryCalculation;
@@ -23,6 +24,7 @@ namespace IntegrationTests.Crm.Embroidery;
 [NonParallelizable]
 public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
 {
+    private readonly FakeCrmCustomers _customers = new();
     private static readonly QuoteActor Olena = new(17, false);
     private static readonly QuoteActor Petro = new(18, false);
     private readonly QuoteTestStaff _staff = new();
@@ -38,7 +40,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
     private async Task<long> SaveCalculation()
     {
         await using var db = Context();
-        var saved = await new SaveEmbroideryCalculationHandler(db, new FixedStitchRate(), _staff, _clock)
+        var saved = await new SaveEmbroideryCalculationHandler(db, new FixedStitchRate(), _staff, _customers, _clock)
             .Handle(new SaveEmbroideryCalculationCommand(new EmbroideryActor(17, false),
                 new SaveEmbroideryCalculationInput("Логотип на поло", null,
                     new CalculateEmbroideryInput("Garment", 50, 10_000, "18", 1, 1, 1, "New", 60, null, "UsedBlanks",
@@ -50,7 +52,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
     private async Task<QuoteResponse> CreateQuote()
     {
         await using var db = Context();
-        return (await new CreateQuoteHandler(db, _staff, _builder, new QuoteNumbering(db), _clock)
+        return (await new CreateQuoteHandler(db, _staff, _builder, new QuoteNumbering(db), _customers, _clock)
             .Handle(new CreateQuoteCommand(Olena, OneOff()), default)).Value;
     }
 
@@ -88,7 +90,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
         var input = OneOff(added.Value.Version) with { Items = [OneOff().Items[0], keep] };
         await using (var db = Context())
         {
-            var saved = await new SaveQuoteHandler(db, _staff, _builder, _clock)
+            var saved = await new SaveQuoteHandler(db, _staff, _builder, _customers, _clock)
                 .Handle(new SaveQuoteCommand(Olena, quote.Id, input), default);
             Assert.That(saved.IsSuccess, Is.True, string.Join(",", saved.ValidationErrors.Select(x => x.ErrorMessage)));
             var kept = saved.Value.Items[^1];
@@ -115,7 +117,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
         var typed = new QuoteItemInput(null, "Embroidery", null, null, null, null, null,
             [new QuoteOptionInput(null, null, false, new(true, null), new(true, null), new(true, null), null)]);
         await using var db = Context();
-        var saved = await new SaveQuoteHandler(db, _staff, _builder, _clock).Handle(
+        var saved = await new SaveQuoteHandler(db, _staff, _builder, _customers, _clock).Handle(
             new SaveQuoteCommand(Olena, quote.Id, OneOff(quote.Version) with { Items = [typed] }), default);
         Assert.That(saved.Status, Is.EqualTo(ResultStatus.Invalid));
     }

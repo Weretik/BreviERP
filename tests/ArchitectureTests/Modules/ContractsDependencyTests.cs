@@ -3,7 +3,7 @@ namespace ArchitectureTests.Modules;
 
 public sealed class ContractsDependencyTests
 {
-    private static readonly string[] Modules = ["Accounting", "Ai", "Catalog", "Content", "Crm", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Warehouse"];
+    private static readonly string[] Modules = ["Accounting", "Ai", "Catalog", "Content", "Counterparties", "Crm", "Identity", "Media", "Production", "Purchasing", "Reference", "Reminders", "Warehouse"];
 
     [TestCaseSource(nameof(Modules))]
     public void Every_module_has_a_contracts_project_without_module_references(string module)
