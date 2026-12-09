@@ -1,4 +1,6 @@
 using Ardalis.Result;
+using BuildingBlocks.Domain.Events;
+using Media.Application.Features.Activity.EventHandlers;
 using Media.Application.Features.Files.Commands.UploadMediaFile;
 using Media.Application.Features.Files.Queries.GetMediaFileContent;
 using Media.Application.Features.Files.Queries.SearchMediaFiles;
@@ -154,6 +156,17 @@ public sealed class MediaDocumentTests
             Assert.That(report.Processed + report.Failed, Is.Zero);
             Assert.That(report.Remaining, Is.Zero);
         });
+    }
+
+    [Test]
+    public void Uploaded_document_reads_as_a_document_in_the_journal()
+    {
+        var document = MediaFile.Create("a.pdf", null, Pdf, 10, "fake", "/a.pdf", "https://x/a.pdf", DateTimeOffset.UtcNow,
+            null, MediaFileKind.Document, 1).Value;
+
+        var entry = new MediaFileActivity().Describe(((IHasDomainEvents)document).DomainEvents.Single());
+
+        Assert.That(entry!.SubjectTypeTitle, Is.EqualTo("Документ"));
     }
 
     [Test]

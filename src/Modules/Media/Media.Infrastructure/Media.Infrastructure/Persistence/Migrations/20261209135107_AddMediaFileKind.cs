@@ -30,6 +30,15 @@ namespace Media.Infrastructure.Persistence.Migrations
                 schema: "media",
                 table: "Files",
                 columns: new[] { "Kind", "Id" });
+
+            // The system folder of model passports (CAT-020) exists before the first bulk drop, so parallel PDF
+            // uploads never race to create it twice.
+            migrationBuilder.Sql("""
+                INSERT INTO media."Folders" ("Name", "ParentId", "CreatedAt", "UpdatedAt")
+                SELECT 'Паспорти моделей', NULL, now(), now()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM media."Folders" WHERE "ParentId" IS NULL AND lower("Name") = lower('Паспорти моделей'));
+                """);
         }
 
         /// <inheritdoc />
