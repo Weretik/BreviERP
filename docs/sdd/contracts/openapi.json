@@ -2629,7 +2629,7 @@
           "MediaFiles"
         ],
         "summary": "Upload one photo or PDF document into a folder",
-        "description": "JPG, PNG, WebP or PDF (CAT-020). The file is stored on the CDN first; the library row is created only after the CDN accepted it. A PDF becomes kind=document with its page count and no preview; without folderId it goes to the folder «Паспорти моделей». Upload several files with several requests.",
+        "description": "JPG, PNG, WebP or PDF (CAT-020). The file is stored on the CDN first; the library row is created only after the CDN accepted it. A PDF becomes kind=document with its page count and no preview; without folderId it goes to the folder «Паспорти моделей». A PDF whose name (trimmed, single spaces, case ignored) equals a document in the target folder replaces that document's content and keeps its id and links; the answer then has replaced=true. Upload several files with several requests; above the Upload limit the answer is 429 with Retry-After.",
         "operationId": "uploadMediaFile",
         "requestBody": {
           "content": {
@@ -2666,7 +2666,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaFileResponse"
+                  "$ref": "#/components/schemas/UploadedMediaFileResponse"
                 }
               }
             }
@@ -48172,6 +48172,101 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "UploadedMediaFileResponse": {
+        "required": [
+          "replaced",
+          "id",
+          "fileName",
+          "alt",
+          "folderId",
+          "publicUrl",
+          "thumbnailUrl",
+          "contentType",
+          "sizeInBytes",
+          "width",
+          "height",
+          "createdAt",
+          "kind",
+          "pageCount",
+          "contentUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "alt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "folderId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "publicUrl": {
+            "type": "string"
+          },
+          "thumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeInBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contentUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -4,7 +4,7 @@ namespace Media.Application.Features.Files.Shared;
 
 /// <param name="Kind">«photo» or «document» (PDF, CAT-020).</param>
 /// <param name="PageCount">Pages of a document; null for photos and unreadable PDFs.</param>
-public sealed record MediaFileResponse(
+public record MediaFileResponse(
     int Id,
     string FileName,
     string? Alt,

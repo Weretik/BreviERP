@@ -20,7 +20,7 @@ public sealed class FormUploadBindingTests
     [Test]
     public async Task Media_upload_binds_the_file_and_the_folder()
     {
-        var (sender, recorder) = RecordingSender.Create(Result<MediaFileResponse>.NotFound());
+        var (sender, recorder) = RecordingSender.Create(Result<UploadedMediaFileResponse>.NotFound());
         await using var host = await ApiTestHost.CreateAsync(sender);
         host.Client.DefaultRequestHeaders.Add("X-Fixture-Role", "Admin");
         using var form = new MultipartFormDataContent();

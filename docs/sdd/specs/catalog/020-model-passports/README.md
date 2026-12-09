@@ -17,6 +17,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 - **D-04:** The CDN (adm.tools) is not known to send CORS headers, so pdf.js cannot fetch `publicUrl` from the Admin. `GET /api/media/files/{id}/content` streams a document's bytes from the API (the same download by public URL the preview backfill uses). Photos keep their CDN URLs.
 - **D-05:** A PDF uploaded without a folder goes to the library folder «Паспорти моделей», so the bulk drop and the card upload need no folder id. The migration `AddMediaFileKind` creates the folder, so parallel uploads of the first drop never race to make it; the upload still makes it when missing (folder-path logic of `EnsureMediaFolderPath`).
 - **D-06:** Routes follow the Catalog convention `api/v1/products/...` (the plan's `/api/catalog/...` adjusted to the code): `GET|PUT|DELETE /api/v1/products/{id}/passport`, `POST /api/v1/products/passports/auto-link`.
+- **D-08 (fix 2026-12-09):** The first bulk drop in production hit the `Upload` limit (60 per minute) after about 60 files, and the owner uploaded the rest again: 60 duplicate PDFs were created and auto-link answered `modelHasOtherPassport`. A PDF uploaded again under the same name in the same folder now replaces the stored document (R-14), so a repeated drop is safe and auto-link reports `alreadyLinked`. No unique index yet: the production duplicates must be cleaned first. CORS exposes `Retry-After` so the Admin waits out a 429 instead of failing the file.
 - **D-07:** The site article numbers in a name are every run of 3 to 6 digits (ranges written with `-`, `–` or `—`). Numbers that are not a known article are ignored when the others point to one model; a file links only when all known numbers belong to one sewing model.
 
 ## Rules
@@ -34,6 +35,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 - **R-11:** A PDF used as a passport shows on its library card under «Паспорти моделей» with the model name, and the library refuses to delete it (409 with the model named), like a used photo.
 - **R-12:** A passport change goes to «Журнал дій» as a change of the product, part «паспорт».
 - **R-13:** `IProductPassportReader.GetAsync(productId)` (Catalog.Contracts) gives other modules the passport's `MediaFileId`, file name, `PublicUrl`, `ContentUrl` and `PageCount`, or null.
+- **R-14:** A PDF uploaded into a folder that already holds a document of the same name (normalized as `MediaNames`: trimmed, single spaces; case ignored) replaces that document's content: new bytes under a new storage key, new size and page count, the same `MediaFileId`, name and links; the old CDN object is deleted after the save (a failed delete is only logged). The response is the uploaded file with `replaced: true` (otherwise `false`). Among several rows of one name the one a product uses wins, else the lowest id. Photos are never replaced. «Журнал дій» lists it as a change with «Замінено файл». (fix 2026-12-09, D-08)
 
 ## Scenarios
 
@@ -44,13 +46,14 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 - **SC-05:** Staff try to delete a passport PDF from the library and are told which model uses it. (R-11)
 - **SC-06:** The Admin renders a passport with pdf.js from `contentUrl` (signed-in cookie, same API origin). (R-03)
 - **SC-07:** A later production task asks Catalog for the passport of its model and prints it. (R-13)
+- **SC-08:** Staff drop the same passports again after a failed run: each PDF whose name already lies in «Паспорти моделей» replaces that document, keeps its id and model link, and auto-link reports it `alreadyLinked`. (R-14, D-08)
 
 ## Design
 
 ### Media
 
 - `MediaFile.Kind` (`MediaFileKind`: Photo = 1, Document = 2) and `PageCount` (int?, only for a document, positive). `Create` takes them with Photo as default.
-- `UploadMediaFile`: `application/pdf` → `.pdf`; signature `%PDF-`; size limit by kind; documents skip `MediaImagePreparer` and get `IMediaDocumentReader.CountPages`; a document without a folder is placed in «Паспорти моделей» (`MediaFolderPaths.EnsureAsync`, shared with `EnsureMediaFolderPath`).
+- `UploadMediaFile`: `application/pdf` → `.pdf`; signature `%PDF-`; size limit by kind; documents skip `MediaImagePreparer` and get `IMediaDocumentReader.CountPages`; a document without a folder is placed in «Паспорти моделей» (`MediaFolderPaths.EnsureAsync`, shared with `EnsureMediaFolderPath`). A document whose name is already in the target folder (`SameNameDocument`, usage through `IMediaUsageReader`) is replaced through the root method `MediaFile.ReplaceContent` (documents only, `MediaErrors.OnlyDocumentReplaced` otherwise; event `MediaFileAction.Replaced`); the endpoint answers `UploadedMediaFileResponse` (`MediaFileResponse` + `replaced`).
 - `SearchMediaFiles` gets `Kind` (default Photo). `MediaFileResponse` gets `Kind` (`photo`/`document`), `PageCount`, computed `ContentUrl`.
 - `GetMediaFileContent` query → `IMediaStorage.DownloadAsync(publicUrl)`; endpoint returns `Results.File(bytes, "application/pdf")`.
 - `MediaImageBackfill` selects photos only.
@@ -100,7 +103,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 
 - Attach and remove set target values: a repeat changes nothing and raises no journal entry. Two staff editing one model: the last write wins (one column, no derived data), as for the overview fields.
 - Auto-link is idempotent by state (`alreadyLinked`), one `SaveChanges`, no outside side effect, so no `requestId`.
-- Upload keeps its behaviour: each upload creates a file (no key), as for photos.
+- A photo upload creates a file each time (no key). A PDF upload is idempotent by name within its folder (R-14): a repeat replaces the content and keeps the id. Two parallel uploads of one new name can still both create a row (no unique index while production holds duplicates); accepted, because the Admin uploads one file at a time.
 
 ### Access («Права доступу»)
 
@@ -114,7 +117,7 @@ Every sewing model (a Catalog product of type Sewing, code `MOD-…`) has a pass
 | `GET/PUT/DELETE /api/v1/products/{id}/passport` | global: signed-in, cheap |
 | `POST /api/v1/products/passports/auto-link` | `HeavyOperation`: bulk link of up to 200 files |
 | `GET /api/media/files/{id}/content` | `Upload`: a file transfer of up to 20 MB through the API |
-| `POST /api/media/files` (PDF) | `Upload` (unchanged) |
+| `POST /api/media/files` (PDF) | `Upload` (unchanged, 60 per minute); a 429 carries `Retry-After`, exposed through CORS so the Admin waits and retries the file |
 
 ### Non-functional
 
@@ -135,13 +138,14 @@ Volume: 124 passports today, about 1–3 MB each, one per model; auto-link once 
 - **TS-05** Catalog: file-name parser and auto-link. Tests: `PassportFileNameTests` (all 124 real names), `SewingPassportHandlerTests`.
 - **TS-06** Catalog: «Без паспорта» filter and chip. Tests: `ProductOverviewListingTests`.
 - **TS-07** Endpoints, OpenAPI, endpoint snapshot, docs and maps.
+- **TS-08** (fix) Replace a PDF uploaded again under the same name; expose `Retry-After`. Tests: `MediaDocumentReplaceTests`, `CorsExposedHeadersTests`.
 
 See [traceability](traceability.md) and the [final audit](audit.md).
 
 ## Contract handoff (brevi-web)
 
 - `GET /api/media/files?kind=document` for the tab «Паспорти моделей»; `MediaFileResponse` has `kind` (`photo`/`document`), `pageCount`, `contentUrl`.
-- `POST /api/media/files` accepts `application/pdf` (≤ 20 MB); without `folderId` the PDF lands in «Паспорти моделей».
+- `POST /api/media/files` accepts `application/pdf` (≤ 20 MB); without `folderId` the PDF lands in «Паспорти моделей». It answers `UploadedMediaFileResponse` with `replaced` (R-14); a 429 has a readable `Retry-After` (seconds).
 - `GET /api/media/files/{id}/content` (`getMediaFileContent`): PDF bytes for pdf.js, same cookie session.
 - `GET|PUT|DELETE /api/v1/products/{id}/passport` → `SewingPassportResponse { productId, mediaFileId, fileName, publicUrl, contentUrl, pageCount, missing }`; PUT body `{ mediaFileId }`.
 - `POST /api/v1/products/passports/auto-link` body `{ files: [{ mediaFileId, fileName }], replaceExisting }` → `PassportLinkReport { files: [{ mediaFileId, fileName, status, reason, productId, modelCode, modelName }], linked, alreadyLinked, notMatched }`.
@@ -152,4 +156,5 @@ See [traceability](traceability.md) and the [final audit](audit.md).
 - Unit: `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Media|FullyQualifiedName~UnitTests.Catalog.Products"` passed.
 - Architecture: `dotnet test tests/ArchitectureTests/ArchitectureTests.csproj` passed. Host API: `dotnet test tests/HostApiTests/HostApiTests.csproj` passed (endpoint snapshot updated).
 - Integration on a local PostgreSQL 16: `ProductPassportPersistenceTests`, `ProductPhotoPersistenceTests`, `IntegrationTests.Catalog.Products`, `IntegrationTests.Media` passed.
+- Fix TS-08 (2026-12-09): `--filter FullyQualifiedName~UnitTests.Media` passed, architecture and Host API tests passed.
 - Not checked: the real CDN download through `getMediaFileContent`, and the migrations on the production database.

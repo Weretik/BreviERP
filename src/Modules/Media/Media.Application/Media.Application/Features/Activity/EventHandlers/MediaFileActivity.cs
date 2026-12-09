@@ -5,7 +5,7 @@ namespace Media.Application.Features.Activity.EventHandlers;
 
 /// <summary>
 /// How photos and PDF documents (CAT-020) read in «Журнал дій» (ACT-001): uploaded, renamed or given a new alt text,
-/// moved, deleted.
+/// moved, a document replaced by a new upload under the same name, deleted.
 /// </summary>
 public sealed class MediaFileActivity : IActivityDescriber
 {
@@ -22,6 +22,7 @@ public sealed class MediaFileActivity : IActivityDescriber
             MediaFileAction.Uploaded => (ActivityActions.Created, (string?)null),
             MediaFileAction.Deleted => (ActivityActions.Deleted, null),
             MediaFileAction.Moved => (ActivityActions.Changed, "Перенесено в іншу папку"),
+            MediaFileAction.Replaced => (ActivityActions.Changed, "Замінено файл"),
             _ => (ActivityActions.Changed, null),
         };
         var typeTitle = file.Kind == MediaFileKind.Document ? "Документ" : "Фото";

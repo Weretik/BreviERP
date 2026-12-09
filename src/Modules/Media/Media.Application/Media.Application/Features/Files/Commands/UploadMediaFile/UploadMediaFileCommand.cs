@@ -9,7 +9,7 @@ namespace Media.Application.Features.Files.Commands.UploadMediaFile;
 /// </summary>
 public sealed record UploadMediaFileCommand(
     Stream Content, string FileName, string ContentType, long SizeInBytes, int? FolderId, string? SourceKey = null)
-    : ICommand<Result<MediaFileResponse>>
+    : ICommand<Result<UploadedMediaFileResponse>>
 {
     /// <summary>The file name without any folder path a browser or OS may send.</summary>
     public string DisplayName => FileName is null ? string.Empty : FileName[(FileName.LastIndexOfAny(['/', '\\']) + 1)..];

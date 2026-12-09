@@ -41,8 +41,12 @@ internal sealed class FakeMediaStorage : IMediaStorage
             ? Task.FromResult(content)
             : throw new HttpRequestException($"404 {publicUrl}");
 
+    /// <summary>Every delete fails, like a CDN that is down.</summary>
+    public bool FailDeletes { get; set; }
+
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
     {
+        if (FailDeletes) throw new HttpRequestException("CDN is down");
         Deleted.Add(storageKey);
         Files.Remove(storageKey);
         return Task.CompletedTask;
@@ -83,7 +87,7 @@ internal sealed class MediaTestHarness : IDisposable
     public MediaImagePreparer Images => new(new SkiaMediaImageProcessor(), Storage, Settings);
 
     public UploadMediaFileHandler UploadHandler() =>
-        new(Db, Storage, Images, Documents, Settings, Time, NullLogger<UploadMediaFileHandler>.Instance);
+        new(Db, Storage, Images, Documents, Usages, Settings, Time, NullLogger<UploadMediaFileHandler>.Instance);
 
     public IMediaDocumentReader Documents { get; } = new PdfPigDocumentReader(NullLogger<PdfPigDocumentReader>.Instance);
 
@@ -96,7 +100,7 @@ internal sealed class MediaTestHarness : IDisposable
         return result.Value.Id;
     }
 
-    public async Task<MediaFileResponse> UploadAsync(string fileName, int? folderId, byte[]? bytes = null, string contentType = "image/jpeg")
+    public async Task<UploadedMediaFileResponse> UploadAsync(string fileName, int? folderId, byte[]? bytes = null, string contentType = "image/jpeg")
     {
         bytes ??= Jpeg;
         await using var content = new MemoryStream(bytes);
