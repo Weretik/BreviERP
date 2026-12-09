@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using BuildingBlocks.Domain.Identifiers.People;
 using Ardalis.Result;
 using Crm.Domain.Quotes;
@@ -65,6 +66,34 @@ public sealed class QuoteSettingsPersistenceTests : CrmDatabaseFixture
 
         var stale = await Save(Director, input);
         Assert.That(stale.Status, Is.EqualTo(ResultStatus.Conflict));
+    }
+
+    [Test]
+    public async Task SettingsSavedWithPlainUserIdsStillLoad()
+    {
+        var input = ToInput(await Load()) with
+        {
+            StaffContacts = [new QuoteStaffContactInput(17, "Олена Петренко", "+38 050 000 00 00", "olena@brevi.test")],
+        };
+        Assert.That((await Save(Director, input)).IsSuccess, Is.True);
+        await using (var db = Context())
+        {
+            const string legacy =
+                """[{"userId":17,"name":"Олена Петренко","phone":"+38 050 000 00 00","email":"olena@brevi.test"}]""";
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE crm.\"QuoteSettings\" SET \"StaffContacts\" = CAST({0} AS jsonb)", legacy);
+        }
+
+        var reloaded = await Load();
+
+        Assert.That(reloaded.StaffContacts.Single(x => x.UserId == 17).Name, Is.EqualTo("Олена Петренко"));
+        Assert.That((await Save(Director, ToInput(reloaded))).IsSuccess, Is.True);
+        await using (var db = Context())
+        {
+            var stored = await db.Database.SqlQueryRaw<string>(
+                "SELECT \"StaffContacts\"::text AS \"Value\" FROM crm.\"QuoteSettings\"").SingleAsync();
+            Assert.That(stored, Does.Contain("\"userId\": 17"));
+        }
     }
 
     [Test]
