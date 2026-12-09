@@ -224,5 +224,5 @@ From the database audit of 2026-11-15; each row is removed when its fix is merge
 
 | Rule | Where | Status | Plan |
 | --- | --- | --- | --- |
-| 4 | Product card (only its composition has a version) and Reference fabrics, accessories and suppliers (no version): a second editor silently overwrites the first | deferred | The audit rated it low while one person edits: add a version (`xmin` and the version in the form) when a second editor appears |
+| 4 | Product card (only its composition has a version), Reference fabrics and accessories, and Counterparties suppliers (no version): a second editor silently overwrites the first | deferred | The audit rated it low while one person edits: add a version (`xmin` and the version in the form) when a second editor appears |
 | 1 | No `EnableRetryOnFailure`: a dropped database connection fails the request | deferred | Turn it on only when the logs show dropped connections; every explicit transaction must then run inside the execution strategy |
