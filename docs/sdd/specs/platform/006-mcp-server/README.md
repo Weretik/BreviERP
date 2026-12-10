@@ -1,8 +1,8 @@
 # Platform 006: MCP server (plan)
 
-**Status:** planned, not started; there was no MCP plan for Brevi before this page. **Modules:** a new MCP host over existing modules (Catalog, Quotes, Warehouse, Leads, Production), Identity (sign-in), ActivityLog.
+**Status:** planned, not started; there was no MCP plan for Brevi before this page. **Modules:** the existing modules that offer tools (Catalog, Quotes, Warehouse, Leads, Production), each through its own optional `<Module>.Mcp` project; Identity (sign-in), ActivityLog.
 
-This page is the plan only. Each step becomes its own specification before implementation, and the lasting choices (the host, the sign-in for the connector, the interface) get an ADR with a C4 update when they are made.
+This page is the plan only. Each step becomes its own specification before implementation, Where the tools live and how the connector signs in is decided by [ADR-0024](../../../architecture/decisions/0024-ai-adapters-mcp-project-and-model-clients.md); the remaining lasting choices (the interface) get an ADR with a C4 update when they are made.
 
 ## Goal
 
@@ -10,8 +10,8 @@ Let the owner and staff ask Claude about the business and prepare work from the 
 
 ## Principles
 
-- The MCP endpoint is one more host with composition only; tools call module commands and queries through their `Contracts` ([ADR-0006](../../../architecture/decisions/0006-module-contracts.md)). Rules and validation are not copied.
-- Rights are the signed-in person's, through the existing «Права доступу» (`access:<page>` policies): a tool is allowed only where the same page is allowed. No service account with full rights. claude.ai connectors need OAuth; the cookie session of the admin does not work there, so the sign-in choice is the first open question of step 1.
+- The tools live in each module's optional `Mcp` project, and `Host.Api` maps one `/mcp` endpoint ([AI adapters](../../../standards/module-rules.md#ai-adapters-inbound-and-outbound)). A tool sends one of its module's commands or queries; rules and validation are not copied, and other modules are reached only through their `Contracts` ([ADR-0006](../../../architecture/decisions/0006-module-contracts.md)).
+- Rights are the signed-in person's, through the existing «Права доступу» (`access:<page>` policies): a tool is allowed only where the same page is allowed. No service account with full rights. claude.ai connectors need OAuth; the cookie session of the admin does not work there, so per ADR-0024 Identity serves OAuth 2.1 (metadata, dynamic client registration, PKCE) and the client's token is an ordinary session; step 1 designs it over the existing cookie sign-in.
 - Reads first. Writes only as drafts (for example a КП draft) that a person confirms in the admin; nothing changes money, stock or statuses directly.
 - Every tool call goes to the «Журнал дій» (who, tool, when, result, client).
 - Own rate limit policy for the endpoint and a written idempotency decision per write tool ([rate limit rules](../../../standards/rate-limit-rules.md), [idempotency rules](../../../standards/idempotency-rules.md)).
