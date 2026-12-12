@@ -15,7 +15,7 @@ BreviERP.sln
 │   │   └── BuildingBlocks.Api/
 │   ├── Jobs/{CatalogImport,SewingPricing}/   one-off data imports run by Host.Seed
 │   └── Modules/{Accounting,Ai,Catalog,Content,Crm,Identity,Media,Production,Purchasing,Reference,Reminders,Warehouse}/
-│       └── <Module>.{Api,Application,Contracts,Domain,Infrastructure}/
+│       └── <Module>.{Api,Application,Contracts,Domain,Infrastructure}/  (+ optional <Module>.Mcp: MCP tools)
 ├── tests/
 │   ├── UnitTests/<Module>/{Domain,Application}/
 │   ├── IntegrationTests/<Module>/{Api,Persistence,Integrations,Contracts}/ and Platform/

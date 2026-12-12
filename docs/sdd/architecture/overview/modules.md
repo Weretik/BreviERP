@@ -1,6 +1,6 @@
 # Modules
 
-Every module has Api, Application, Contracts, Domain, and Infrastructure projects; another module may use only its `Contracts` ([module rules](../../standards/module-rules.md)). Each section lists the module's aggregates: only a root carries `IAggregateRoot` and is written through a `DbSet` or repository, and its children change only through it ([DDD rules](../../standards/module-rules.md#domain-model-ddd)). The `Uses` and `offers` lines are what the `.csproj` references and `Contracts` projects hold today; `tools/docs/check_module_maps.py` fails CI when a module or project is missing here. How each link works is on the [C4 component diagram](../c4/README.md).
+Every module has Api, Application, Contracts, Domain, and Infrastructure projects, and an optional `Mcp` project when it offers tools to AI clients (none does yet, [AI adapters](../../standards/module-rules.md#ai-adapters-inbound-and-outbound)); another module may use only its `Contracts` ([module rules](../../standards/module-rules.md)). Each section lists the module's aggregates: only a root carries `IAggregateRoot` and is written through a `DbSet` or repository, and its children change only through it ([DDD rules](../../standards/module-rules.md#domain-model-ddd)). The `Uses` and `offers` lines are what the `.csproj` references and `Contracts` projects hold today; `tools/docs/check_module_maps.py` fails CI when a module or project is missing here. How each link works is on the [C4 component diagram](../c4/README.md).
 
 ## ActivityLog
 

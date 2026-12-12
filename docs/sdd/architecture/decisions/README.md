@@ -27,6 +27,7 @@ Keep accepted decisions that change long-term boundaries, contracts, or approach
 | [0021](0021-read-cache-hybridcache.md) | Cached reads go through one port over HybridCache (memory only), dropped by tag after a command | Accepted |
 | [0022](0022-deals-module.md) | Deals «Угоди» are a module of their own, filled by a removable KeepinCRM import | Accepted |
 | [0023](0023-counterparties-module.md) | Clients and suppliers live in one module, Counterparties, with its own schema | Accepted |
+| [0024](0024-ai-adapters-mcp-project-and-model-clients.md) | AI adapters have fixed places: MCP tools in an optional `<Module>.Mcp` project, model clients in Infrastructure behind a port; remote MCP clients sign in through OAuth 2.1 over ordinary sessions | Accepted |
 
 For a new decision, create `NNNN-short-name.md` and record:
 
@@ -62,5 +63,6 @@ Every backend keeps an accepted ADR for each area below. A full architecture aud
 | Public API contract (OpenAPI) | 0015 |
 | Observability (traces, structured logs) | 0017 |
 | Caching | 0021 |
+| AI adapters (MCP tools, model clients) | 0024 |
 
 A new decision of this kind (a new module, a new external system, a new way to run work or to deploy) gets an ADR in the same change, and the C4 diagrams are updated with it. Frontend-only decisions live in brevi-web ([workspace ADRs](https://github.com/Weretik/brevi-web/blob/master/docs/architecture/adr/README.md)).
