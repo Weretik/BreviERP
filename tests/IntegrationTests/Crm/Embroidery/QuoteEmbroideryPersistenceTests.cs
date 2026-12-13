@@ -44,7 +44,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
             .Handle(new SaveEmbroideryCalculationCommand(new EmbroideryActor(17, false),
                 new SaveEmbroideryCalculationInput("Логотип на поло", null,
                     new CalculateEmbroideryInput("Garment", 50, 10_000, "18", 1, 1, 1, "New", 60, null, "UsedBlanks",
-                        null), "Категорія 2")), default);
+                        null), "Ціна")), default);
         Assert.That(saved.IsSuccess, Is.True, string.Join(",", saved.ValidationErrors.Select(x => x.ErrorMessage)));
         return saved.Value.Summary.Id;
     }
@@ -78,7 +78,7 @@ public sealed class QuoteEmbroideryPersistenceTests : CrmDatabaseFixture
         Assert.That(item.Subtitle, Is.EqualTo("Вишивка · ВШ-0001"));
         Assert.That(item.Description, Is.Null, "no quantity, stitches or hoop for the client");
         var option = item.Options.Single();
-        Assert.That(option.Title, Is.EqualTo("Категорія 2"));
+        Assert.That(option.Title, Is.EqualTo("Ціна"));
         Assert.That(new[] { option.Retail.Amount, option.Wholesale.Amount, option.Large.Amount }.Distinct().Single(),
             Is.GreaterThan(0m));
         Assert.That(option.Retail.Shown && option.Wholesale.Shown && option.Large.Shown, Is.True);

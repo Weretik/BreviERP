@@ -16,7 +16,7 @@ public sealed class SaveEmbroiderySettingsValidator : AbstractValidator<SaveEmbr
 }
 
 /// <summary>The same rules as <see cref="EmbroiderySettingsRules"/>, with Ukrainian messages for the page.</summary>
-/// <param name="markupCount">Two on the page; the old calculator's archive has three.</param>
+/// <param name="markupCount">One on the page; the old calculator's archive has three.</param>
 public sealed class SaveEmbroiderySettingsInputValidator : AbstractValidator<SaveEmbroiderySettingsInput>
 {
     public SaveEmbroiderySettingsInputValidator(int markupCount = R.MarkupCount)
@@ -30,7 +30,7 @@ public sealed class SaveEmbroiderySettingsInputValidator : AbstractValidator<Sav
             Amount(rates.RuleFor(x => x.TaxPercent), "Податкове навантаження");
         });
         RuleFor(x => x.Markups).NotNull().Must(x => x is not null && x.Count == markupCount)
-            .WithMessage(markupCount == R.MarkupCount ? "Має бути рівно дві категорії ціни." : "Має бути рівно три націнки.");
+            .WithMessage(markupCount == R.MarkupCount ? "Має бути одна націнка." : "Має бути рівно три націнки.");
         RuleForEach(x => x.Markups).NotNull().ChildRules(markup =>
         {
             markup.RuleFor(x => x.Name).NotEmpty().WithMessage("Вкажіть назву категорії.").MaximumLength(R.NameMaxLength);
