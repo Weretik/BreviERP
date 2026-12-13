@@ -214,6 +214,7 @@ GET api/warehouse/fabric-stock/issue-items | getFabricIssueItems | policy:access
 GET api/warehouse/fabric-stock/issue-items/{orderId:int}/{itemId:int} | getFabricIssueItem | policy:access:fabric-stock
 GET api/warehouse/fabric-stock/movements | getFabricMovements | policy:access:fabric-stock
 GET api/warehouse/fabric-stock/movements/{movementId:int}/revisions | getFabricMovementHistory | policy:access:fabric-stock
+GET api/warehouse/orders/fabric-availability | getFabricAvailability | policy:access:production-orders,rate-limit:HeavyOperation
 GET api/warehouse/orders/{id:int}/items/{itemId:int}/fabric | getProductionItemFabric | policy:access:production-orders
 GET api/warehouse/reports/booking | getFabricBooking | policy:access:fabric-booking,rate-limit:HeavyOperation
 GET api/warehouse/reports/hardware | getHardwareOrder | policy:access:hardware-order,rate-limit:HeavyOperation
@@ -302,7 +303,7 @@ POST api/production/orders/report-price-import | importProductionReportPrices | 
 POST api/production/orders/{id:int}/cancel | cancelProductionOrder | policy:access:production-orders,action:edit
 POST api/production/orders/{id:int}/close | closeProductionOrder | policy:access:production-orders,action:edit
 POST api/production/orders/{id:int}/copy | copyProductionOrder | policy:access:production-orders
-POST api/production/orders/{id:int}/files | uploadProductionOrderFile | policy:access:production-orders,action:edit,body-limit:22020096,form-limit:22020096,rate-limit:Upload
+POST api/production/orders/{id:int}/files | uploadProductionOrderFile | policy:access:production-orders,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/production/orders/{id:int}/items/{itemId:int}/shipments | createProductionShipment | policy:access:production-orders
 POST api/production/orders/{id:int}/items/{itemId:int}/work | createProductionWork | policy:access:work-log
 POST api/production/orders/{id:int}/reopen | reopenProductionOrder | policy:access:production-orders,action:edit

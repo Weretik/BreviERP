@@ -105,7 +105,7 @@ public sealed class ProductionOrderHandlerTests
     {
         using var workshop = Workshop();
         var handler = new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
-            workshop.Embroideries);
+            workshop.Embroideries, workshop.Models);
 
         var admin = await handler.Handle(new(Admin, 10), CancellationToken.None);
         var manager = await handler.Handle(new(Manager, 10), CancellationToken.None);
@@ -116,6 +116,31 @@ public sealed class ProductionOrderHandlerTests
             Assert.That(manager.Value.Items.Single().Options.Single().SewingRate, Is.Null);
             Assert.That(manager.Value.Items.Single().Norm!.TwoColorsMain, Is.EqualTo(2.2m));
         });
+    }
+
+    [Test]
+    public async Task Draft_lists_the_extra_fabrics_of_the_model_in_metres_for_the_fabric_variant()
+    {
+        using var workshop = Workshop();
+        workshop.Models.Compositions.Add(new(5, "MOD-052",
+        [
+            new("Accessory", null, "FAB-040", "Підкладка поліестерова", 1.9m, "Metre", null),
+            new("Accessory", null, "FAB-077", "Синтепон 150", 3.5m, "Metre", null, ArticleId: 99),
+            new("Accessory", null, "FAB-078", "Утеплювач для іншого варіанта", 2m, "Metre", null, ArticleId: 88),
+            new("Accessory", null, "FUR-001", "Нитки", 0.1m, "Piece", null),
+            new("Accessory", null, "FAB-050", "Фліс", 0m, "Metre", null),
+        ]));
+        workshop.Quotes.Quotes[0] = workshop.Quotes.Quotes[0] with
+        {
+            Items = [new ProductionQuoteItem(100, 5, "MOD-052", "Куртка «Віол»",
+                [new ProductionQuoteOption(1000, 99, 23, "Грета", 1800m, 1500m, 1300m)])]
+        };
+
+        var draft = await new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
+            workshop.Embroideries, workshop.Models).Handle(new(Manager, 10), CancellationToken.None);
+
+        Assert.That(draft.Value.Items.Single().Options.Single().Layers.Select(x => (x.Purpose, x.Code, x.PerItem)),
+            Is.EqualTo(new[] { ("Підкладка", (string?)"FAB-040", 1.9m), ("Утеплювач", "FAB-077", 3.5m) }));
     }
 
     [Test]
@@ -426,7 +451,7 @@ public sealed class ProductionOrderHandlerTests
         };
 
         var draft = await new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
-            workshop.Embroideries).Handle(new(Manager, 10), CancellationToken.None);
+            workshop.Embroideries, workshop.Models).Handle(new(Manager, 10), CancellationToken.None);
 
         Assert.That(draft.Value.Embroideries.Select(x => (x.QuoteItemId, x.Calculation.Number)),
             Is.EqualTo(new[] { (101L, "ВШ-0042") }));

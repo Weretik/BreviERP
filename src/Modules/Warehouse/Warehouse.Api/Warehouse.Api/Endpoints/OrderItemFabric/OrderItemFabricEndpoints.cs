@@ -1,5 +1,6 @@
 using Warehouse.Api.Access;
 using Warehouse.Api.Endpoints.OrderItemFabric.CreateFabricIssue;
+using Warehouse.Api.Endpoints.OrderItemFabric.GetFabricAvailability;
 using Warehouse.Api.Endpoints.OrderItemFabric.GetProductionItemFabric;
 using Warehouse.Api.Endpoints.OrderItemFabric.ReverseFabricIssue;
 
@@ -13,6 +14,7 @@ internal static class OrderItemFabricEndpoints
         var group = app.MapGroup("api/warehouse/orders").RequireAuthorization(WarehouseAccess.ProductionOrders)
             .WithTags("OrderItemFabric");
         GetProductionItemFabricEndpoint.Map(group);
+        GetFabricAvailabilityEndpoint.Map(group);
         CreateFabricIssueEndpoint.Map(group);
         ReverseFabricIssueEndpoint.Map(group);
         return app;

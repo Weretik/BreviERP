@@ -4,6 +4,7 @@ using UnitTests.Production;
 using Warehouse.Application.Abstractions;
 using static UnitTests.Warehouse.Stock.WarehouseStockHandlerTests;
 using Warehouse.Application.Features.Stock.Commands.IssueFabric;
+using Warehouse.Application.Features.Stock.Queries.GetFabricAvailability;
 using Warehouse.Application.Features.Stock.Queries.GetFabricBooking;
 using Warehouse.Application.Features.Stock.Queries.GetFabricConsumption;
 using Warehouse.Application.Features.Stock.Queries.GetFabricMovements;
@@ -203,6 +204,33 @@ public sealed class WarehouseReportTests
             Assert.That(report.Unknown, Is.Empty);
             Assert.That(dark.Supplier, Is.EqualTo("Тексика"), "WH-009: the supplier of the canonical offer");
             Assert.That(report.CanReceive, Is.True, "the stock keeper may record «Прихід» from a row");
+        });
+    }
+
+    [Test]
+    public async Task Availability_tells_a_new_task_what_the_open_ones_do_not_hold()
+    {
+        using var workshop = Workshop();
+        await Receive(workshop, Chief, "Opening", 8m);
+        var first = await Order(workshop);
+        await Order(workshop);
+        await IssueCut(workshop, Chief, first.OrderId, first.ItemId, first.Version, 1,
+            [L("темно-сірий", "Темно-сірий", 2m)]);
+
+        var answer = (await new GetFabricAvailabilityHandler(workshop.Booking()).Handle(new(Chief,
+        [
+            new("FAB-023", "  темно-сірий "), new("FAB-023", ""), new("FAB-023", "Рожевий"), new("FAB-999", "Червоний")
+        ]), CancellationToken.None)).Value;
+
+        var dark = answer.Pairs[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That((dark.Stock, dark.Reserved, dark.Free), Is.EqualTo((6m, 6m, 0m)),
+                "the colour is matched whatever its case and spaces");
+            Assert.That(answer.Pairs[1].Stock, Is.GreaterThanOrEqualTo(dark.Stock), "no colour asks for the fabric of every colour");
+            Assert.That((answer.Pairs[2].Stock, answer.Pairs[2].Free), Is.EqualTo((0m, 0m)), "never stocked");
+            Assert.That(answer.Pairs[3].Stock, Is.EqualTo(0m));
+            Assert.That(answer.Pairs.Select(x => x.FabricCode), Is.EqualTo(new[] { "FAB-023", "FAB-023", "FAB-023", "FAB-999" }));
         });
     }
 
