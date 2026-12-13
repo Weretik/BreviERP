@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain;
 using BuildingBlocks.Infrastructure.Database;
 using Deals.Domain.Deals;
 using Microsoft.EntityFrameworkCore;
@@ -25,12 +26,15 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
             total.Property(x => x.Currency).HasColumnName("Currency").HasMaxLength(3).IsRequired();
         });
         builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.Property(x => x.RequestHash).HasMaxLength(RequestKey.HashLength);
         builder.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // Idempotency rules: a repeated import finds the deal by its agreement; a racing insert fails, never duplicates.
         builder.HasIndex(x => x.KeepinCrmAgreementId).IsUnique()
             .HasFilter("\"KeepinCrmAgreementId\" IS NOT NULL");
+        // DEAL-002 R-02: «Нова угода» is saved once per requestId; a racing copy is refused here and answers the winner.
+        builder.HasIndex(x => x.RequestId).IsUnique().HasFilter("\"RequestId\" IS NOT NULL");
         // Database rules 3: equality column first, then the sort of the list, then Id.
         builder.HasIndex(x => new { x.OpenedAt, x.Id }).IsDescending(true, true);
         builder.HasIndex(x => new { x.StageName, x.OpenedAt }).IsDescending(false, true);

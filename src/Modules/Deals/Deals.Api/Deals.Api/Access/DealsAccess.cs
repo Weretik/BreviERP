@@ -1,8 +1,8 @@
 namespace Deals.Api.Access;
 
 /// <summary>
-/// «Менеджер сервісу › Угоди» on «Права доступу» (DEAL-001 R-09): GET = View reads deals; «Оновити з KeepinCRM» is a POST
-/// marked Edit. Admin: view and edit, Manager: view by default; the director always.
+/// «Менеджер сервісу › Угоди» on «Права доступу» (DEAL-001 R-09, DEAL-002 D7): GET = View; «Нова угода» = Create;
+/// «Редагувати» and «Оновити з KeepinCRM» = Edit. Admin and Manager: view, create and edit by default; the director always.
 /// </summary>
 internal static class DealsAccess
 {

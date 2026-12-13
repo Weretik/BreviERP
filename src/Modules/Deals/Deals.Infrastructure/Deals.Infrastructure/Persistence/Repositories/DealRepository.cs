@@ -19,5 +19,14 @@ internal sealed class DealRepository(DealsDbContext db) : IDealRepository
             .ToListAsync(cancellationToken);
     }
 
+    public Task<Deal?> GetAsync(DealId id, CancellationToken cancellationToken) =>
+        db.Deals.Include(x => x.Lines).AsSplitQuery().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
     public void Add(Deal deal) => db.Deals.Add(deal);
+
+    public void Forget(Deal deal)
+    {
+        foreach (var line in deal.Lines) db.Entry(line).State = EntityState.Detached;
+        db.Entry(deal).State = EntityState.Detached;
+    }
 }

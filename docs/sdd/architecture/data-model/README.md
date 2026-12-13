@@ -68,7 +68,7 @@ BreviERP PostgreSQL
 │   ├── ScheduledTasks                 # «Фонові задачі»: schedule, next run, last success and failure
 │   └── ScheduledTaskRuns              # run history, kept 90 days
 ├── deals / DealsDbContext — 2 tables + own history
-│   ├── Deals                          # «Угоди»: client, stage, total, result; KeepinCRM agreement id
+│   ├── Deals                          # «Угоди»: client, stage, total, result; request key; KeepinCRM agreement id
 │   └── DealLines                      # lines of a deal in order
 ├── media / MediaDbContext — 2 tables + own history
 │   ├── Folders                        # photo folder tree

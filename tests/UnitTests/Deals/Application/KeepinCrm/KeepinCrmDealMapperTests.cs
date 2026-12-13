@@ -3,7 +3,7 @@ using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 using Deals.Domain.Deals;
 using static UnitTests.Deals.Application.DealsTestHarness;
 
-namespace UnitTests.Deals.Application;
+namespace UnitTests.Deals.Application.KeepinCrm;
 
 /// <summary>A KeepinCRM agreement in Brevi's words (DEAL-001 R-03).</summary>
 public sealed class KeepinCrmDealMapperTests

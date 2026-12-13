@@ -78,9 +78,9 @@ Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infra
 
 Aggregates (root → children): `Deal` → `DealLine`.
 
-Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; adapter `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers nothing yet.
+Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; adapters `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers nothing yet.
 
-Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Read-only in Brevi for now; filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
+Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Made and edited in Brevi ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md)); also filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 
 ## Media
 

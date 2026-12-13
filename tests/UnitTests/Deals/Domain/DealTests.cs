@@ -54,7 +54,7 @@ public sealed class DealTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsSuccess && !result.Value);
+            Assert.That(result.Value, Is.EqualTo(KeepinCrmDealRefresh.Unchanged));
             Assert.That(deal.UpdatedAt, Is.EqualTo(Now));
             Assert.That(deal.Version, Is.Zero);
             Assert.That(deal.Lines, Is.EqualTo(lines));
@@ -73,7 +73,7 @@ public sealed class DealTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Value, Is.True);
+            Assert.That(result.Value, Is.EqualTo(KeepinCrmDealRefresh.Updated));
             Assert.That(deal.StageName, Is.EqualTo("Виконано"));
             Assert.That(deal.Result, Is.EqualTo("successful"));
             Assert.That(deal.UpdatedAt, Is.EqualTo(Now.AddHours(1)));
@@ -92,7 +92,7 @@ public sealed class DealTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Value, Is.True);
+            Assert.That(result.Value, Is.EqualTo(KeepinCrmDealRefresh.Updated));
             Assert.That(deal.Lines.Select(x => (x.Position, x.Title, x.Quantity)), Is.EqualTo(new[] { (1, "Зошит", 5m) }));
         });
     }

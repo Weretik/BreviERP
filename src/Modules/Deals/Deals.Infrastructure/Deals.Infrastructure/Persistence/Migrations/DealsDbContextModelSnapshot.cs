@@ -53,11 +53,21 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.Property<long?>("KeepinCrmAgreementId")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("KeepinCrmSyncedVersion")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("KeepinCrmUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ResponsibleName")
                         .HasMaxLength(300)
@@ -109,6 +119,10 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.HasIndex("KeepinCrmAgreementId")
                         .IsUnique()
                         .HasFilter("\"KeepinCrmAgreementId\" IS NOT NULL");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
 
                     b.HasIndex("SearchText");
 

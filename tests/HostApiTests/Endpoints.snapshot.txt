@@ -120,6 +120,7 @@ GET api/crm/tasks/board | getCrmTaskBoard | policy:access:tasks
 GET api/crm/tasks/overview | getCrmTaskOverview | policy:access:tasks
 GET api/crm/tasks/{id:long} | getCrmTask | policy:access:tasks
 GET api/deals | getDeals | policy:access:deals
+GET api/deals/options | getDealOptions | policy:access:deals
 GET api/deals/{id:guid} | getDeal | policy:access:deals
 GET api/media/files | searchMediaFiles | policy:access:media|model-passports
 GET api/media/files/{id:int} | getMediaFile | policy:access:media|model-passports
@@ -289,6 +290,7 @@ POST api/crm/quotes/{id:long}/send | sendCrmQuote | policy:access:quotes,action:
 POST api/crm/site-requests/{id:long}/change | changeCrmSiteRequest | policy:access:site-requests,action:edit
 POST api/crm/tasks | createCrmTask | policy:access:manager-tasks
 POST api/crm/tasks/keepincrm-import | importManagerTasksFromKeepinCrm | policy:access:manager-tasks,action:edit,rate-limit:HeavyOperation
+POST api/deals | createDeal | policy:access:deals,action:create
 POST api/deals/keepincrm-import | importDealsFromKeepinCrm | policy:access:deals,action:edit,rate-limit:HeavyOperation
 POST api/media/files | uploadMediaFile | policy:access:media,body-limit:33554432,form-limit:33554432,rate-limit:Upload
 POST api/media/files/move | moveMediaFiles | policy:access:media,action:edit
@@ -423,6 +425,7 @@ PUT api/crm/tasks/{id:long} | editCrmTask | policy:access:manager-tasks
 PUT api/crm/tasks/{id:long}/status | changeCrmTaskStatus | policy:access:tasks
 PUT api/crm/tasks/{id:long}/steps/{stepId:long} | markCrmTaskStep | policy:access:tasks
 PUT api/crm/tasks/{id:long}/urgent | setCrmTaskUrgent | policy:access:manager-tasks
+PUT api/deals/{id:guid} | editDeal | policy:access:deals,action:edit
 PUT api/media/files/{id:int} | updateMediaFile | policy:access:media
 PUT api/media/folders/{id:int} | updateMediaFolder | policy:access:media
 PUT api/production/fabric-norms/{modelCode} | saveFabricNorm | policy:access:fabric-norms
