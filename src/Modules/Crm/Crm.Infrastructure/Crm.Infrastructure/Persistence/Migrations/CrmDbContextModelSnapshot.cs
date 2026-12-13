@@ -826,6 +826,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 4)
                         .HasColumnType("numeric(12,4)");
 
+                    b.Property<decimal?>("FullCost")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<bool>("IsRecommended")
                         .HasColumnType("boolean");
 
@@ -922,6 +926,8 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.ToTable("QuoteItemOptions", "crm", t =>
                         {
+                            t.HasCheckConstraint("CK_QuoteItemOptions_FullCost", "\"FullCost\" IS NULL OR \"FullCost\" >= 0");
+
                             t.HasCheckConstraint("CK_QuoteItemOptions_Large", "(\"LargeSource\" IS NULL OR \"LargeSource\" >= 0) AND (\"LargeManual\" IS NULL OR \"LargeManual\" >= 0)");
 
                             t.HasCheckConstraint("CK_QuoteItemOptions_Position", "\"Position\" >= 0");

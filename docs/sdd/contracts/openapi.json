@@ -40506,7 +40506,8 @@
           "manualAt",
           "pricesTakenAt",
           "fabricMeters",
-          "fabrics"
+          "fabrics",
+          "fullCost"
         ],
         "type": "object",
         "properties": {
@@ -40587,6 +40588,13 @@
             "items": {
               "$ref": "#/components/schemas/QuoteOptionFabricResponse"
             }
+          },
+          "fullCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

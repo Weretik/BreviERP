@@ -87,7 +87,8 @@ public sealed record QuoteOptionResponse(
     DateTimeOffset? ManualAt,
     DateTimeOffset? PricesTakenAt,
     decimal? FabricMeters,
-    IReadOnlyList<QuoteOptionFabricResponse> Fabrics);
+    IReadOnlyList<QuoteOptionFabricResponse> Fabrics,
+    decimal? FullCost);
 
 /// <summary>One fabric of a variant, summed in its price (R-26, R-27).</summary>
 public sealed record QuoteOptionFabricResponse(int FabricId, string Name, decimal Meters);
