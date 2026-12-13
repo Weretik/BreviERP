@@ -14,6 +14,7 @@ public sealed class QuoteItemOptionConfiguration : IEntityTypeConfiguration<Quot
         b.ToTable("QuoteItemOptions", t =>
         {
             t.HasCheckConstraint("CK_QuoteItemOptions_Position", "\"Position\" >= 0");
+            t.HasCheckConstraint("CK_QuoteItemOptions_FullCost", "\"FullCost\" IS NULL OR \"FullCost\" >= 0");
             foreach (var tier in new[] { "Retail", "Wholesale", "Large" })
                 t.HasCheckConstraint($"CK_QuoteItemOptions_{tier}",
                     $"(\"{tier}Source\" IS NULL OR \"{tier}Source\" >= 0) AND (\"{tier}Manual\" IS NULL OR \"{tier}Manual\" >= 0)");
@@ -25,6 +26,7 @@ public sealed class QuoteItemOptionConfiguration : IEntityTypeConfiguration<Quot
         b.Property(x => x.ManualReason).HasMaxLength(QuoteLimits.ReasonMaxLength);
         b.Property(x => x.ManualByName).HasMaxLength(QuoteLimits.NameMaxLength);
         b.Property(x => x.FabricMeters).HasPrecision(12, 4);
+        b.Property(x => x.FullCost).HasPrecision(12, 2);
         Price(b, x => x.Retail, "Retail");
         Price(b, x => x.Wholesale, "Wholesale");
         Price(b, x => x.Large, "Large");

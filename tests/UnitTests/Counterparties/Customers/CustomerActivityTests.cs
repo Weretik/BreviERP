@@ -1,3 +1,4 @@
+using Counterparties.Domain.Customers.History;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Domain.Events;
 using Counterparties.Application.Features.Activity.EventHandlers;
@@ -33,7 +34,7 @@ public sealed class CustomerActivityTests
     {
         var customer = NewCustomer();
 
-        customer.Revise(customer.Revision, "organization", "ТОВ «Агро-Плюс»", null, "12345678", true);
+        customer.Revise(ChangeAuthor.Staff(new UserId(1)), customer.Revision, "organization", "ТОВ «Агро-Плюс»", null, "12345678", true);
 
         Assert.That(Last(customer)!.Changes, Is.EqualTo(new[]
         {
