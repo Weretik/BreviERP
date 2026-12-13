@@ -29,6 +29,7 @@ public sealed class QuoteItem
         PhotoUrl = QuoteText.Normalize(texts.PhotoUrl);
         Season = QuoteText.Normalize(texts.Season);
         SupplierUrl = QuoteText.Normalize(texts.SupplierUrl);
+        SupplierName = QuoteText.Normalize(texts.SupplierName);
         _options.AddRange(options);
         if (lines is not null) _lines.AddRange(lines);
     }
@@ -58,6 +59,9 @@ public sealed class QuoteItem
     public string? Season { get; private set; }
     public string? SupplierUrl { get; private set; }
 
+    /// <summary>«Постачальник» of a one-off PPE: a name picked from the suppliers or typed; manager only.</summary>
+    public string? SupplierName { get; private set; }
+
     /// <summary>The saved «Ціна вишивки» calculation of an <see cref="QuoteItemKind.Embroidery"/> item; null otherwise.</summary>
     public EmbroiderySavedCalculationId? EmbroideryCalculationId { get; private set; }
 
@@ -68,7 +72,7 @@ public sealed class QuoteItem
 
     /// <summary>A new item with the same texts, composition and saved prices, for a copy of the КП.</summary>
     public QuoteItem Copy() => new QuoteItem(Position, Kind, ProductId,
-        new QuoteItemTexts(Code, Name, Subtitle, Description, SiteUrl, PhotoUrl, Season, SupplierUrl),
+        new QuoteItemTexts(Code, Name, Subtitle, Description, SiteUrl, PhotoUrl, Season, SupplierUrl, SupplierName),
         _options.OrderBy(x => x.Position).Select(x => x.Copy()),
         _lines.OrderBy(x => x.Position).Select(x => x.Copy())) { EmbroideryCalculationId = EmbroideryCalculationId };
 
@@ -95,4 +99,5 @@ public sealed record QuoteItemTexts(
     string? SiteUrl,
     string? PhotoUrl,
     string? Season,
-    string? SupplierUrl);
+    string? SupplierUrl,
+    string? SupplierName = null);

@@ -722,6 +722,10 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("SupplierUrl")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");

@@ -1,4 +1,4 @@
-using BuildingBlocks.Domain.Identifiers.ReferenceData;
+﻿using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Domain.Quotes;
 using Crm.Application.Features.Quotes.Commands.CreateQuote;
@@ -21,6 +21,30 @@ public sealed class QuoteRulesTests
     private static QuoteOptionInput Option(long? articleId = null, decimal? manual = null) =>
         new(null, articleId, false, new QuotePriceInput(true, manual), new QuotePriceInput(true, null),
             new QuotePriceInput(true, null), null);
+
+    [Test]
+    public void OneOffSupplierNameIsTrimmedAndKeptOnCopy()
+    {
+        var item = QuoteItem.Create(0, QuoteItemKind.OneOffPpe, null,
+            new QuoteItemTexts(null, "Каска", null, null, null, null, null, null, "  Спецтекстиль  "),
+            [QuoteItemOption.Create(0, null, null, "Ціна", null, false, QuotePrice.Empty, QuotePrice.Empty, QuotePrice.Empty, null)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.SupplierName, Is.EqualTo("Спецтекстиль"));
+            Assert.That(item.Copy().SupplierName, Is.EqualTo("Спецтекстиль"));
+        });
+    }
+
+    [Test]
+    public void SupplierNameCannotBeLongerThanTheNameLimit()
+    {
+        var item = new QuoteItemInput(null, "OneOffPpe", null, "Каска", null, null, null, [Option(null, 10)],
+            SupplierName: new string('я', QuoteLimits.NameMaxLength + 1));
+        var errors = new CreateQuoteValidator().Validate(new CreateQuoteCommand(Manager, Input(item))).Errors
+            .Select(x => x.PropertyName).ToArray();
+        Assert.That(errors.Any(x => x.EndsWith(".SupplierName", StringComparison.Ordinal)), Is.True);
+    }
 
     [Test]
     public void NumberIsSequenceMonthYear() =>
