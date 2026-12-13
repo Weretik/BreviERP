@@ -19,7 +19,7 @@ internal static class OrderMessages
     public const string CannotCancel = "Скасувати можна нове завдання, яке ви можете змінювати.";
     public const string CannotReopen = "Повернути в роботу може адміністратор.";
     public const string FileNotFound = "Файл не знайдено.";
-    public const string FileTooLarge = "Файл має бути не більше 20 МБ.";
+    public const string FileTooLarge = "Файл має бути не більше 100 МБ.";
     public const string FileEmpty = "Файл порожній.";
     public const string CannotSend = "Повідомлення вже надіслано або його не можна надіслати.";
     public const string TelegramNotReady = "Telegram для цеху не налаштовано: оберіть групу в «Налаштування цеху».";

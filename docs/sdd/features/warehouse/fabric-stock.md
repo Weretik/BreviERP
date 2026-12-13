@@ -27,7 +27,7 @@ src/Modules/Warehouse/
                                  # CreateFabricIssue (issue by cutting), RefreshItemFabricPlan («Оновити план»), ReverseFabricIssue;
                                  # TransferStock (V133Source reads and checks the export, V133Writer writes and replays it)
       Queries/                   # GetFabricStock («Залишки»), GetFabricStockChoices, GetFabricMovements («Рух тканини»),
-                                 # GetFabricMovementHistory («Історія правок»), GetFabricIssueItems, GetProductionItemFabric,
+                                 # GetFabricMovementHistory («Історія правок»), GetFabricIssueItems, GetProductionItemFabric, GetFabricAvailability (what a new task can count on: balance, held by open tasks, free; «Нове завдання»),
                                  # GetFabricConsumption (period summary), GetFabricPlanFact, GetFabricBooking, GetFabricValuation, GetHardwareOrder
       Shared/
         WarehouseActor.cs        # CanMoveStock, SeesStockValue, CanImport, CanIssueFabric(item)
@@ -41,7 +41,7 @@ src/Modules/Warehouse/
   Warehouse.Infrastructure/Warehouse.Infrastructure/Persistence/  WarehouseDbContext (schema warehouse), FabricStockConfiguration, migrations
   Warehouse.Api/Warehouse.Api/Endpoints/   # one <UseCase>/ folder per operation, mapped by its group
     FabricStock/      # /api/warehouse/fabric-stock (policy access:fabric-stock)
-    OrderItemFabric/  # /api/warehouse/orders/{id}/items/{itemId}/fabric… (policy access:production-orders)
+    OrderItemFabric/  # /api/warehouse/orders/{id}/items/{itemId}/fabric… and /api/warehouse/orders/fabric-availability (policy access:production-orders)
     Reports/          # /api/warehouse/reports/… (a policy per report: access:fabric-plan-fact, access:fabric-booking, access:fabric-valuation, access:hardware-order)
 src/Modules/Production/Production.Domain/Production.Domain/FabricPlans/  # FabricPlanParts, PlanColor
 src/Modules/Production/Production.Application/Production.Application/Features/FabricPlans/Shared/  # ProductionFabricPlans and ProductionAssemblies for the stock

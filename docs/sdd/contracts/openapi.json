@@ -1561,6 +1561,40 @@
         }
       }
     },
+    "/api/warehouse/orders/fabric-availability": {
+      "get": {
+        "tags": [
+          "OrderItemFabric"
+        ],
+        "summary": "Stock, held by open tasks and free for the asked fabric and colour pairs; reads only",
+        "operationId": "getFabricAvailability",
+        "parameters": [
+          {
+            "name": "pair",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricAvailabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/orders/{id}/items/{itemId}/fabric-issues": {
       "post": {
         "tags": [
@@ -5282,7 +5316,7 @@
         "tags": [
           "ProductionOrderTracking"
         ],
-        "summary": "Upload a file of the order or of one item to the CDN (up to 20 MB, any type)",
+        "summary": "Upload a file of the order or of one item to the CDN (up to 100 MB, any type)",
         "operationId": "uploadProductionOrderFile",
         "parameters": [
           {
@@ -22718,6 +22752,50 @@
           }
         }
       },
+      "FabricAvailabilityPairResponse": {
+        "required": [
+          "fabricCode",
+          "color",
+          "stock",
+          "reserved",
+          "free"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricCode": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number",
+            "format": "double"
+          },
+          "reserved": {
+            "type": "number",
+            "format": "double"
+          },
+          "free": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FabricAvailabilityResponse": {
+        "required": [
+          "pairs"
+        ],
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricAvailabilityPairResponse"
+            }
+          }
+        }
+      },
       "FabricBookingItemResponse": {
         "required": [
           "orderId",
@@ -35680,6 +35758,36 @@
           }
         }
       },
+      "ProductionQuoteDraftLayer": {
+        "required": [
+          "purpose",
+          "code",
+          "name",
+          "perItem"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "perItem": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ProductionQuoteDraftOption": {
         "required": [
           "optionId",
@@ -35689,7 +35797,8 @@
           "retail",
           "wholesale",
           "large",
-          "sewingRate"
+          "sewingRate",
+          "layers"
         ],
         "type": "object",
         "properties": {
@@ -35739,6 +35848,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionQuoteDraftLayer"
+            }
           }
         }
       },

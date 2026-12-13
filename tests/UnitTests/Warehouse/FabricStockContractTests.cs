@@ -52,7 +52,7 @@ public sealed class FabricStockContractTests
         Assert.Multiple(() =>
         {
             Assert.That(policies, Is.EqualTo(new[] { "access:fabric-stock", "access:production-orders" }));
-            Assert.That(operations, Has.Length.EqualTo(22));
+            Assert.That(operations, Has.Length.EqualTo(23));
             Assert.That(ApiContract.OperationIds, Is.SupersetOf(operations));
         });
     }

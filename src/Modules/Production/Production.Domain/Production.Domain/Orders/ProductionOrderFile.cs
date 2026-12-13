@@ -15,7 +15,7 @@ public sealed class ProductionOrderFile
     public const int ContentTypeMaxLength = 120;
     public const int UrlMaxLength = 1000;
     public const int StorageKeyMaxLength = 300;
-    public const long MaxBytes = 20 * 1024 * 1024;
+    public const long MaxBytes = 100 * 1024 * 1024;
 
     private ProductionOrderFile() { }
 
