@@ -12,6 +12,7 @@ Clients (customers, contacts, KeepinCRM client sync) moved to the Counterparties
 - Any Manager creates a КП and becomes responsible; a Manager sees and changes only own КП. Admin (the Director also holds Admin) sees all and gives a КП to any active manager (`PUT /api/crm/quotes/{id}/responsible`).
 - Number «n-month-year» (`37-9-2026`), counted per Kyiv month; a parallel create retries with the next number.
 - Items: sewing model with fabric variants, catalog PPE, one-off PPE. Each row has three prices (до 9 / 10–40 / від 41 шт.) with a «show» flag; at least one shown price must be above zero.
+- Embroidery and print typed in the КП (R-36–R-38): a «Вишивка» or «Нанесення» item (`Decoration`: price of one piece × quantity, value object `QuoteDecorationRow`), or embroidery and print included in a product price (`QuoteIncludedDecoration`: the cost of one piece added to every client price, a bold line «У ціну виробу включена …» under the name in the PDF). The PDF never shows the internal item kind, only season and code. Code: `Quotes/Items/`, `Shared/Building/QuoteDecorationItems.cs`, `Shared/Pdf/QuotePdfDecoration.cs`; tests `UnitTests/Crm/Quotes/Decorations/`.
 - A new Catalog row takes texts and published prices from the Catalog; a saved row keeps them, so a save never reprices. Sewing prices are never typed by hand. A PPE price that differs from the Catalog needs a reason and records who and when. One-off PPE prices are manual.
 - «Перерахувати за актуальними цінами» (`POST …/reprice`) first lists changes, then applies them; manual prices stay; rows the Catalog cannot price are listed and keep their prices.
 - `Version` is checked on every write; a stale save gets 409 «КП змінили в іншому вікні».
@@ -53,7 +54,7 @@ src/Modules/Crm/
                                        GetQuoteFabricFacts GetQuoteIntroductionSetup GetQuoteIntroTemplates GetQuoteSettings GetQuotePdf GetQuoteSendDraft
     Shared/Access/                     QuoteActor (own vs all), messages, actor name lookup
     Shared/Validation/                 FluentValidation of the editor content
-    Shared/Building/                   QuoteItemsBuilder (Catalog prices, manual price audit), QuoteNumbering, Kyiv clock
+    Shared/Building/                   QuoteItemsBuilder (Catalog prices, manual price audit), QuoteDecorationItems, QuoteNumbering, Kyiv clock
     Shared/Introductions/              Validation/, Building/ (pages → items, page rules), Templates/
     Shared/Settings/                   DTOs, mapper, Reading/
     Shared/Pdf/                        QuotePdfModel (client view) and builder, Composing/ (shared PDF build), Introduction/ (catalogue client view)

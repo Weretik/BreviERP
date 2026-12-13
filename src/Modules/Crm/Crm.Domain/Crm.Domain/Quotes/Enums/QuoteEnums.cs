@@ -51,7 +51,20 @@ public enum QuoteItemKind
     /// A saved «Ціна вишивки» calculation added with «Додати в КП» (EMB-001 stage 2): one row whose price is copied from
     /// the saved record into the tier that matches its quantity; it is never repriced.
     /// </summary>
-    Embroidery = 5
+    Embroidery = 5,
+
+    /// <summary>
+    /// «Вишивка» or «Нанесення» as its own row of the КП (QTE-001 R-36): the manager types the price of one piece
+    /// and the quantity, the client sees the sum. It has no price rows.
+    /// </summary>
+    Decoration = 6
+}
+
+/// <summary>What is put on a product: embroidery or a print (silk-screen, «шовкографія»).</summary>
+public enum QuoteDecorationKind
+{
+    Embroidery = 1,
+    Print = 2
 }
 
 /// <summary>A shared composition line of a «Виріб з нуля».</summary>

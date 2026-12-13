@@ -65,7 +65,20 @@ public sealed record QuoteItemResponse(
     string? SupplierUrl,
     IReadOnlyList<QuoteOptionResponse> Options,
     IReadOnlyList<QuoteItemLineResponse> Lines,
-    long? EmbroideryCalculationId = null);
+    long? EmbroideryCalculationId = null,
+    QuoteDecorationResponse? Decoration = null,
+    QuoteIncludedDecorationResponse? Included = null);
+
+/// <summary>The «Вишивка» or «Нанесення» row of a `Decoration` item.</summary>
+/// <param name="Kind">`Embroidery` or `Print`.</param>
+/// <param name="Total">The price of one piece times the quantity.</param>
+public sealed record QuoteDecorationResponse(string Kind, int Quantity, decimal UnitPrice, decimal Total);
+
+/// <summary>
+/// Embroidery and print included in the price of a product: their cost of one piece is added to every price the
+/// client sees.
+/// </summary>
+public sealed record QuoteIncludedDecorationResponse(decimal? Embroidery, decimal? Print, decimal PerUnit);
 
 /// <summary>An accessory, operation, service or extra fabric of a «Виріб з нуля».</summary>
 public sealed record QuoteItemLineResponse(

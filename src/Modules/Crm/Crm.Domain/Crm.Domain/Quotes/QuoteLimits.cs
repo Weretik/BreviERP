@@ -20,4 +20,5 @@ public static class QuoteLimits
     public const decimal MaxCompositionQuantity = 10_000m;
     public const int UnitMaxLength = 20;
     public const int CostCodeMaxLength = 80;
+    public const int MaxDecorationQuantity = 1_000_000;
 }

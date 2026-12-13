@@ -45,6 +45,7 @@ public sealed class QuoteItemsBuilder(
             {
                 QuoteItemKind.OneOffPpe => BuildOneOff(index, input, previous, actor, now),
                 QuoteItemKind.Embroidery => KeepEmbroidery(index, input, previous),
+                QuoteItemKind.Decoration => QuoteDecorationItems.Build(index, input),
                 QuoteItemKind.CustomSewing when sewing is null => Result.Error("Розрахунок виробу з нуля недоступний."),
                 QuoteItemKind.CustomSewing => await new QuoteCustomSewingItemBuilder(sewing)
                     .BuildAsync(index, input, previous, products, now, cancellationToken),
@@ -52,6 +53,7 @@ public sealed class QuoteItemsBuilder(
                     cancellationToken),
                 _ => BuildCatalogItem(index, kind, input, previous, products, actor, now, NoOtherFabrics)
             };
+            if (built.IsSuccess) built = QuoteDecorationItems.Include(built.Value, input.Included);
             if (!built.IsSuccess) return built.Map(_ => (IReadOnlyList<QuoteItem>)[]);
             if (!built.Value.ShowsPositivePrice)
                 return InvalidItems($"«{built.Value.Name}»: покажіть клієнту хоча б одну ціну більше нуля.");

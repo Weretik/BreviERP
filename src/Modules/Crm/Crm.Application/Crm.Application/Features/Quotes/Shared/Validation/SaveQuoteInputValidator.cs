@@ -32,8 +32,10 @@ public sealed class QuoteItemInputValidator : AbstractValidator<QuoteItemInput>
         RuleFor(x => x.Description).MaximumLength(QuoteLimits.TextMaxLength);
         RuleFor(x => x.PhotoUrl).MaximumLength(QuoteLimits.UrlMaxLength);
         RuleFor(x => x.SupplierUrl).MaximumLength(QuoteLimits.UrlMaxLength);
-        RuleFor(x => x.Options).NotNull()
+        RuleFor(x => x.Options).NotNull();
+        RuleFor(x => x.Options)
             .Must(x => x is { Count: > 0 and <= QuoteLimits.MaxOptionsPerItem })
+            .When(x => x.Kind != nameof(QuoteItemKind.Decoration))
             .WithMessage($"Позиція має мати від 1 до {QuoteLimits.MaxOptionsPerItem} рядків цін.");
         RuleForEach(x => x.Options).NotNull().SetValidator(new QuoteOptionInputValidator());
         RuleFor(x => x.Options).Must(x => x.Count(o => o.IsRecommended) <= 1)
@@ -99,6 +101,21 @@ public sealed class QuoteItemInputValidator : AbstractValidator<QuoteItemInput>
             RuleForEach(x => x.Options).Must(x => x.ArticleId is null && x.Fabrics is null or { Count: 0 })
                 .Must(NoManual).WithMessage("Ціна вишивки береться зі збереженого розрахунку.");
         });
+        When(x => x.Kind == nameof(QuoteItemKind.Decoration), () =>
+        {
+            RuleFor(x => x.ProductId).Null();
+            RuleFor(x => x.Options).Must(x => x.Count == 0).When(x => x.Options is not null)
+                .WithMessage("Вишивка чи нанесення окремим рядком не має рядків цін.");
+            RuleFor(x => x.Decoration).NotNull().WithMessage("Вкажіть ціну за 1 шт. і кількість.")
+                .SetValidator(new QuoteDecorationInputValidator()!);
+        });
+        RuleFor(x => x.Decoration).Null().When(x => x.Kind != nameof(QuoteItemKind.Decoration))
+            .WithMessage("Рядок вишивки чи нанесення задається лише для позиції «Вишивка або нанесення».");
+        RuleFor(x => x.Included).SetValidator(new QuoteIncludedDecorationInputValidator()!)
+            .When(x => x.Included is not null);
+        RuleFor(x => x.Included).Must(x => x is null || (x.Embroidery is null && x.Print is null))
+            .When(x => x.Kind is nameof(QuoteItemKind.Embroidery) or nameof(QuoteItemKind.Decoration))
+            .WithMessage("Вишивку чи шовкографію в ціну можна включити лише для виробу або товару.");
         When(x => x.Kind == nameof(QuoteItemKind.Ppe), () =>
         {
             RuleFor(x => x.Options).Must(x => x.Count == 1).When(x => x.Options is not null)
@@ -120,6 +137,36 @@ public sealed class QuoteItemInputValidator : AbstractValidator<QuoteItemInput>
 
     private static bool NoManual(QuoteOptionInput input) =>
         input.Retail?.Manual is null && input.Wholesale?.Manual is null && input.Large?.Manual is null;
+}
+
+/// <summary>A «Вишивка» or «Нанесення» row (QTE-001 R-36).</summary>
+public sealed class QuoteDecorationInputValidator : AbstractValidator<QuoteDecorationInput>
+{
+    public QuoteDecorationInputValidator()
+    {
+        RuleFor(x => x.Kind)
+            .Must(x => Enum.TryParse<QuoteDecorationKind>(x, false, out var kind) && Enum.IsDefined(kind))
+            .WithMessage("Оберіть «Вишивка» або «Нанесення».");
+        RuleFor(x => x.Quantity).InclusiveBetween(1, QuoteLimits.MaxDecorationQuantity)
+            .WithMessage($"Кількість має бути від 1 до {QuoteLimits.MaxDecorationQuantity} шт.");
+        RuleFor(x => x.UnitPrice).GreaterThan(0).LessThanOrEqualTo(QuoteLimits.MaxPrice).PrecisionScale(12, 2, true)
+            .WithMessage("Ціна за 1 шт. має бути більше 0 і до 10 000 000 грн з двома знаками після коми.");
+    }
+}
+
+/// <summary>Embroidery and print included in the price of a product (QTE-001 R-37).</summary>
+public sealed class QuoteIncludedDecorationInputValidator : AbstractValidator<QuoteIncludedDecorationInput>
+{
+    private const string Message =
+        "Вартість вишивки чи шовкографії на 1 виріб — від 0 до 10 000 000 грн з двома знаками після коми.";
+
+    public QuoteIncludedDecorationInputValidator()
+    {
+        RuleFor(x => x.Embroidery).GreaterThanOrEqualTo(0).LessThanOrEqualTo(QuoteLimits.MaxPrice)
+            .PrecisionScale(12, 2, true).When(x => x.Embroidery is not null).WithMessage(Message);
+        RuleFor(x => x.Print).GreaterThanOrEqualTo(0).LessThanOrEqualTo(QuoteLimits.MaxPrice)
+            .PrecisionScale(12, 2, true).When(x => x.Print is not null).WithMessage(Message);
+    }
 }
 
 public sealed class QuoteOptionInputValidator : AbstractValidator<QuoteOptionInput>

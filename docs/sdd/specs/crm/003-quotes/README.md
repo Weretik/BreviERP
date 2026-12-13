@@ -81,6 +81,12 @@ Stage 5c design: `crm.QuoteEvents` (QuoteId cascade, Kind, actor id and name, De
 
 Stage 6 design: `POST /api/crm/quote-import` (Admin, `importCrmQuotes`) takes the file written by `transfer/quotes_rows.py` from the Calculator export (`{dryRun, quotes}`); `ImportQuotesCommandValidator` checks its shape, `QuoteImportMapper` builds each КП through `Quote.Import` with Catalog/Reference rows from the port `IQuoteImportLookup` (host adapter over the Catalog overview and Reference lists) and KeepinCRM customers from `IQuoteStore.FindKeepinCustomersAsync`. All new КП are saved by one `SaveChanges` (one transaction). Already transferred numbers are read from `QuoteEvents` of kind `Imported` (the old number is in its details when it changed). No schema change: `QuoteEvents.Kind` is text, `Imported` is a new value. Runbook: [old КП transfer](../../../operations/data/migrations-and-seeding.md#old-кп-transfer).
 
+### Stage 13 — embroidery and print typed in the КП (client corrections 2026-12-13, msg 37–38)
+
+- **R-36** «Вишивка або нанесення» is an item of its own (kind `Decoration`): the manager picks «Вишивка» or «Нанесення», types the price of one piece and the quantity; the sum is price × quantity. The item has no price rows and no Catalog product; the PDF shows the description and three tiles «Ціна за 1 шт.», «Кількість», «Сума» (typed prices keep their kopecks). A saved «Ціна вишивки» calculation is still added with «Додати в КП» (kind `Embroidery`).
+- **R-37** Embroidery and print can be included in the price of a product (sewing model, «Виріб з нуля», PPE, one-off PPE): the cost of each for one piece (0 or more) is added to every price the client sees, and the PDF shows a bold line right under the product name: «У ціну виробу включена вишивка», «… включена шовкографія» or «… включені вишивка та шовкографія». It is not a note at the end. Saved prices themselves do not change, so «Перерахувати» and manual PPE prices work as before. An `Embroidery` or `Decoration` item cannot include one.
+- **R-38** The PDF does not show the internal kind of an item («Швейна продукція · готові варіанти тканини», «… · виріб з нуля», «ЗІЗ · разова позиція» and the like): under the name the client sees only the season and the code. The kind stays in the admin editor.
+
 ### Later stages
 
 Editing the composition of a sewing model inside a КП with recalculation and the seamstress wage («Розцінка швачки»), export for production. A model from scratch, change history, archive, copy and the old КП transfer are done (stages 5a–6).
@@ -175,6 +181,7 @@ The file map is in the [feature card](../../../features/crm/clients-and-quotes.m
 | 10 | Client corrections 2026-11-08, stage 1 (editor): manager fabric line R-31 | done 2026-11-08 |
 | 11 | Client corrections 2026-11-08, stage 3 (lifecycle): archive removed R-23, delete R-33, own photo R-34 | done 2026-11-08; the purge on production waits for the owner |
 | 12 | Client corrections 2026-11-08, stage 4 (PDF from settings, intro by composition, price tiles): R-35 | done 2026-11-08 |
+| 13 | Client corrections 2026-12-13: embroidery or print as a row or in the product price, no internal kind in the PDF: R-36–R-38 | done 2026-12-13 |
 
 Admin screens: brevi-web [QTE-001 screens](https://github.com/Weretik/brevi-web/blob/master/docs/specs/admin/quotes/001-quotes/README.md).
 
