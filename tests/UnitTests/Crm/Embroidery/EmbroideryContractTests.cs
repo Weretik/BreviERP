@@ -35,7 +35,7 @@ public sealed class EmbroideryContractTests
 
         Assert.That(Valid(input), Is.True);
         Assert.That(input.Version, Is.Zero);
-        Assert.That(input.Markups.Select(x => x.Name), Is.EqualTo(new[] { "Категорія 1", "Категорія 2" }));
+        Assert.That(input.Markups.Select(x => (x.Name, x.Percent)), Is.EqualTo(new[] { ("Ціна", 100m) }));
         Assert.That(input.ToContent(), Is.Not.Null);
         Assert.That(EmbroiderySettingsRules.Check(input.ToContent()).IsSuccess, Is.True);
     }
@@ -45,7 +45,7 @@ public sealed class EmbroideryContractTests
     {
         var input = DefaultInput();
 
-        Assert.That(Valid(input with { Markups = input.Markups.Take(1).ToArray() }), Is.False);
+        Assert.That(Valid(input with { Markups = [] }), Is.False);
         Assert.That(Valid(input with { Markups = [.. input.Markups, input.Markups[0]] }), Is.False);
         Assert.That(Valid(input with { Stabilizer = input.Stabilizer with { WidthCm = 0 } }), Is.False);
         Assert.That(Valid(input with { Hoops = [] }), Is.False);
@@ -93,7 +93,7 @@ public sealed class EmbroideryContractTests
         Assert.That(manager.Stabilizer!.Charged, Is.Null);
         Assert.That(manager.Prices.Select(x => x.Unit), Is.EqualTo(director.Prices.Select(x => x.Unit)));
         Assert.That(director.Cost!.Total, Is.EqualTo(2055m));
-        Assert.That(director.Prices.Select(x => x.Name), Is.EqualTo(new[] { "Категорія 1", "Категорія 2" }));
-        Assert.That(director.Prices[0].Unit, Is.EqualTo(96.83m), "Категорія 1 is the old «Стандарт», +90 %.");
+        Assert.That(director.Prices.Select(x => x.Name), Is.EqualTo(new[] { "Ціна" }));
+        Assert.That(director.Prices[0].Unit, Is.EqualTo(101.93m), "One price: cost 41.10 × 2 (+100 %) × 1.24 tax.");
     }
 }

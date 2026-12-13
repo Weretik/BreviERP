@@ -9,7 +9,7 @@ public static class EmbroiderySettingsDefaults
 {
     public static EmbroiderySettingsContent Content { get; } = new(
         new EmbroideryRates(ThreadRate: 0.30m, HoopingRate: 10m, ProgramHourRate: 300m, TaxPercent: 24m),
-        [new EmbroideryMarkup(EmbroideryCategories.First, 90m), new EmbroideryMarkup(EmbroideryCategories.Second, 120m)],
+        [new EmbroideryMarkup(EmbroideryCategories.Single, EmbroideryCategories.SingleMarkupPercent)],
         new EmbroideryMaterial(PricePerMetre: 20m, WidthCm: 90m),
         new EmbroideryMaterial(PricePerMetre: 80m, WidthCm: 150m),
         FabricIncreasePercent: 40m,

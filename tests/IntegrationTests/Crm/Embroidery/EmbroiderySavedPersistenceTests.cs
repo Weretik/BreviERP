@@ -70,7 +70,7 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     public async Task SavedCalculationKeepsItsRatesAfterTheSettingsChange()
     {
         await RaiseHoopingRate(12m);
-        var saved = await Save(Olena, new SaveEmbroideryCalculationInput("  Логотип на поло  ", null, Form(), "Категорія 1"));
+        var saved = await Save(Olena, new SaveEmbroideryCalculationInput("  Логотип на поло  ", null, Form(), "Ціна"));
         Assert.That(saved.IsSuccess, Is.True, string.Join(",", saved.Errors));
         Assert.That(saved.Value.Summary.Number, Is.EqualTo("ВШ-0001"));
         Assert.That(saved.Value.Summary.Name, Is.EqualTo("Логотип на поло"));
@@ -78,8 +78,8 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
         Assert.That(saved.Value.Result.Cost, Is.Null, "A Manager never gets the cost.");
         Assert.That(saved.Value.Rates, Is.Null, "A Manager never gets the frozen rates.");
         var total = saved.Value.Summary.Price!.Total;
-        Assert.That(saved.Value.Summary.Price.Name, Is.EqualTo("Категорія 1"));
-        Assert.That(saved.Value.Result.Prices.Select(x => x.Name), Is.EqualTo(new[] { "Категорія 1" }));
+        Assert.That(saved.Value.Summary.Price.Name, Is.EqualTo("Ціна"));
+        Assert.That(saved.Value.Result.Prices.Select(x => x.Name), Is.EqualTo(new[] { "Ціна" }));
 
         await RaiseHoopingRate(30m);
 
@@ -94,9 +94,9 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task ListIsNewestFirstAndSearchesByNameAndNumber()
     {
-        Assert.That((await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Категорія 1"))).IsSuccess, Is.True);
+        Assert.That((await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Ціна"))).IsSuccess, Is.True);
         Assert.That((await Save(Olena, new SaveEmbroideryCalculationInput(null, null,
-            Form() with { Quantity = 10 }, "Категорія 1"))).IsSuccess, Is.True);
+            Form() with { Quantity = 10 }, "Ціна"))).IsSuccess, Is.True);
 
         var all = await List(null);
         Assert.That(all.Total, Is.EqualTo(2));
@@ -111,8 +111,8 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task SeveralCalculationsAreReadAtOnceAndAMissingIdIsLeftOut()
     {
-        var first = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Категорія 1"))).Value;
-        var second = (await Save(Olena, new SaveEmbroideryCalculationInput("Куртка", null, Form(), "Категорія 1"))).Value;
+        var first = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Ціна"))).Value;
+        var second = (await Save(Olena, new SaveEmbroideryCalculationInput("Куртка", null, Form(), "Ціна"))).Value;
 
         await using var db = Context();
         var found = await new GetEmbroideryCalculationsByIdHandler(db, _media).Handle(
@@ -125,7 +125,7 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task UnknownCustomerAndMissingCalculationAreRejected()
     {
-        var unknown = await Save(Olena, new SaveEmbroideryCalculationInput(null, Guid.NewGuid(), Form(), "Категорія 1"));
+        var unknown = await Save(Olena, new SaveEmbroideryCalculationInput(null, Guid.NewGuid(), Form(), "Ціна"));
         Assert.That(unknown.Status, Is.EqualTo(ResultStatus.Invalid));
         var noCategory = await Save(Olena, new SaveEmbroideryCalculationInput(null, null, Form(), "Опт"));
         Assert.That(noCategory.Status, Is.EqualTo(ResultStatus.Invalid));
@@ -136,7 +136,7 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task AManagerWithTheDeleteRightDeletes()
     {
-        var saved = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Категорія 1"))).Value;
+        var saved = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Ціна"))).Value;
 
         await using (var db = Context())
         {
@@ -151,7 +151,7 @@ public sealed class EmbroiderySavedPersistenceTests : CrmDatabaseFixture
     [Test]
     public async Task MockupIsPickedFromTheMediaLibraryAndBlocksItsDeletion()
     {
-        var saved = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Категорія 1"))).Value;
+        var saved = (await Save(Olena, new SaveEmbroideryCalculationInput("Поло", null, Form(), "Ціна"))).Value;
         _media.Files[5] = new EmbroideryMockupResponse(5, "logo.png", "https://cdn.test/logo.png", null);
 
         await using (var db = Context())
