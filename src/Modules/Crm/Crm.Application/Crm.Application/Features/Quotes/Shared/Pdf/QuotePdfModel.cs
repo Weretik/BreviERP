@@ -38,16 +38,23 @@ public sealed record QuotePdfCompany(
 
 public sealed record QuotePdfContact(string Name, string? Phone, string? Email);
 
+/// <param name="IncludedNote">The bold line under the name when embroidery or print is in the price (QTE-001 R-38).</param>
+/// <param name="Decoration">The quantity, piece price and sum of a «Вишивка» or «Нанесення» row; null otherwise.</param>
+/// <remarks>
+/// The internal kind of an item («Швейна продукція · …», «ЗІЗ · …») is not part of it: the client sees the name, season
+/// and code only (QTE-001 R-39).
+/// </remarks>
 public sealed record QuotePdfItem(
     string Name,
     string? Code,
-    string? Subtitle,
+    string? IncludedNote,
     string? Season,
     string? Description,
     string? PhotoUrl,
     string? SiteUrl,
     string? OptionsTitle,
-    IReadOnlyList<QuotePdfOption> Options);
+    IReadOnlyList<QuotePdfOption> Options,
+    QuotePdfDecorationRow? Decoration = null);
 
 /// <summary>One price tile: the quantity above, the price below (R-35).</summary>
 public sealed record QuotePdfPriceTile(string Label, decimal Price);

@@ -40353,6 +40353,53 @@
           }
         }
       },
+      "QuoteDecorationInput": {
+        "required": [
+          "kind",
+          "quantity",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "QuoteDecorationResponse": {
+        "required": [
+          "kind",
+          "quantity",
+          "unitPrice",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "QuoteEmailTemplateDto": {
         "required": [
           "subject",
@@ -40570,6 +40617,57 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "QuoteIncludedDecorationInput": {
+        "required": [
+          "embroidery",
+          "print"
+        ],
+        "type": "object",
+        "properties": {
+          "embroidery": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "print": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "QuoteIncludedDecorationResponse": {
+        "required": [
+          "embroidery",
+          "print",
+          "perUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "embroidery": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "print": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "perUnit": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -41008,6 +41106,26 @@
               "null",
               "string"
             ]
+          },
+          "decoration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteDecorationInput"
+              }
+            ]
+          },
+          "included": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteIncludedDecorationInput"
+              }
+            ]
           }
         }
       },
@@ -41111,7 +41229,9 @@
           "options",
           "lines",
           "embroideryCalculationId",
-          "supplierName"
+          "supplierName",
+          "decoration",
+          "included"
         ],
         "type": "object",
         "properties": {
@@ -41197,6 +41317,26 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "decoration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteDecorationResponse"
+              }
+            ]
+          },
+          "included": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteIncludedDecorationResponse"
+              }
             ]
           }
         }

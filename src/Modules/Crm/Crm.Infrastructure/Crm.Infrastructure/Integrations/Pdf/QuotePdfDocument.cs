@@ -182,7 +182,10 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
                             .Text(badge).FontSize(7.5f).Bold().FontColor(Graphite).LetterSpacing(0.04f));
                     var code = item.Code is not { } value ? null
                         : model.Labels.CodeLabel is { } label ? $"{label} {value}" : value;
-                    var line = Join(item.Subtitle, item.Season is { } season ? $"Сезон: {season}" : null, code);
+                    // QTE-001 R-38: right under the name, bold, so the client does not miss it.
+                    if (item.IncludedNote is { } included) text.Item().Text(included).FontSize(9.5f).Bold();
+                    // QTE-001 R-39: season and code only; the internal kind of the item stays in the admin.
+                    var line = Join(item.Season is { } season ? $"Сезон: {season}" : null, code);
                     if (line.Length > 0) text.Item().Text(line).FontSize(8).FontColor(Muted);
                     if (item.SiteUrl is { } site && model.Labels.SiteLink is { } link)
                         text.Item().Hyperlink(site).Text(link).Underline().FontColor(AccentText).FontSize(8.5f);
@@ -198,6 +201,20 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
     /// </summary>
     private void Prices(IContainer container, QuotePdfItem item)
     {
+        if (item.Decoration is { } decoration)
+        {
+            container.Row(row =>
+            {
+                TextTiles(row, [
+                    ("Ціна за 1 шт.", Money(decoration.UnitPrice)),
+                    ("Кількість", $"{decoration.Quantity.ToString("#,##0", QuotePdfParts.Uk)} шт."),
+                    ("Сума", Money(decoration.Total))
+                ]);
+                row.RelativeItem();
+            });
+            return;
+        }
+
         if (item.Options.Count == 1 && item.OptionsTitle is null)
         {
             container.Row(row =>
@@ -237,16 +254,20 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
     private const float TileWidth = 88;
     private const float TileGap = 6;
 
-    private static void Tiles(RowDescriptor row, IReadOnlyList<QuotePdfPriceTile> tiles)
+    private static void Tiles(RowDescriptor row, IReadOnlyList<QuotePdfPriceTile> tiles) =>
+        TextTiles(row, tiles.Select(x => (x.Label, Price(x.Price))).ToArray());
+
+    /// <summary>Tiles with a label on the grey band and a value below: prices, or a decoration row (QTE-001 R-37).</summary>
+    private static void TextTiles(RowDescriptor row, IReadOnlyList<(string Label, string Value)> tiles)
     {
         row.Spacing(TileGap);
-        foreach (var tile in tiles)
+        foreach (var (label, value) in tiles)
             row.ConstantItem(TileWidth).Column(cell =>
             {
                 cell.Item().Background(TileBand).PaddingVertical(3).AlignCenter()
-                    .Text(tile.Label).FontSize(7.5f).SemiBold().FontColor(Muted);
+                    .Text(label).FontSize(7.5f).SemiBold().FontColor(Muted);
                 cell.Item().Background(TileBody).PaddingVertical(5).AlignCenter()
-                    .Text(Price(tile.Price)).FontSize(11).Bold();
+                    .Text(value).FontSize(11).Bold();
             });
     }
 
@@ -299,6 +320,10 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
 
     /// <summary>Whole hryvnias: the tiles already hold prices rounded up (R-35).</summary>
     private static string Price(decimal value) => $"{value.ToString("#,##0", QuotePdfParts.Uk)} грн";
+
+    /// <summary>A typed price with kopecks when it has them: a decoration row is not rounded up.</summary>
+    private static string Money(decimal value) =>
+        $"{value.ToString(value == decimal.Truncate(value) ? "#,##0" : "#,##0.00", QuotePdfParts.Uk)} грн";
 
     private static string? Prefixed(string label, string? value) => value is null ? null : $"{label} {value}";
 
