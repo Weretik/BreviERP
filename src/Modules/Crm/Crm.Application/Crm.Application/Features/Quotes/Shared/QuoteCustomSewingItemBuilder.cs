@@ -74,7 +74,8 @@ public sealed class QuoteCustomSewingItemBuilder(IQuoteSewingCalculator calculat
                 new QuotePrice(prices.Retail, null, input.Retail.Shown),
                 new QuotePrice(prices.Wholesale, null, input.Wholesale.Shown),
                 new QuotePrice(prices.Large, null, input.Large.Shown), now)
-            .WithFabrics(variant.Fabrics.Select((x, i) => QuoteItemOptionFabric.Create(i, new FabricId(x.FabricId), x.Name!, x.Meters))));
+            .WithFabrics(variant.Fabrics.Select((x, i) => QuoteItemOptionFabric.Create(i, new FabricId(x.FabricId), x.Name!, x.Meters)))
+            .WithCost(variant.FullCost));
     }
 
     private static string Shorten(string title) =>
@@ -115,7 +116,8 @@ public sealed class QuoteCustomSewingItemBuilder(IQuoteSewingCalculator calculat
                     optionInput.IsRecommended, saved.Retail with { Shown = optionInput.Retail.Shown },
                     saved.Wholesale with { Shown = optionInput.Wholesale.Shown },
                     saved.Large with { Shown = optionInput.Large.Shown }, saved.PricesTakenAt)
-                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy())));
+                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy()))
+                .WithCost(saved.FullCost));
         }
 
         var lines = savedLines.Select((x, index) =>

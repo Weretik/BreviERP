@@ -26,14 +26,15 @@ internal static class QuoteResponseMapper
         item.Options.OrderBy(x => x.Position).Select(ToResponse).ToArray(),
         item.Lines.OrderBy(x => x.Position).Select(x => new QuoteItemLineResponse(x.Id, x.Kind.ToString(),
             x.ReferenceId, x.Name, x.Unit, x.Quantity, x.ManualMinutes, x.CostCode)).ToArray(),
-        item.EmbroideryCalculationId?.Value);
+        item.EmbroideryCalculationId?.Value, item.SupplierName);
 
     private static QuoteOptionResponse ToResponse(QuoteItemOption option) => new(
         option.Id.Value, option.ArticleId?.Value, option.FabricId?.Value, option.Title, option.Details, option.IsRecommended,
         ToResponse(option.Retail), ToResponse(option.Wholesale), ToResponse(option.Large),
         option.ManualReason, option.ManualByName, option.ManualAt, option.PricesTakenAt, option.FabricMeters,
         option.Fabrics.OrderBy(x => x.Position).Select(x => new QuoteOptionFabricResponse(x.FabricId.Value, x.Name, x.Meters))
-            .ToArray());
+            .ToArray(),
+        option.FullCost);
 
     private static QuotePriceResponse ToResponse(QuotePrice price) =>
         new(price.Amount, price.Source, price.IsManual, price.Shown);

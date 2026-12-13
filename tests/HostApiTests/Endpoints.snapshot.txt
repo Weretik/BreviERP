@@ -82,6 +82,8 @@ GET api/content/site-pages | getSitePages | policy:access:content-site-pages
 GET api/content/works | getSiteWorks | policy:access:content-works
 GET api/counterparties/customers | getCounterpartyCustomers | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/history | getCounterpartyCustomerHistory | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/notes | getCounterpartyCustomerNotes | policy:access:counterparties
 GET api/counterparties/suppliers | getCounterpartySuppliers | policy:access:counterparties
 GET api/crm/customers | - | policy:access:counterparties
 GET api/crm/customers/{customerId:guid} | - | policy:access:counterparties

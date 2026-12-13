@@ -30,6 +30,7 @@ public sealed class QuoteItemConfiguration : IEntityTypeConfiguration<QuoteItem>
         b.Property(x => x.PhotoUrl).HasMaxLength(QuoteLimits.UrlMaxLength);
         b.Property(x => x.Season).HasMaxLength(QuoteLimits.CodeMaxLength);
         b.Property(x => x.SupplierUrl).HasMaxLength(QuoteLimits.UrlMaxLength);
+        b.Property(x => x.SupplierName).HasMaxLength(QuoteLimits.NameMaxLength);
         b.Ignore(x => x.ShowsPositivePrice);
 
         b.HasIndex(x => new { x.QuoteId, x.Position });

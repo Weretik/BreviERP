@@ -70,6 +70,20 @@ public sealed class QuoteItemOption
     public decimal? FabricMeters { get; private set; }
 
     /// <summary>
+    /// Full cost of one product in this row when the sewing formula priced it: a «Виріб з нуля» variant or a model row
+    /// in another fabric (R-36). For the manager only, never in the PDF; null for a Catalog variant, a PPE and rows
+    /// saved before R-36 until they are repriced.
+    /// </summary>
+    public decimal? FullCost { get; private set; }
+
+    /// <summary>The cost the formula gave with the prices of this row (R-36); a negative cost is not kept.</summary>
+    public QuoteItemOption WithCost(decimal? fullCost)
+    {
+        FullCost = fullCost is >= 0 ? Math.Round(fullCost.Value, 2) : null;
+        return this;
+    }
+
+    /// <summary>
     /// The fabrics a «Виріб з нуля» variant is sewn from, summed in its price (R-26), or the one fabric of a model row in
     /// another fabric (R-27); empty for a Catalog variant and a PPE. The first one is <see cref="FabricId"/>.
     /// </summary>
@@ -93,7 +107,7 @@ public sealed class QuoteItemOption
     public QuoteItemOption Copy()
     {
         var copy = new QuoteItemOption(Position, ArticleId, FabricId, Title, Details, IsRecommended, Retail, Wholesale,
-            Large, PricesTakenAt) { FabricMeters = FabricMeters };
+            Large, PricesTakenAt) { FabricMeters = FabricMeters, FullCost = FullCost };
         copy._fabrics.AddRange(_fabrics.OrderBy(x => x.Position).Select(x => x.Copy()));
         copy.ManualReason = ManualReason;
         copy.ManualByUserId = ManualByUserId;
@@ -126,9 +140,14 @@ public sealed class QuoteItemOption
         ManualAt = at;
     }
 
-    /// <summary>New Catalog prices from «Перерахувати за актуальними цінами»; manual prices stay.</summary>
-    public void ReplaceSourcePrices(decimal retail, decimal wholesale, decimal large, DateTimeOffset now)
+    /// <summary>
+    /// New Catalog prices from «Перерахувати за актуальними цінами»; manual prices stay. A row priced by the sewing
+    /// formula also takes its new cost (R-36).
+    /// </summary>
+    public void ReplaceSourcePrices(decimal retail, decimal wholesale, decimal large, DateTimeOffset now,
+        decimal? fullCost = null)
     {
+        if (fullCost is not null) WithCost(fullCost);
         Retail = Retail.WithSource(retail);
         Wholesale = Wholesale.WithSource(wholesale);
         Large = Large.WithSource(large);

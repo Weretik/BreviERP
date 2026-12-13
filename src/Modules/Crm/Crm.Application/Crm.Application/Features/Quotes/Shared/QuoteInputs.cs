@@ -22,6 +22,7 @@ public sealed record SaveQuoteInput(
 /// <param name="Kind">`Sewing`, `Ppe`, `OneOffPpe`, `CustomSewing` or `Embroidery` (a saved one only: new ones come from «Додати в КП»).</param>
 /// <param name="ProductId">The Catalog product; for a «Виріб з нуля» the model whose composition was changed, or null.</param>
 /// <param name="Name">Required for a one-off PPE and a «Виріб з нуля»; ignored for Catalog items.</param>
+/// <param name="SupplierName">«Постачальник» of a one-off PPE: picked from the suppliers or typed; manager only.</param>
 /// <param name="Lines">The composition of a «Виріб з нуля»; null for other items.</param>
 public sealed record QuoteItemInput(
     long? Id,
@@ -32,7 +33,8 @@ public sealed record QuoteItemInput(
     string? PhotoUrl,
     string? SupplierUrl,
     IReadOnlyList<QuoteOptionInput> Options,
-    IReadOnlyList<QuoteItemLineInput>? Lines = null);
+    IReadOnlyList<QuoteItemLineInput>? Lines = null,
+    string? SupplierName = null);
 
 /// <param name="Kind">`Accessory`, `Operation`, `Service` or `Fabric` (an extra shared fabric).</param>
 /// <param name="ReferenceId">Reference garment accessory, operation or fabric; 0 for a service.</param>

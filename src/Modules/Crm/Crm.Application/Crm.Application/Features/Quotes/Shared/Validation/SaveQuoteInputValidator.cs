@@ -32,6 +32,8 @@ public sealed class QuoteItemInputValidator : AbstractValidator<QuoteItemInput>
         RuleFor(x => x.Description).MaximumLength(QuoteLimits.TextMaxLength);
         RuleFor(x => x.PhotoUrl).MaximumLength(QuoteLimits.UrlMaxLength);
         RuleFor(x => x.SupplierUrl).MaximumLength(QuoteLimits.UrlMaxLength);
+        RuleFor(x => x.SupplierName).MaximumLength(QuoteLimits.NameMaxLength)
+            .WithMessage("Назва постачальника задовга.");
         RuleFor(x => x.Options).NotNull()
             .Must(x => x is { Count: > 0 and <= QuoteLimits.MaxOptionsPerItem })
             .WithMessage($"Позиція має мати від 1 до {QuoteLimits.MaxOptionsPerItem} рядків цін.");

@@ -9,7 +9,7 @@ using Counterparties.Infrastructure.Persistence.Configurations.Customers;
 namespace Counterparties.Infrastructure.Persistence;
 
 /// <summary>
-/// Schema <c>counterparties</c>: clients with their contacts, channels, external identities and mutation journal, and
+/// Schema <c>counterparties</c>: clients with their contacts, channels, external identities, notes, history and mutation journal, and
 /// suppliers (CP-001). Its first migration copies them from crm and reference with the same ids.
 /// </summary>
 public sealed class CounterpartiesDbContext(DbContextOptions<CounterpartiesDbContext> options) : DbContext(options)
