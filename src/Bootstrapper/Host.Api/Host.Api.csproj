@@ -77,6 +77,9 @@
       <ProjectReference Include="..\..\Modules\Deals\Deals.Api\Deals.Api\Deals.Api.csproj" />
       <ProjectReference Include="..\..\Modules\Deals\Deals.Application\Deals.Application\Deals.Application.csproj" />
       <ProjectReference Include="..\..\Modules\Deals\Deals.Infrastructure\Deals.Infrastructure\Deals.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Telephony\Telephony.Api\Telephony.Api\Telephony.Api.csproj" />
+      <ProjectReference Include="..\..\Modules\Telephony\Telephony.Application\Telephony.Application\Telephony.Application.csproj" />
+      <ProjectReference Include="..\..\Modules\Telephony\Telephony.Infrastructure\Telephony.Infrastructure\Telephony.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

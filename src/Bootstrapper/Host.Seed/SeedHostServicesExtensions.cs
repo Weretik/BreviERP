@@ -1,6 +1,7 @@
 using Counterparties.Infrastructure.DependencyInjection;
 using Crm.Infrastructure.DependencyInjection;
 using Deals.Infrastructure.DependencyInjection;
+using Telephony.Infrastructure.DependencyInjection;
 using Accounting.Infrastructure.DependencyInjection;
 using Catalog.Infrastructure.DependencyInjection;
 using Identity.Infrastructure.DependencyInjection;
@@ -43,6 +44,7 @@ public static class SeedHostServicesExtensions
                 typeof(Crm.Application.CrmApplicationAssemblyMarker).Assembly,
                 typeof(Counterparties.Application.CounterpartiesApplicationAssemblyMarker).Assembly,
                 typeof(Deals.Application.DealsApplicationAssemblyMarker).Assembly,
+                typeof(Telephony.Application.TelephonyApplicationAssemblyMarker).Assembly,
                 typeof(Reference.Application.ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(Reminders.Application.RemindersApplicationAssemblyMarker).Assembly,
                 typeof(Scheduling.Application.SchedulingApplicationAssemblyMarker).Assembly,
@@ -72,6 +74,8 @@ public static class SeedHostServicesExtensions
         services.AddCounterpartiesInfrastructure(configuration);
         // «Угоди» (DEAL-001): only its migrations run here; the KeepinCRM import runs from the admin.
         services.AddDealsInfrastructure(configuration);
+        // «Дзвінки» (TEL-001): migrations, and the task «Дзвінки Binotel» of the background tasks job.
+        services.AddTelephonyInfrastructure(configuration);
         services.AddRemindersInfrastructure(configuration);
         services.AddSchedulingInfrastructure(configuration);
         services.AddMediaInfrastructure(configuration);

@@ -1561,6 +1561,40 @@
         }
       }
     },
+    "/api/warehouse/orders/fabric-availability": {
+      "get": {
+        "tags": [
+          "OrderItemFabric"
+        ],
+        "summary": "Stock, held by open tasks and free for the asked fabric and colour pairs; reads only",
+        "operationId": "getFabricAvailability",
+        "parameters": [
+          {
+            "name": "pair",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricAvailabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/orders/{id}/items/{itemId}/fabric-issues": {
       "post": {
         "tags": [
@@ -5282,7 +5316,7 @@
         "tags": [
           "ProductionOrderTracking"
         ],
-        "summary": "Upload a file of the order or of one item to the CDN (up to 20 MB, any type)",
+        "summary": "Upload a file of the order or of one item to the CDN (up to 100 MB, any type)",
         "operationId": "uploadProductionOrderFile",
         "parameters": [
           {
@@ -12793,6 +12827,123 @@
         }
       }
     },
+    "/api/counterparties/customers/{customerId}/history": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get customer change history",
+        "description": "Admin or Manager (owned clients). Every change of the card, newest first: when, who (a staff account, or KeepinCRM for the sync), what (changed fields with before and after). Kept for the life of the client.",
+        "operationId": "getCounterpartyCustomerHistory",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/notes": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get customer notes",
+        "description": "Admin or Manager (owned clients). The client's notes, such as KeepinCRM comments and extra fields, newest first, at most 500.",
+        "operationId": "getCounterpartyCustomerNotes",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerNoteView"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/counterparties/customers/{customerId}/merge": {
       "post": {
         "tags": [
@@ -13414,6 +13565,366 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/customers/{customerId}/calls": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "A page of a client's calls, newest first",
+        "description": "Client card tab «Дзвінки» (TEL-001 R-06), page access:calls. The calls of every phone of the client's contacts, matched by the last 9 digits. kind: all (default), incoming, outgoing or missed (incoming and not answered). connected and hasPhones explain an empty list.",
+        "operationId": "getCustomerCalls",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCallsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/calls/{id}/recording": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "A fresh link to a call recording",
+        "description": "«Слухати» on the client card tab «Дзвінки» (TEL-001 R-08), page access:calls. Asks Binotel for the recording link at this moment (its links expire). 409 when the call has no recording; 503 when Binotel is not connected or fails.",
+        "operationId": "getCallRecording",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallRecordingDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/lines": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Internal numbers of managers and numbers seen without one",
+        "description": "«Телефонія Binotel» (TEL-001 R-09), page access:telephony-settings: each mapping with its call count and the employee name Binotel sent last, and the numbers seen in calls that no staff member is tied to.",
+        "operationId": "getInternalLines",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalLinesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Tie an internal number to a manager",
+        "description": "«Телефонія Binotel» (TEL-001 R-09), page access:telephony-settings, action edit. The number is unique (409 when already tied); the staff member must be an active user.",
+        "operationId": "createInternalLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInternalLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateInternalLineResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/lines/staff": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Staff an internal number can be tied to",
+        "description": "«Телефонія Binotel» (TEL-001 R-09), page access:telephony-settings: active users with the Admin or Manager role, by name.",
+        "operationId": "getTelephonyStaff",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TelephonyStaffDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/lines/{id}": {
+      "put": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Tie an internal number to another manager",
+        "description": "«Телефонія Binotel» (TEL-001 R-09), page access:telephony-settings, action edit.",
+        "operationId": "updateInternalLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInternalLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Untie an internal number",
+        "description": "«Телефонія Binotel» (TEL-001 R-09), page access:telephony-settings, action edit. Calls of the number show Binotel's employee name again.",
+        "operationId": "deleteInternalLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/status": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Binotel connection and how far calls are loaded",
+        "description": "«Телефонія Binotel» (TEL-001 R-10), page access:telephony-settings: whether key, secret and webhook token are set (never their values), up to when recent calls are loaded, how far back the history reached, the last run and its error, and the number of calls.",
+        "operationId": "getTelephonyStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelephonyStatusDto"
                 }
               }
             }
@@ -18817,6 +19328,17 @@
           }
         }
       },
+      "CallRecordingDto": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "CancelProductionOrderInput": {
         "required": [
           "version",
@@ -20105,6 +20627,34 @@
           }
         }
       },
+      "CreateInternalLineRequest": {
+        "required": [
+          "number",
+          "staffUserId"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "staffUserId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreateInternalLineResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CreateLeadInput": {
         "required": [
           "requestId",
@@ -21004,6 +21554,171 @@
           }
         }
       },
+      "CustomerCallDto": {
+        "required": [
+          "id",
+          "startedAt",
+          "direction",
+          "missed",
+          "outcome",
+          "externalNumber",
+          "internalNumber",
+          "managerName",
+          "waitSeconds",
+          "talkSeconds",
+          "hasRecording"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "missed": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "externalNumber": {
+            "type": "string"
+          },
+          "internalNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "managerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "waitSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "talkSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasRecording": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CustomerCallsDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "connected",
+          "hasPhones"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerCallDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "hasPhones": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CustomerChangeFieldView": {
+        "required": [
+          "field",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CustomerChangeView": {
+        "required": [
+          "occurredAt",
+          "authorUserId",
+          "authorName",
+          "action",
+          "subject",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerChangeFieldView"
+            }
+          }
+        }
+      },
       "CustomerContactView": {
         "required": [
           "publicId",
@@ -21056,7 +21771,8 @@
           "canEdit",
           "canMerge",
           "contacts",
-          "externalIdentities"
+          "externalIdentities",
+          "createdAt"
         ],
         "type": "object",
         "properties": {
@@ -21114,6 +21830,39 @@
             "items": {
               "$ref": "#/components/schemas/ExternalIdentityView"
             }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CustomerHistoryPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerChangeView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -21150,6 +21899,41 @@
             "items": {
               "$ref": "#/components/schemas/ExternalIdentityInput"
             }
+          }
+        }
+      },
+      "CustomerNoteView": {
+        "required": [
+          "publicId",
+          "text",
+          "source",
+          "writtenAt",
+          "authorName"
+        ],
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -22881,6 +23665,50 @@
           "sortOrder": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FabricAvailabilityPairResponse": {
+        "required": [
+          "fabricCode",
+          "color",
+          "stock",
+          "reserved",
+          "free"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricCode": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number",
+            "format": "double"
+          },
+          "reserved": {
+            "type": "number",
+            "format": "double"
+          },
+          "free": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FabricAvailabilityResponse": {
+        "required": [
+          "pairs"
+        ],
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricAvailabilityPairResponse"
+            }
           }
         }
       },
@@ -28822,6 +29650,64 @@
           }
         }
       },
+      "InternalLineDto": {
+        "required": [
+          "id",
+          "number",
+          "staffUserId",
+          "staffName",
+          "callCount",
+          "binotelName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "staffUserId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "binotelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InternalLinesDto": {
+        "required": [
+          "lines",
+          "unassigned"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InternalLineDto"
+            }
+          },
+          "unassigned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnassignedLineDto"
+            }
+          }
+        }
+      },
       "IssueFabricInput": {
         "required": [
           "operationId",
@@ -29076,7 +29962,9 @@
           "deactivated",
           "deleted",
           "hiddenInUse",
-          "syncedAt"
+          "syncedAt",
+          "keptBreviEdits",
+          "withoutCreatedAt"
         ],
         "type": "object",
         "properties": {
@@ -29123,6 +30011,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "keptBreviEdits": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "withoutCreatedAt": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -35839,6 +36737,36 @@
           }
         }
       },
+      "ProductionQuoteDraftLayer": {
+        "required": [
+          "purpose",
+          "code",
+          "name",
+          "perItem"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "perItem": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ProductionQuoteDraftOption": {
         "required": [
           "optionId",
@@ -35848,7 +36776,8 @@
           "retail",
           "wholesale",
           "large",
-          "sewingRate"
+          "sewingRate",
+          "layers"
         ],
         "type": "object",
         "properties": {
@@ -35898,6 +36827,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionQuoteDraftLayer"
+            }
           }
         }
       },
@@ -39842,6 +40777,53 @@
           }
         }
       },
+      "QuoteDecorationInput": {
+        "required": [
+          "kind",
+          "quantity",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "QuoteDecorationResponse": {
+        "required": [
+          "kind",
+          "quantity",
+          "unitPrice",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "QuoteEmailTemplateDto": {
         "required": [
           "subject",
@@ -40059,6 +41041,57 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "QuoteIncludedDecorationInput": {
+        "required": [
+          "embroidery",
+          "print"
+        ],
+        "type": "object",
+        "properties": {
+          "embroidery": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "print": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "QuoteIncludedDecorationResponse": {
+        "required": [
+          "embroidery",
+          "print",
+          "perUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "embroidery": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "print": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "perUnit": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -40491,6 +41524,32 @@
             "items": {
               "$ref": "#/components/schemas/QuoteItemLineInput"
             }
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decoration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteDecorationInput"
+              }
+            ]
+          },
+          "included": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteIncludedDecorationInput"
+              }
+            ]
           }
         }
       },
@@ -40593,7 +41652,10 @@
           "supplierUrl",
           "options",
           "lines",
-          "embroideryCalculationId"
+          "embroideryCalculationId",
+          "supplierName",
+          "decoration",
+          "included"
         ],
         "type": "object",
         "properties": {
@@ -40674,6 +41736,32 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decoration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteDecorationResponse"
+              }
+            ]
+          },
+          "included": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteIncludedDecorationResponse"
+              }
+            ]
           }
         }
       },
@@ -40930,7 +42018,8 @@
           "manualAt",
           "pricesTakenAt",
           "fabricMeters",
-          "fabrics"
+          "fabrics",
+          "fullCost"
         ],
         "type": "object",
         "properties": {
@@ -41011,6 +42100,13 @@
             "items": {
               "$ref": "#/components/schemas/QuoteOptionFabricResponse"
             }
+          },
+          "fullCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -47986,6 +49082,77 @@
           }
         }
       },
+      "TelephonyStaffDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "TelephonyStatusDto": {
+        "required": [
+          "apiConfigured",
+          "webhookConfigured",
+          "recentUntil",
+          "historyReachedAt",
+          "historyComplete",
+          "lastRunAt",
+          "lastError",
+          "callCount"
+        ],
+        "type": "object",
+        "properties": {
+          "apiConfigured": {
+            "type": "boolean"
+          },
+          "webhookConfigured": {
+            "type": "boolean"
+          },
+          "recentUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "historyReachedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "historyComplete": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TimesheetChangeResponse": {
         "required": [
           "id",
@@ -48209,6 +49376,29 @@
           }
         }
       },
+      "UnassignedLineDto": {
+        "required": [
+          "number",
+          "callCount",
+          "binotelName"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "binotelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpdateFabricRequest": {
         "required": [
           "name",
@@ -48377,6 +49567,18 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateInternalLineRequest": {
+        "required": [
+          "staffUserId"
+        ],
+        "type": "object",
+        "properties": {
+          "staffUserId": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -50546,6 +51748,9 @@
     },
     {
       "name": "Deals"
+    },
+    {
+      "name": "Telephony"
     },
     {
       "name": "ProductOverview"

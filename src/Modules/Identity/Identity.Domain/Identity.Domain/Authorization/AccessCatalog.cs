@@ -30,6 +30,7 @@ public static class AccessCatalog
     public const string Leads = "leads";
     public const string SiteRequests = "site-requests";
     public const string Deals = "deals";
+    public const string Calls = "calls";
     public const string ProductionOrders = "production-orders";
     public const string FabricStock = "fabric-stock";
     public const string FabricPlanFact = "fabric-plan-fact";
@@ -41,6 +42,7 @@ public static class AccessCatalog
     public const string WorkshopStaff = "workshop-staff";
     public const string FabricNorms = "fabric-norms";
     public const string WorkshopSettings = "workshop-settings";
+    public const string TelephonySettings = "telephony-settings";
     public const string WorkshopArchive = "workshop-archive";
     public const string Payroll = "payroll";
     public const string Timesheet = "timesheet";
@@ -131,6 +133,9 @@ public static class AccessCatalog
         new(Deals, Service, "Угоди", VCE, Grant((RoleNames.Admin, VCE), (RoleNames.Manager, VCE)), DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить угоди", Create: "Створювати угоди",
                 Edit: "Змінювати угоди і оновлювати їх з KeepinCRM")),
+        // TEL-001 R-11: calls of Binotel are read-only; a role saved before the page gets the defaults too.
+        new(Calls, Service, "Дзвінки", V, Grant((RoleNames.Admin, V), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить дзвінки клієнта і слухає записи")),
 
         new(ProductionOrders, Workshop, "Виробничі завдання", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),
@@ -245,7 +250,12 @@ public static class AccessCatalog
         new(ActivityLog, Administration, "Журнал дій", V, Grant((RoleNames.Admin, V))),
         new(QuoteSettings, Administration, "Налаштування КП", VE, Grant((RoleNames.Admin, VE))),
         new(WorkshopSettings, Administration, "Налаштування цеху", VE,
-            Grant((RoleNames.Admin, VE), (RoleNames.WorkshopChief, VE)))
+            Grant((RoleNames.Admin, VE), (RoleNames.WorkshopChief, VE))),
+        // TEL-001 R-11: Binotel status and internal numbers of managers.
+        new(TelephonySettings, Administration, "Телефонія Binotel", VE, Grant((RoleNames.Admin, VE)),
+            DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить підключення Binotel і внутрішні номери",
+                Edit: "Прив'язувати внутрішні номери до менеджерів"))
     ];
 
     /// <summary>

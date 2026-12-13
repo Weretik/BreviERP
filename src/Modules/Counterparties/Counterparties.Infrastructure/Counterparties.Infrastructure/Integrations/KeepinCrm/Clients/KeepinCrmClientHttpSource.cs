@@ -1,6 +1,7 @@
 using BuildingBlocks.Infrastructure.KeepinCrm;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
-using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Source;
+using Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 using Microsoft.Extensions.Options;
 
 namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients;

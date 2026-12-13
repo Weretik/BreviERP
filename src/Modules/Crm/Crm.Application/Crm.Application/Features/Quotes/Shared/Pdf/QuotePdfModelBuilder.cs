@@ -19,7 +19,7 @@ public static class QuotePdfModelBuilder
         var labels = settings.Pdf.ResolvedLabels();
         var items = quote.Items.OrderBy(x => x.Position)
             .Select(x => ToItem(x, photos, labels))
-            .Where(x => x.Options.Count > 0)
+            .Where(x => x.Options.Count > 0 || x.Decoration is not null)
             .ToArray();
         var options = items.SelectMany(x => x.Options).ToArray();
         var contact = new QuotePdfContact(manager.Name, manager.Phone, manager.Email);
@@ -76,13 +76,17 @@ public static class QuotePdfModelBuilder
     {
         var options = item.Options.OrderBy(x => x.Position)
             .Where(x => x.ShowsPositivePrice)
-            .Select(x => new QuotePdfOption(x.Title, x.Details, x.IsRecommended, Visible(x.Retail),
-                Visible(x.Wholesale), Visible(x.Large)))
+            .Select(x => new QuotePdfOption(x.Title, x.Details, x.IsRecommended, Visible(item, x.Retail),
+                Visible(item, x.Wholesale), Visible(item, x.Large)))
             .ToArray();
-        return new QuotePdfItem(item.Name, item.Code, item.Subtitle, item.Season, QuotePdfText.Unwrap(item.Description),
+        return new QuotePdfItem(item.Name, item.Code, QuotePdfDecoration.IncludedNote(item.Included), item.Season,
+            QuotePdfText.Unwrap(item.Description),
             QuoteItemPhotos.Resolve(item.ProductId?.Value, item.PhotoUrl, photos), item.SiteUrl,
-            IsSewing(item.Kind) ? labels.FabricsTitle : null, options);
+            IsSewing(item.Kind) ? labels.FabricsTitle : null, options,
+            item.Decoration is { } row ? QuotePdfDecoration.Row(row) : null);
     }
 
-    private static decimal? Visible(QuotePrice price) => price.IsVisiblePositive ? price.Amount : null;
+    /// <summary>The client price of one piece: with the embroidery and print included in the product (QTE-001 R-38).</summary>
+    private static decimal? Visible(QuoteItem item, QuotePrice price) =>
+        price.IsVisiblePositive ? item.ClientAmount(price) : null;
 }

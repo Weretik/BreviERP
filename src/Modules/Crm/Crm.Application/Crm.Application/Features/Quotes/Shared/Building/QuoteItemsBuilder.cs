@@ -45,6 +45,7 @@ public sealed class QuoteItemsBuilder(
             {
                 QuoteItemKind.OneOffPpe => BuildOneOff(index, input, previous, actor, now),
                 QuoteItemKind.Embroidery => KeepEmbroidery(index, input, previous),
+                QuoteItemKind.Decoration => QuoteDecorationItems.Build(index, input),
                 QuoteItemKind.CustomSewing when sewing is null => Result.Error("Розрахунок виробу з нуля недоступний."),
                 QuoteItemKind.CustomSewing => await new QuoteCustomSewingItemBuilder(sewing)
                     .BuildAsync(index, input, previous, products, now, cancellationToken),
@@ -52,6 +53,7 @@ public sealed class QuoteItemsBuilder(
                     cancellationToken),
                 _ => BuildCatalogItem(index, kind, input, previous, products, actor, now, NoOtherFabrics)
             };
+            if (built.IsSuccess) built = QuoteDecorationItems.Include(built.Value, input.Included);
             if (!built.IsSuccess) return built.Map(_ => (IReadOnlyList<QuoteItem>)[]);
             if (!built.Value.ShowsPositivePrice)
                 return InvalidItems($"«{built.Value.Name}»: покажіть клієнту хоча б одну ціну більше нуля.");
@@ -155,7 +157,8 @@ public sealed class QuoteItemsBuilder(
                     saved.Details, input.IsRecommended, saved.Retail with { Shown = input.Retail.Shown },
                     saved.Wholesale with { Shown = input.Wholesale.Shown }, saved.Large with { Shown = input.Large.Shown },
                     saved.PricesTakenAt)
-                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy())));
+                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy()))
+                .WithCost(saved.FullCost));
         if (input.ArticleId is null) return Result.Conflict($"«{itemName}»: такого рядка вже немає в КП.");
 
         var variant = product?.Variants.FirstOrDefault(x => x.ArticleId == input.ArticleId);
@@ -214,7 +217,7 @@ public sealed class QuoteItemsBuilder(
         if (!audited.IsSuccess) return audited.Map(_ => default(QuoteItem)!);
 
         var texts = new QuoteItemTexts(null, name, OneOffSubtitle, input.Description, null, input.PhotoUrl, null,
-            input.SupplierUrl);
+            input.SupplierUrl, input.SupplierName);
         return Result.Success(QuoteItem.Create(position, QuoteItemKind.OneOffPpe, null, texts, [audited.Value]));
     }
 

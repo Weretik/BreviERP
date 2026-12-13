@@ -52,7 +52,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Counterparties
 
-- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh; `/api/counterparties/customers` (old `/api/crm/customers` aliases until CP-001 release 2).
+- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history; `/api/counterparties/customers` (old `/api/crm/customers` aliases until CP-001 release 2).
 - [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers` (old `/api/reference/suppliers` aliases until CP-001 release 2).
 
 ## Crm
@@ -66,6 +66,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 ## Deals
 
 - [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, «Нова угода» and «Редагувати» in Brevi (DEAL-002: client required, sums from lines, `requestId`, version), and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id, never over a deal changed in Brevi).
+
+## Telephony
+
+- [Telephony «Дзвінки Binotel»](telephony/binotel-calls.md) — own module and schema `telephony` (TEL-001): Binotel calls from the webhook and the background task (whole history in 24-hour windows), the client card tab «Дзвінки» matched by contact phones, «Слухати» with a fresh recording link, and «Телефонія Binotel» (status, internal numbers → managers). Off without the Binotel secrets.
 
 ## Ai
 

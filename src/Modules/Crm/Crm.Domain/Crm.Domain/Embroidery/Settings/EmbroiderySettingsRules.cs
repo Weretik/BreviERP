@@ -6,7 +6,8 @@ namespace Crm.Domain.Embroidery.Settings;
 /// <summary>Limits and invariants of the embroidery settings (EMB-001, R-03). Input validators show the same rules in Ukrainian.</summary>
 public static class EmbroiderySettingsRules
 {
-    public const int MarkupCount = 2;
+    /// <summary>One price with one markup (client correction 44, 2026-12-13): 100 % gives the cost × 2 before tax.</summary>
+    public const int MarkupCount = 1;
 
     /// <summary>The old calculator's «Опт», «Стандарт», «Терміново»: only its archive still has three.</summary>
     public const int LegacyMarkupCount = 3;
@@ -22,7 +23,7 @@ public static class EmbroiderySettingsRules
     {
         ArgumentNullException.ThrowIfNull(content);
         return DomainResult.Combine(
-            Require(content.Markups.Count == MarkupCount, "markups", "Має бути рівно дві націнки."),
+            Require(content.Markups.Count == MarkupCount, "markups", "Має бути одна націнка."),
             Require(content.Hoops.Count is >= MinHoops and <= MaxHoops, "hoops", $"П'яльців — від {MinHoops} до {MaxHoops}."),
             Require(content.Expenses.Count <= MaxExpenses, "expenses", $"Додаткових витрат — не більше {MaxExpenses}."),
             Require(content.Stabilizer.WidthCm > 0 && content.Fabric.WidthCm > 0, "stabilizer.widthCm",

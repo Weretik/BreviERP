@@ -38,6 +38,10 @@ public static class ScheduledTaskCatalog
         new(K.PpeSupplierPrices, "Ціни постачальників ЗІЗ",
             "Оновлює ціни постачальників за розкладом «Імпорт цін»: який день для якого постачальника, вирішує «Імпорт цін».",
             WeekdaysAtNine, 60, EnabledByDefault: false),
+        // TEL-001 R-04: off until Binotel's key and secret are in Secret Manager; then hourly, the history in steps.
+        new(K.BinotelCalls, "Дзвінки Binotel",
+            "Довантажує дзвінки, які не прийшли через вебхук, і поступово завантажує історію дзвінків за весь період.",
+            TaskSchedule.Interval(60).Value, 30, EnabledByDefault: false),
         new(K.ActivityLogCleanup, "Очищення журналу дій", "Видаляє записи «Журналу дій», старші за рік.",
             TaskSchedule.DailyAt(TaskSchedule.EveryDay, new TimeOnly(3, 0)), 10),
     ];

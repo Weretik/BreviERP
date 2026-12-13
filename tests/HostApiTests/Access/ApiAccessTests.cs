@@ -19,6 +19,8 @@ public sealed class ApiAccessTests
     [
         "POST api/auth/cookie/login",
         "POST api/reminders/telegram/webhook",
+        // Binotel: the token in the path is the authentication (TEL-001 D8).
+        "POST api/telephony/binotel/webhook/{token}",
         // Cloud Scheduler: the endpoint checks the Google OIDC token itself (SCH-001 R-10).
         "POST internal/scheduler/tick",
         "GET api/crm/mailboxes/google-callback",

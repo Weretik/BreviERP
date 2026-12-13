@@ -1,20 +1,34 @@
+using System.Globalization;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.ExternalIdentities;
 
 namespace Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
-/// <summary>The link from a Brevi customer to a KeepinCRM client: identity keepincrm / client / id.</summary>
+/// <summary>
+/// The link from a Brevi customer to KeepinCRM clients: identity keepincrm / client / id, and the source keys of the
+/// contacts and notes that came from one KeepinCRM client (<c>keepincrm:&lt;id&gt;:…</c>, CP-002 R-02, R-03).
+/// </summary>
 public static class KeepinCrmClientIdentity
 {
     public const string Source = "keepincrm";
     public const string Type = "client";
 
-    /// <summary>Position of the contact that holds the KeepinCRM person and phones; other contacts stay as set in Brevi.</summary>
-    public const string ContactPosition = "KeepinCRM";
+    /// <summary>The first (lowest) KeepinCRM id; it owns the client's details (CP-002 R-05).</summary>
+    public static string? IdOf(Customer customer) => IdsOf(customer).FirstOrDefault();
 
-    public static string? IdOf(Customer customer) =>
-        customer.ExternalIdentities.FirstOrDefault(x => x.Source == Source && x.Type == Type)?.ExternalId;
+    /// <summary>Every KeepinCRM id the client holds, lowest first; a merged client holds several.</summary>
+    public static IReadOnlyList<string> IdsOf(Customer customer) => customer.ExternalIdentities
+        .Where(x => x.Source == Source && x.Type == Type)
+        .Select(x => x.ExternalId)
+        .OrderBy(x => long.TryParse(x, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : long.MaxValue)
+        .ThenBy(x => x, StringComparer.Ordinal)
+        .ToArray();
 
     public static DomainResult<CustomerExternalIdentity> Create(string keepinCrmId) =>
         CustomerExternalIdentity.Create(Source, Type, keepinCrmId);
+
+    /// <summary>The prefix of every source key of one KeepinCRM client.</summary>
+    public static string KeyPrefix(string keepinCrmId) => $"{Source}:{keepinCrmId}:";
+
+    public static string SourceKey(string keepinCrmId, string local) => KeyPrefix(keepinCrmId) + local;
 }

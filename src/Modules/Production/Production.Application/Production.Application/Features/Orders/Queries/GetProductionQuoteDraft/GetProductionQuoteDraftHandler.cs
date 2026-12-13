@@ -4,12 +4,13 @@ using Production.Application.Features.Orders.Shared.Access;
 using Production.Application.Features.Orders.Shared.Validation;
 using Production.Application.Features.Orders.Queries.GetProductionQuoteDraft.Results;
 using Production.Application.Features.Orders.Shared.Items;
+using Production.Domain.FabricNorms;
 
 namespace Production.Application.Features.Orders.Queries.GetProductionQuoteDraft;
 
 public sealed class GetProductionQuoteDraftHandler(
     Abstractions.Sales.IProductionQuoteReader quotes, QuoteItemResolver resolver,
-    Abstractions.Sales.IProductionEmbroideryReader embroideries)
+    Abstractions.Sales.IProductionEmbroideryReader embroideries, Abstractions.Sales.IProductionModelReader models)
     : IQueryHandler<GetProductionQuoteDraftQuery, Result<ProductionQuoteDraftResponse>>
 {
     public async ValueTask<Result<ProductionQuoteDraftResponse>> Handle(GetProductionQuoteDraftQuery query,
@@ -20,6 +21,7 @@ public sealed class GetProductionQuoteDraftHandler(
         if (quote is null) return Result<ProductionQuoteDraftResponse>.NotFound(OrderMessages.QuoteNotFound);
         if (!quote.ForWorkshop) return Result<ProductionQuoteDraftResponse>.Conflict(OrderMessages.QuoteNotForWorkshop);
 
+        var compositions = await models.ListCompositionsAsync(cancellationToken);
         var items = new List<ProductionQuoteDraftItem>(quote.Items.Count);
         foreach (var item in quote.Items)
         {
@@ -27,7 +29,8 @@ public sealed class GetProductionQuoteDraftHandler(
             items.Add(new ProductionQuoteDraftItem(item.Id, item.Name, resolved.ModelCode, resolved.Norm?.ToInput(),
                 resolved.Options.Select(x => new ProductionQuoteDraftOption(x.Option.Id, x.Option.Title, x.FabricCode,
                     x.FabricName, x.Option.Retail, x.Option.Wholesale, x.Option.Large,
-                    query.Actor.SeesSewingRate ? x.SewingRate : null)).ToArray()));
+                    query.Actor.SeesSewingRate ? x.SewingRate : null,
+                    ItemLayers.For(compositions, item.ProductId, resolved.ModelCode, x.Option.ArticleId))).ToArray()));
         }
 
         var rows = quote.Embroideries ?? [];

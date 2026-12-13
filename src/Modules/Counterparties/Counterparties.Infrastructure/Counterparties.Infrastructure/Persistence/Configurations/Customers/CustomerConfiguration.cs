@@ -4,6 +4,7 @@ using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.ExternalIdentities;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
+using Counterparties.Domain.Customers.Sources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -33,5 +34,11 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.HasSearchText(nameof(Customer.NormalizedName), nameof(Customer.TaxIdentity));
         b.HasMany(x => x.Contacts).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.ExternalIdentities).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.SourceFingerprint).HasMaxLength(64)
+            .HasConversion(x => x.HasValue ? x.Value.Value : null, x => x == null ? null : new SourceFingerprint(x));
+        // CP-002: notes and history lines go with their client; history is append-only and never loaded with it.
+        b.HasMany(x => x.Notes).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.RecordedChanges).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.RecordedChanges).HasField("_changes").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

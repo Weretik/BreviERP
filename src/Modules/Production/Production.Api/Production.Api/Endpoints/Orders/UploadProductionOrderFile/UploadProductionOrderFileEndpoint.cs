@@ -8,12 +8,12 @@ namespace Production.Api.Endpoints.Orders.UploadProductionOrderFile;
 /// <summary>Uploads a file of the order or of one item to the CDN, in the order's folder.</summary>
 internal static class UploadProductionOrderFileEndpoint
 {
-    /// <summary>20 MB file and the form fields around it.</summary>
-    private const long MaxRequestBytes = 21 * 1024 * 1024;
+    /// <summary>100 MB file and the form fields around it.</summary>
+    private const long MaxRequestBytes = 101 * 1024 * 1024;
 
     public static void Map(RouteGroupBuilder group) =>
         group.MapPost("{id:int}/files", HandleAsync).WithName("uploadProductionOrderFile").RequireRateLimiting("Upload")
-            .WithSummary("Upload a file of the order or of one item to the CDN (up to 20 MB, any type)")
+            .WithSummary("Upload a file of the order or of one item to the CDN (up to 100 MB, any type)")
             .RequireAccessAction(AccessActionAttribute.Edit)
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes))
