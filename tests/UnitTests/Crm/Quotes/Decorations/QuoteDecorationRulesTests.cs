@@ -7,7 +7,7 @@ using Crm.Domain.Quotes.ValueObjects;
 
 namespace UnitTests.Crm.Quotes.Decorations;
 
-/// <summary>QTE-001 R-36 and R-02: the decoration row and the decoration included in a product price.</summary>
+/// <summary>QTE-001 R-37 and R-02: the decoration row and the decoration included in a product price.</summary>
 [TestFixture]
 public sealed class QuoteDecorationRulesTests
 {
@@ -15,7 +15,7 @@ public sealed class QuoteDecorationRulesTests
 
     internal static QuoteItemInput DecorationInput(string kind = "Print", int quantity = 50, decimal price = 45.5m) =>
         new(null, "Decoration", null, null, "Логотип на спині", null, null, [], null,
-            new QuoteDecorationInput(kind, quantity, price));
+            Decoration: new QuoteDecorationInput(kind, quantity, price));
 
     private static QuoteItem PpeItem() => QuoteItem.Create(0, QuoteItemKind.Ppe, new ProductId(20),
         new QuoteItemTexts("PPE-1", "Рукавиці", null, null, null, null, null, null),

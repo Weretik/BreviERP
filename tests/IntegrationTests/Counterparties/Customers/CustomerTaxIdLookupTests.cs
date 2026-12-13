@@ -1,3 +1,4 @@
+using Counterparties.Domain.Customers.History;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
@@ -19,7 +20,7 @@ public sealed class CustomerTaxIdLookupTests : CounterpartiesDatabaseFixture
         {
             var first = Customer.Create("organization", "ТОВ «Агро»", null, "12345678", new UserId(1)).Value;
             var archived = Customer.Create("organization", "ФОП Старий", null, "87654321", new UserId(1)).Value;
-            archived.Revise(archived.Revision, archived.Kind, archived.DisplayName, null, "87654321", active: false);
+            archived.Revise(ChangeAuthor.Staff(new UserId(1)), archived.Revision, archived.Kind, archived.DisplayName, null, "87654321", active: false);
             var other = Customer.Create("organization", "Інший код", null, "11112222", new UserId(1)).Value;
             db.Customers.AddRange(first, archived, other);
             await db.SaveChangesAsync();

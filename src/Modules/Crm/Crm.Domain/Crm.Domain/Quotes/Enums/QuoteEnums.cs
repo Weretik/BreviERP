@@ -54,7 +54,7 @@ public enum QuoteItemKind
     Embroidery = 5,
 
     /// <summary>
-    /// «Вишивка» or «Нанесення» as its own row of the КП (QTE-001 R-36): the manager types the price of one piece
+    /// «Вишивка» or «Нанесення» as its own row of the КП (QTE-001 R-37): the manager types the price of one piece
     /// and the quantity, the client sees the sum. It has no price rows.
     /// </summary>
     Decoration = 6

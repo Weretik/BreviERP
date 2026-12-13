@@ -4,8 +4,8 @@ using Crm.Domain.Quotes.Items;
 namespace Crm.Application.Features.Quotes.Shared.Building;
 
 /// <summary>
-/// Embroidery and print in a КП typed by the manager (QTE-001 R-36–R-38): a «Вишивка» or «Нанесення» row of its own
-/// (R-36), or the cost of one piece included in the price of a product (R-37).
+/// Embroidery and print in a КП typed by the manager (QTE-001 R-37–R-39): a «Вишивка» or «Нанесення» row of its own
+/// (R-37), or the cost of one piece included in the price of a product (R-38).
 /// </summary>
 public static class QuoteDecorationItems
 {

@@ -32,6 +32,7 @@ public sealed class QuoteItem
         PhotoUrl = QuoteText.Normalize(texts.PhotoUrl);
         Season = QuoteText.Normalize(texts.Season);
         SupplierUrl = QuoteText.Normalize(texts.SupplierUrl);
+        SupplierName = QuoteText.Normalize(texts.SupplierName);
         _options.AddRange(options);
         if (lines is not null) _lines.AddRange(lines);
     }
@@ -61,6 +62,9 @@ public sealed class QuoteItem
     public string? Season { get; private set; }
     public string? SupplierUrl { get; private set; }
 
+    /// <summary>«Постачальник» of a one-off PPE: a name picked from the suppliers or typed; manager only.</summary>
+    public string? SupplierName { get; private set; }
+
     /// <summary>The saved «Ціна вишивки» calculation of an <see cref="QuoteItemKind.Embroidery"/> item; null otherwise.</summary>
     public EmbroiderySavedCalculationId? EmbroideryCalculationId { get; private set; }
 
@@ -79,7 +83,7 @@ public sealed class QuoteItem
             ? QuoteDecorationRow.Create(kind, quantity, price) is { IsSuccess: true } row ? (QuoteDecorationRow?)row.Value : null
             : null;
 
-    /// <summary>Embroidery and print included in the price of this product (QTE-001 R-37).</summary>
+    /// <summary>Embroidery and print included in the price of this product (QTE-001 R-38).</summary>
     public QuoteIncludedDecoration Included =>
         IncludedEmbroideryPrice is null && IncludedPrintPrice is null
             ? QuoteIncludedDecoration.None
@@ -87,7 +91,7 @@ public sealed class QuoteItem
 
     /// <summary>
     /// What the client pays for one piece at this price: the price itself plus the embroidery and print included in
-    /// the product (QTE-001 R-37).
+    /// the product (QTE-001 R-38).
     /// </summary>
     public decimal? ClientAmount(QuotePrice price) => price.Amount is { } amount ? amount + Included.PerUnit : null;
 
@@ -98,7 +102,7 @@ public sealed class QuoteItem
 
     /// <summary>A new item with the same texts, composition and saved prices, for a copy of the КП.</summary>
     public QuoteItem Copy() => new QuoteItem(Position, Kind, ProductId,
-        new QuoteItemTexts(Code, Name, Subtitle, Description, SiteUrl, PhotoUrl, Season, SupplierUrl),
+        new QuoteItemTexts(Code, Name, Subtitle, Description, SiteUrl, PhotoUrl, Season, SupplierUrl, SupplierName),
         _options.OrderBy(x => x.Position).Select(x => x.Copy()),
         _lines.OrderBy(x => x.Position).Select(x => x.Copy()))
     {
@@ -111,7 +115,7 @@ public sealed class QuoteItem
     };
 
     /// <summary>
-    /// A «Вишивка» or «Нанесення» row (QTE-001 R-36): no Catalog product and no price rows; the name says what it
+    /// A «Вишивка» or «Нанесення» row (QTE-001 R-37): no Catalog product and no price rows; the name says what it
     /// is and the description is the client text.
     /// </summary>
     public static QuoteItem DecorationItem(int position, QuoteDecorationRow row, string name, string? description) =>
@@ -124,7 +128,7 @@ public sealed class QuoteItem
         };
 
     /// <summary>
-    /// Includes embroidery and print in the price of a product (QTE-001 R-37). An embroidery or decoration row is
+    /// Includes embroidery and print in the price of a product (QTE-001 R-38). An embroidery or decoration row is
     /// itself the decoration, so it cannot include one.
     /// </summary>
     public DomainResult Include(QuoteIncludedDecoration included)
@@ -160,4 +164,5 @@ public sealed record QuoteItemTexts(
     string? SiteUrl,
     string? PhotoUrl,
     string? Season,
-    string? SupplierUrl);
+    string? SupplierUrl,
+    string? SupplierName = null);

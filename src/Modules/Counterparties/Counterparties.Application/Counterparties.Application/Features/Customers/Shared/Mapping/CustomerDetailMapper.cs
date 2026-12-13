@@ -12,6 +12,7 @@ public static class CustomerDetailMapper
         customer.Contacts.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Name).Select(x => new CustomerContactView(
             x.PublicId, x.Name, x.Position, x.Active, x.IsPrimary,
             x.Channels.Select(c => new ContactChannelView(c.Kind, c.Value)).ToArray())).ToArray(),
-        customer.ExternalIdentities.Select(x => new ExternalIdentityView(x.Source, x.Type, x.ExternalId)).ToArray());
+        customer.ExternalIdentities.Select(x => new ExternalIdentityView(x.Source, x.Type, x.ExternalId)).ToArray(),
+        customer.CreatedAt);
 
 }

@@ -153,10 +153,15 @@ public sealed class RepriceQuoteHandler(
             }
 
             if (option.Retail.Source == current.Retail && option.Wholesale.Source == current.Wholesale &&
-                option.Large.Source == current.Large) continue;
+                option.Large.Source == current.Large)
+            {
+                // A row saved before R-36 gets its cost without counting as a price change.
+                if (apply && option.FullCost is null) option.WithCost(variant.FullCost);
+                continue;
+            }
 
             var before = option.Sources();
-            if (apply) option.ReplaceSourcePrices(current.Retail, current.Wholesale, current.Large, now);
+            if (apply) option.ReplaceSourcePrices(current.Retail, current.Wholesale, current.Large, now, variant.FullCost);
             changes.Add(new QuoteRepriceChange(option.Id.Value, item.Name, option.Title, before,
                 new QuoteTierPricesResponse(current.Retail, current.Wholesale, current.Large)));
         }

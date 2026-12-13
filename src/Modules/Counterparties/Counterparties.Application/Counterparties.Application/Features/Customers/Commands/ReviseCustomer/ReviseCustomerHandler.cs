@@ -18,7 +18,7 @@ public sealed class ReviseCustomerHandler(ICustomerMutationStore store) : IComma
 
             var customer = await session.LoadAsync(command.CustomerId, ct);
             if (customer is null || !command.Actor.CanAccess(customer)) return Result.NotFound();
-            var revised = customer.Revise(command.ExpectedRevision, command.Input.Kind, command.Input.DisplayName,
+            var revised = customer.Revise(command.Actor.Author, command.ExpectedRevision, command.Input.Kind, command.Input.DisplayName,
                 command.Input.LegalName, command.Input.TaxIdentity, command.Active);
             if (revised.IsFailure) return revised.Error!.ToResult<CustomerDetail>();
             foreach (var input in command.Input.ExternalIdentities)

@@ -5,7 +5,7 @@ using Crm.Domain.Quotes.Errors;
 namespace Crm.Domain.Quotes.Items;
 
 /// <summary>
-/// A «Вишивка» or «Нанесення» row of a КП (QTE-001 R-36): the price of one piece typed by the manager and the
+/// A «Вишивка» or «Нанесення» row of a КП (QTE-001 R-37): the price of one piece typed by the manager and the
 /// quantity; the client sees both and their sum.
 /// </summary>
 public readonly record struct QuoteDecorationRow

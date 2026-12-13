@@ -157,7 +157,8 @@ public sealed class QuoteItemsBuilder(
                     saved.Details, input.IsRecommended, saved.Retail with { Shown = input.Retail.Shown },
                     saved.Wholesale with { Shown = input.Wholesale.Shown }, saved.Large with { Shown = input.Large.Shown },
                     saved.PricesTakenAt)
-                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy())));
+                .WithFabrics(saved.Fabrics.OrderBy(x => x.Position).Select(x => x.Copy()))
+                .WithCost(saved.FullCost));
         if (input.ArticleId is null) return Result.Conflict($"«{itemName}»: такого рядка вже немає в КП.");
 
         var variant = product?.Variants.FirstOrDefault(x => x.ArticleId == input.ArticleId);
@@ -216,7 +217,7 @@ public sealed class QuoteItemsBuilder(
         if (!audited.IsSuccess) return audited.Map(_ => default(QuoteItem)!);
 
         var texts = new QuoteItemTexts(null, name, OneOffSubtitle, input.Description, null, input.PhotoUrl, null,
-            input.SupplierUrl);
+            input.SupplierUrl, input.SupplierName);
         return Result.Success(QuoteItem.Create(position, QuoteItemKind.OneOffPpe, null, texts, [audited.Value]));
     }
 

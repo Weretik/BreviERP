@@ -86,7 +86,7 @@ public static class QuotePdfModelBuilder
             item.Decoration is { } row ? QuotePdfDecoration.Row(row) : null);
     }
 
-    /// <summary>The client price of one piece: with the embroidery and print included in the product (QTE-001 R-37).</summary>
+    /// <summary>The client price of one piece: with the embroidery and print included in the product (QTE-001 R-38).</summary>
     private static decimal? Visible(QuoteItem item, QuotePrice price) =>
         price.IsVisiblePositive ? item.ClientAmount(price) : null;
 }

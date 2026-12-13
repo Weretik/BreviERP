@@ -4,7 +4,7 @@ using Crm.Domain.Quotes.Errors;
 namespace Crm.Domain.Quotes.Items;
 
 /// <summary>
-/// Embroidery and print included in the price of a product (QTE-001 R-37): the cost of each for one piece is added
+/// Embroidery and print included in the price of a product (QTE-001 R-38): the cost of each for one piece is added
 /// to every price of the item, and the client sees a bold line under the product name instead of a separate row.
 /// A zero cost keeps the line without changing the prices (the cost is already in a manual price).
 /// </summary>

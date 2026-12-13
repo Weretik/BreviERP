@@ -4,7 +4,6 @@ using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
 using Microsoft.EntityFrameworkCore;
 using Counterparties.Contracts.Customers;
-using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients;
 using Counterparties.Application.Abstractions.Customers;
 using Counterparties.Infrastructure.Persistence;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
@@ -21,6 +20,7 @@ internal sealed class CustomerKeepinSyncStore(CounterpartiesDbContext db, IEnume
             .Where(x => x.MergedIntoId == null)
             .Include(x => x.Contacts).ThenInclude(x => x.Channels)
             .Include(x => x.ExternalIdentities)
+            .Include(x => x.Notes)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
@@ -36,7 +36,10 @@ internal sealed class CustomerKeepinSyncStore(CounterpartiesDbContext db, IEnume
 
     public void Add(Customer customer) => db.Customers.Add(customer);
 
-    /// <summary>Contacts and identities use restrict delete, so they go first; channels cascade with contacts.</summary>
+    /// <summary>
+    /// Contacts and identities use restrict delete, so they go first; channels cascade with contacts, notes and history
+    /// lines with the client.
+    /// </summary>
     public void Remove(Customer customer)
     {
         db.Set<CustomerChannel>().RemoveRange(customer.Contacts.SelectMany(x => x.Channels));

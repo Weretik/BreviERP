@@ -1,3 +1,4 @@
+using Counterparties.Domain.Customers.History;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
@@ -23,7 +24,7 @@ public sealed class CustomerKeepinLookupTests : CounterpartiesDatabaseFixture
             first.AddExternalIdentity(KeepinCrmClientIdentity.Create("100").Value);
             var second = Customer.Create("organization", "ФОП Старий", null, null, new UserId(1)).Value;
             second.AddExternalIdentity(KeepinCrmClientIdentity.Create("200").Value);
-            second.Revise(second.Revision, second.Kind, second.DisplayName, null, null, active: false);
+            second.Revise(ChangeAuthor.Staff(new UserId(1)), second.Revision, second.Kind, second.DisplayName, null, null, active: false);
             var other = Customer.Create("organization", "Без KeepinCRM", null, null, new UserId(1)).Value;
             db.Customers.AddRange(first, second, other);
             await db.SaveChangesAsync();

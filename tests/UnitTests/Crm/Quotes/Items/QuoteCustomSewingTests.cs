@@ -76,6 +76,40 @@ public sealed class QuoteCustomSewingTests
     }
 
     [Test]
+    public async Task Each_variant_keeps_its_own_cost_for_the_manager()
+    {
+        var builder = new QuoteItemsBuilder(new FakeQuoteCatalog(), new FakeSewingCalculator());
+        var saved = (await builder.BuildAsync([Custom(fabrics: [Fabric(5, 1.2m), Fabric(6, 1m)])], [], Manager, Now,
+            default)).Value;
+
+        var kept = await builder.BuildAsync(
+            [Custom(id: 0, fabrics: [Fabric(5, 1.2m, id: 0), Fabric(6, 1m, id: 0)])], saved, Manager, Now, default);
+        var copy = saved.Single().Options[1].Copy();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.Single().Options.Select(x => x.FullCost), Is.EqualTo(new decimal?[] { 340m, 400m }));
+            Assert.That(kept.Value.Single().Options.Select(x => x.FullCost), Is.EqualTo(new decimal?[] { 340m, 400m }));
+            Assert.That(copy.FullCost, Is.EqualTo(400m));
+        });
+    }
+
+    [Test]
+    public async Task Repricing_a_variant_takes_its_new_cost_too()
+    {
+        var builder = new QuoteItemsBuilder(new FakeQuoteCatalog(), new FakeSewingCalculator());
+        var option = (await builder.BuildAsync([Custom()], [], Manager, Now, default)).Value.Single().Options.Single();
+
+        option.ReplaceSourcePrices(900m, 800m, 700m, Now.AddDays(1), 450m);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(option.FullCost, Is.EqualTo(450m));
+            Assert.That(option.Retail.Source, Is.EqualTo(900m));
+        });
+    }
+
+    [Test]
     public void The_same_fabric_twice_in_a_variant_is_rejected()
     {
         var input = Custom(fabrics: new QuoteOptionInput(null, null, false, new QuotePriceInput(true, null),

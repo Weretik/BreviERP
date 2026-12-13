@@ -1,5 +1,5 @@
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients;
-using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
+using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Source;
 namespace Counterparties.Application.Abstractions.Customers.KeepinCrm;
 
 /// <summary>Reads every KeepinCRM client, page by page. Throws <see cref="KeepinCrmClientsUnavailableException"/>.</summary>

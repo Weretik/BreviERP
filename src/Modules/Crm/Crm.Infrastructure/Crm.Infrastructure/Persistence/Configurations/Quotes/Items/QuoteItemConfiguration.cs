@@ -41,6 +41,7 @@ public sealed class QuoteItemConfiguration : IEntityTypeConfiguration<QuoteItem>
         b.Property(x => x.PhotoUrl).HasMaxLength(QuoteLimits.UrlMaxLength);
         b.Property(x => x.Season).HasMaxLength(QuoteLimits.CodeMaxLength);
         b.Property(x => x.SupplierUrl).HasMaxLength(QuoteLimits.UrlMaxLength);
+        b.Property(x => x.SupplierName).HasMaxLength(QuoteLimits.NameMaxLength);
         b.Property(x => x.DecorationKind).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.DecorationUnitPrice).HasPrecision(12, 2);
         b.Property(x => x.IncludedEmbroideryPrice).HasPrecision(12, 2);

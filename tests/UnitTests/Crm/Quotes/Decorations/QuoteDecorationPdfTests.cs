@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace UnitTests.Crm.Quotes.Decorations;
 
-/// <summary>QTE-001 R-36–R-38: what the save builds and what the client sees in the PDF.</summary>
+/// <summary>QTE-001 R-37–R-39: what the save builds and what the client sees in the PDF.</summary>
 [TestFixture]
 public sealed class QuoteDecorationPdfTests
 {

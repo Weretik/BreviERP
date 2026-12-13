@@ -25,6 +25,7 @@ public sealed record SaveQuoteInput(
 /// </param>
 /// <param name="ProductId">The Catalog product; for a «Виріб з нуля» the model whose composition was changed, or null.</param>
 /// <param name="Name">Required for a one-off PPE and a «Виріб з нуля»; ignored for Catalog items.</param>
+/// <param name="SupplierName">«Постачальник» of a one-off PPE: picked from the suppliers or typed; manager only.</param>
 /// <param name="Lines">The composition of a «Виріб з нуля»; null for other items.</param>
 /// <param name="Decoration">The row of a `Decoration` item; null for other items.</param>
 /// <param name="Included">Embroidery and print included in the price of a product; null when none.</param>
@@ -38,16 +39,17 @@ public sealed record QuoteItemInput(
     string? SupplierUrl,
     IReadOnlyList<QuoteOptionInput> Options,
     IReadOnlyList<QuoteItemLineInput>? Lines = null,
+    string? SupplierName = null,
     QuoteDecorationInput? Decoration = null,
     QuoteIncludedDecorationInput? Included = null);
 
-/// <summary>A «Вишивка» or «Нанесення» row (QTE-001 R-36).</summary>
+/// <summary>A «Вишивка» or «Нанесення» row (QTE-001 R-37).</summary>
 /// <param name="Kind">`Embroidery` («Вишивка») or `Print` («Нанесення»).</param>
 /// <param name="Quantity">Pieces, from 1.</param>
 /// <param name="UnitPrice">The price of one piece, typed by the manager.</param>
 public sealed record QuoteDecorationInput(string Kind, int Quantity, decimal UnitPrice);
 
-/// <summary>Embroidery and print included in the price of a product (QTE-001 R-37).</summary>
+/// <summary>Embroidery and print included in the price of a product (QTE-001 R-38).</summary>
 /// <param name="Embroidery">The embroidery cost of one piece; null when there is none.</param>
 /// <param name="Print">The print («шовкографія») cost of one piece; null when there is none.</param>
 public sealed record QuoteIncludedDecorationInput(decimal? Embroidery, decimal? Print);

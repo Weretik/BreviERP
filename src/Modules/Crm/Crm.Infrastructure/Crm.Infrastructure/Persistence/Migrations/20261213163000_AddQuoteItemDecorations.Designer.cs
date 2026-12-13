@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Crm.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(CrmDbContext))]
-    [Migration("20261213155016_AddQuoteItemDecorations")]
+    [Migration("20261213163000_AddQuoteItemDecorations")]
     partial class AddQuoteItemDecorations
     {
         /// <inheritdoc />
