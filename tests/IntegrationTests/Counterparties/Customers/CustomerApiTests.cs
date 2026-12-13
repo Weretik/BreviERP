@@ -64,7 +64,7 @@ public sealed class CustomerApiTests
         var id = Guid.NewGuid();
         host.Sender.Setup(x => x.Send(It.IsAny<CreateCustomerCommand>(), It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<Result<CustomerDetail>>(Result.Success(new CustomerDetail(id, "person", "Synthetic", null, null,
-                22, true, 1, DateTimeOffset.UtcNow, true, false, [], []))));
+                22, true, 1, DateTimeOffset.UtcNow, true, false, [], [], DateTimeOffset.UtcNow))));
         using var actor = CrmApiTestHost.AsRole(host.Client, "Manager", "22");
         var response = await host.Client.PostAsJsonAsync("/api/counterparties/customers", new
         {

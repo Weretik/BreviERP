@@ -26,7 +26,7 @@ public sealed class SaveCustomerContactHandler(ICustomerMutationStore store) : I
                 channels.Add(channel.Value);
             }
 
-            var saved = customer.SaveContact(command.ExpectedRevision, command.ContactId, command.Input.Name,
+            var saved = customer.SaveContact(command.Actor.Author, command.ExpectedRevision, command.ContactId, command.Input.Name,
                 command.Input.Position, command.Input.Active, command.Input.IsPrimary, channels);
             if (saved.IsFailure) return saved.Error!.ToResult<CustomerDetail>();
             await session.FlushAsync(ct);

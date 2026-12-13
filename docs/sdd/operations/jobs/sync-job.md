@@ -53,11 +53,11 @@ On demand: admin page «Постачальники» → «Оновити з Kee
 
 ## keepin-clients
 
-Feature: [Clients](../../features/counterparties/customers.md) (module Counterparties), specification [CRM-002](../../specs/crm/002-keepincrm-clients/README.md). Uses the same `KeepinCrm:ApiKey`; optional `KeepinCrm:ClientOwnerUserId` (default 1) owns new clients and `KeepinCrm:ClientMaxPages` (default 1000) stops runaway paging.
+Feature: [Clients](../../features/counterparties/customers.md) (module Counterparties), specifications [CRM-002](../../specs/crm/002-keepincrm-clients/README.md) and [CP-002](../../specs/counterparties/002-keepincrm-full-client-cards/README.md). Uses the same `KeepinCrm:ApiKey`; optional `KeepinCrm:ClientOwnerUserId` (default 1) owns new clients and `KeepinCrm:ClientMaxPages` (default 1000) stops runaway paging.
 
-A run calls `GET /clients?page=N&q[lead_false]=true` until `pagination.total_pages`. Then, in one save: a client linked by `keepincrm/client/<id>` is refreshed (name, kind, active from `archived`, the «KeepinCRM» contact with phones and e-mails); a new one is created; a linked client missing from KeepinCRM is marked not used. The daily step never deletes. An error or an empty answer changes nothing.
+A run calls `GET /clients?page=N&q[lead_false]=true` until `pagination.total_pages`. Then, in one save: a client linked by `keepincrm/client/<id>` is refreshed (name, kind, active from `archived`, the main contact with the client's own phones and e-mails, one contact per KeepinCRM contact person, notes, and the earlier KeepinCRM creation date); details and contacts changed in Brevi are kept; a new one is created; a linked client missing from KeepinCRM is marked not used. Every change writes a line in the card's history with the author «KeepinCRM». The daily step never deletes. An error or an empty answer changes nothing.
 
-Step log: `Received N, created N, updated N, unchanged N, marked not used: ...`.
+Step log: `Received N, created N, updated N, unchanged N, marked not used: ...`; the API result also has `keptBreviEdits` and `withoutCreatedAt` (when it equals `received`, KeepinCRM sends no creation date under the names the parser knows).
 
 On demand: `POST /api/counterparties/customers/keepin-sync` (old alias `/api/crm/customers/keepin-sync`) with `{"dryRun": true}` previews and `{"dryRun": false}` applies. The one-time transfer adds `"removeUnlinked": true` (Admin only): Brevi clients without a KeepinCRM link are deleted, those used by quotes are hidden. Always run the preview first.
 

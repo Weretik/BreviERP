@@ -45,6 +45,9 @@ public static class CustomerErrors
         Error.Conflict("crm.external_identity_conflict",
             $"Такий зовнішній ідентифікатор уже є, або їх більше {MaxExternalIdentities}.");
 
+    public static Error TooManyNotes() =>
+        Error.Validation("crm.notes_too_many", $"У клієнта може бути не більше {Customer.MaxNotes} нотаток.", "notes");
+
     public static Error MergeSameCustomer() =>
         Error.Validation("crm.merge_same_customer", "Не можна об'єднати клієнта із самим собою.", "victimId");
 
@@ -56,5 +59,5 @@ public static class CustomerErrors
 
     public static Error MergeLimitsExceeded() =>
         Error.Conflict("crm.merge_limits_exceeded",
-            $"Після об'єднання буде більше {MaxContacts} контактів або {MaxExternalIdentities} зовнішніх ідентифікаторів.");
+            $"Після об'єднання буде більше {MaxContacts} контактів, {MaxExternalIdentities} зовнішніх ідентифікаторів або {Customer.MaxNotes} нотаток.");
 }
