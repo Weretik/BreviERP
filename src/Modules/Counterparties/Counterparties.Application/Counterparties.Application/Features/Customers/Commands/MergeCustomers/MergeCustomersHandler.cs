@@ -25,7 +25,7 @@ public sealed class MergeCustomersHandler(ICustomerMutationStore store) : IComma
             var survivor = first?.PublicId == command.CustomerId ? first : second;
             var victim = first?.PublicId == command.VictimId ? first : second;
             if (survivor is null || victim is null) return Result.NotFound();
-            var merged = survivor.MergeFrom(victim, command.ExpectedRevision, command.VictimRevision);
+            var merged = survivor.MergeFrom(command.Actor.Author, victim, command.ExpectedRevision, command.VictimRevision);
             if (merged.IsFailure) return merged.Error!.ToResult<CustomerDetail>();
             await session.FlushAsync(ct);
             return Result.Success(CustomerDetailMapper.Map(survivor, command.Actor));

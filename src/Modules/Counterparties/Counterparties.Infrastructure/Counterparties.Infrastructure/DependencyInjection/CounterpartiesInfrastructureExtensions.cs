@@ -12,6 +12,7 @@ using Counterparties.Infrastructure.Contracts.Suppliers;
 using Counterparties.Infrastructure.Persistence;
 using Counterparties.Infrastructure.Persistence.Repositories;
 using Counterparties.Infrastructure.Persistence.Repositories.Customers;
+using Counterparties.Infrastructure.Persistence.Repositories.CustomerTimeline;
 using Counterparties.Infrastructure.Persistence.Seeding.Suppliers;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -40,6 +41,8 @@ public static class CounterpartiesInfrastructureExtensions
 
         services.AddScoped<ICustomerReadRepository, CustomerReadRepository>();
         services.AddScoped<ICustomerMutationStore, CustomerMutationStore>();
+        services.AddScoped<ICustomerHistoryReadRepository, CustomerHistoryReadRepository>();
+        services.AddScoped<ICustomerNoteReadRepository, CustomerNoteReadRepository>();
         services.AddScoped<SupplierRepository>();
         services.AddScoped<ISupplierRepository>(provider => provider.GetRequiredService<SupplierRepository>());
         services.AddScoped<ISupplierReadRepository>(provider => provider.GetRequiredService<SupplierRepository>());

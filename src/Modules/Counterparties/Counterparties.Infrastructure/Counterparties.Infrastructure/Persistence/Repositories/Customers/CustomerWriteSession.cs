@@ -15,6 +15,8 @@ internal sealed class CustomerWriteSession(CounterpartiesDbContext db) : ICustom
         if (customer is null) return null;
         await db.Entry(customer).Collection(x => x.Contacts).Query().Include(x => x.Channels).LoadAsync(cancellationToken);
         await db.Entry(customer).Collection(x => x.ExternalIdentities).LoadAsync(cancellationToken);
+        // CP-002: a merge moves the notes too; the history is append-only and never loaded.
+        await db.Entry(customer).Collection(x => x.Notes).LoadAsync(cancellationToken);
         return customer;
     }
 

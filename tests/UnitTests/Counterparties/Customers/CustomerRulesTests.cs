@@ -1,3 +1,4 @@
+using Counterparties.Domain.Customers.History;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.Identifiers;
@@ -13,8 +14,8 @@ public sealed class CustomerRulesTests
     public void SelectingPrimaryContactDemotesPreviousPrimary()
     {
         var customer = NewCustomer();
-        customer.SaveContact(1, null, "First", null, true, true, []);
-        var selected = customer.SaveContact(2, null, "Second", null, true, true, []).Value;
+        customer.SaveContact(ChangeAuthor.Staff(new UserId(1)), 1, null, "First", null, true, true, []);
+        var selected = customer.SaveContact(ChangeAuthor.Staff(new UserId(1)), 2, null, "Second", null, true, true, []).Value;
         Assert.That(customer.Contacts.Count(x => x.Active && x.IsPrimary), Is.EqualTo(1));
         Assert.That(selected.IsPrimary, Is.True);
     }
@@ -23,10 +24,10 @@ public sealed class CustomerRulesTests
     public void DeactivatingContactClearsPrimaryAndRejectsStaleRevision()
     {
         var customer = NewCustomer();
-        var contact = customer.SaveContact(1, null, "First", null, true, true, []).Value;
-        customer.SaveContact(2, contact.PublicId, "First", null, false, true, []);
+        var contact = customer.SaveContact(ChangeAuthor.Staff(new UserId(1)), 1, null, "First", null, true, true, []).Value;
+        customer.SaveContact(ChangeAuthor.Staff(new UserId(1)), 2, contact.PublicId, "First", null, false, true, []);
         Assert.That(contact.IsPrimary, Is.False);
-        Assert.That(customer.Revise(2, "person", "Changed", null, null, true).Error?.Code, Is.EqualTo("crm.customer_stale"));
+        Assert.That(customer.Revise(ChangeAuthor.Staff(new UserId(1)), 2, "person", "Changed", null, null, true).Error?.Code, Is.EqualTo("crm.customer_stale"));
     }
 
     [TestCase("email", "not-mail")]
@@ -49,8 +50,8 @@ public sealed class CustomerRulesTests
     {
         var survivor = NewCustomer();
         var victim = NewCustomer();
-        var contact = victim.SaveContact(1, null, "Original", null, true, true, []).Value;
-        Assert.That(survivor.MergeFrom(victim, 1, 2).IsSuccess, Is.True);
+        var contact = victim.SaveContact(ChangeAuthor.Staff(new UserId(1)), 1, null, "Original", null, true, true, []).Value;
+        Assert.That(survivor.MergeFrom(ChangeAuthor.Staff(new UserId(1)), victim, 1, 2).IsSuccess, Is.True);
         Assert.That(survivor.Contacts.Single().PublicId, Is.EqualTo(contact.PublicId));
         Assert.That(victim.Active, Is.False);
         Assert.That(victim.Contacts, Is.Empty);
@@ -63,7 +64,7 @@ public sealed class CustomerRulesTests
         var victim = NewCustomer();
         survivor.AddExternalIdentity(CustomerExternalIdentity.Create("fixture", "client", "client-1").Value);
         victim.AddExternalIdentity(CustomerExternalIdentity.Create("fixture", "client", "client-2").Value);
-        Assert.That(survivor.MergeFrom(victim, 1, 1).IsSuccess, Is.True);
+        Assert.That(survivor.MergeFrom(ChangeAuthor.Staff(new UserId(1)), victim, 1, 1).IsSuccess, Is.True);
         Assert.That(survivor.ExternalIdentities.Select(x => x.ExternalId), Is.EquivalentTo(new[] { "client-1", "client-2" }));
     }
 

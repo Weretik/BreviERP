@@ -11,7 +11,7 @@ Step 4 of moving the client's Calculator into Brevi. The admin gets «Загал
 ## Rules
 
 - **R-01:** A Brevi client is linked to KeepinCRM by the external identity `keepincrm / client / <id>`. Matching is by that ID only, never by name.
-- **R-02:** KeepinCRM owns the name (`company`, or `person` for a private person), the kind (organization or person), the active flag (`archived` means not used) and the contact with position «KeepinCRM» (person, valid distinct phones and e-mails, at most 10). Legal name, tax ID and other contacts stay as set in Brevi. A phone or e-mail Brevi cannot accept is skipped.
+- **R-02 (superseded 2026-12-13 by [CP-002](../../counterparties/002-keepincrm-full-client-cards/README.md): contacts per person, notes, creation date, Brevi edits kept):** KeepinCRM owns the name (`company`, or `person` for a private person), the kind (organization or person), the active flag (`archived` means not used) and the contact with position «KeepinCRM» (person, valid distinct phones and e-mails, at most 10). Legal name, tax ID and other contacts stay as set in Brevi. A phone or e-mail Brevi cannot accept is skipped.
 - **R-03:** A new KeepinCRM client is created, owned by `KeepinCrm:ClientOwnerUserId` (default 1). A linked client missing from KeepinCRM is marked not used, never deleted. Repeating the same data changes nothing.
 - **R-04:** A preview (`dryRun`, the API default) saves nothing. An error or an empty answer changes nothing.
 - **R-05:** With `removeUnlinked` (Admin only, one-time transfer) Brevi clients without a KeepinCRM link are deleted with their contacts and identities; clients that a quote, a custom sewing draft or a merge refers to are hidden instead.
