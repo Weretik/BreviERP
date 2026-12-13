@@ -1,0 +1,13 @@
+using Counterparties.Domain.Customers;
+
+namespace Counterparties.Application.Features.Customers.Queries.GetCustomerPhones;
+
+internal sealed class CustomerPhonesSpec : SingleResultSpecification<Customer, List<string>>
+{
+    public CustomerPhonesSpec(Guid publicId)
+    {
+        Query.AsNoTracking().Where(x => x.PublicId == publicId);
+        Query.Select(x => x.Contacts.SelectMany(c => c.Channels).Where(c => c.Kind == "phone")
+            .Select(c => c.NormalizedValue).ToList());
+    }
+}

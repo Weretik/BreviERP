@@ -14,6 +14,7 @@ using Purchasing.Api.DependencyInjection;
 using Reference.Api.DependencyInjection;
 using Reminders.Api.DependencyInjection;
 using Scheduling.Api.DependencyInjection;
+using Telephony.Api.DependencyInjection;
 using Warehouse.Api.DependencyInjection;
 
 
@@ -37,6 +38,7 @@ public static class ModuleRegistrationsExtensions
         // Counterparties after Crm and Reference: its first migration copies their clients and suppliers (CP-001).
         services.AddCounterpartiesModule(configuration);
         services.AddDealsModule(configuration);
+        services.AddTelephonyModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
         services.AddMediaModule(configuration);
@@ -67,6 +69,7 @@ public static class ModuleRegistrationsExtensions
         app.MapCrmEndpoints();
         app.MapCounterpartiesEndpoints();
         app.MapDealsEndpoints();
+        app.MapTelephonyEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();
 

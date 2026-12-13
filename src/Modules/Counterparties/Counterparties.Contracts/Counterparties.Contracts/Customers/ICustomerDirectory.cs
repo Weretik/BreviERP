@@ -25,6 +25,12 @@ public interface ICustomerDirectory
     /// </summary>
     Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The phone numbers (digits only) of every contact of the client, for finding its calls (TEL-001 D2); null when
+    /// there is no such client.
+    /// </summary>
+    Task<IReadOnlyList<string>?> FindPhoneNumbersAsync(Guid publicId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<CustomerInfo>> FindByTaxIdsAsync(IReadOnlyCollection<string> taxIds,
         CancellationToken cancellationToken);
 

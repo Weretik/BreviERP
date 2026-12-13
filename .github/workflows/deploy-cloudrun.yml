@@ -234,6 +234,24 @@ jobs:
           fi
           echo "SUPPLIER_CABINET_SECRETS=${CABINET}" >> "$GITHUB_ENV"
 
+      - name: Find Binotel secrets
+        run: |
+          set -euo pipefail
+          # «Дзвінки» (TEL-001 D7): Binotel API key and secret and the webhook token. Each is attached only when it
+          # exists, so a deploy without them still succeeds; without key and secret the calls task and «Слухати» are
+          # off, without the token the webhook answers 404.
+          BINOTEL=""
+          for PAIR in "Binotel__Key=binotel-key" "Binotel__Secret=binotel-secret" "Binotel__WebhookToken=binotel-webhook-token"; do
+            NAME="${PAIR#*=}"
+            if gcloud secrets describe "$NAME" >/dev/null 2>&1; then
+              BINOTEL="${BINOTEL},${PAIR}:latest"
+              echo "Binotel secret ${NAME} found: attaching it."
+            else
+              echo "Binotel secret ${NAME} not found (or not readable by the deployer): that part stays off."
+            fi
+          done
+          echo "BINOTEL_SECRETS=${BINOTEL}" >> "$GITHUB_ENV"
+
       - name: Create or update daily sync job
         run: |
           set -euo pipefail
@@ -278,7 +296,7 @@ jobs:
             --tasks 1 \
             --parallelism 1 \
             --task-timeout 4h \
-            --update-secrets "Reminders__Telegram__BotToken=${TELEGRAM_TOKEN_SECRET}:latest,KeepinCrm__ApiKey=${KEEPIN_API_KEY_SECRET}:latest,AdmToolsStorage__Login=storage-login:latest,AdmToolsStorage__Password=storage-password:latest${SUPPLIER_CABINET_SECRETS}" \
+            --update-secrets "Reminders__Telegram__BotToken=${TELEGRAM_TOKEN_SECRET}:latest,KeepinCrm__ApiKey=${KEEPIN_API_KEY_SECRET}:latest,AdmToolsStorage__Login=storage-login:latest,AdmToolsStorage__Password=storage-password:latest${SUPPLIER_CABINET_SECRETS}${BINOTEL_SECRETS}" \
             --quiet
 
       - name: Run database migrations and seed data
@@ -295,6 +313,7 @@ jobs:
           SECRETS="${SECRETS},KeepinCrm__ApiKey=${KEEPIN_API_KEY_SECRET}:latest"
           SECRETS="${SECRETS},TrustedProxy__SharedSecret=${API_PROXY_SECRET}:latest"
           SECRETS="${SECRETS}${SUPPLIER_CABINET_SECRETS}"
+          SECRETS="${SECRETS}${BINOTEL_SECRETS}"
           if [ "$CRM_GMAIL_ENABLED" = "true" ]; then
             SECRETS="${SECRETS},Crm__Gmail__ClientId=${CRM_GMAIL_CLIENT_ID_SECRET}:latest"
             SECRETS="${SECRETS},Crm__Gmail__ClientSecret=${CRM_GMAIL_CLIENT_SECRET_SECRET}:latest"
