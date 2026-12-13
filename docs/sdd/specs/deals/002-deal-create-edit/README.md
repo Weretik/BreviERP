@@ -80,3 +80,7 @@ Migration `AddDealEditing`: `Deals.RequestId uuid null` (unique where not null),
 - Should stages and funnels be a fixed list set in the admin instead of free names?
 - Should «Відповідальний» be a Brevi user (manager) instead of a name?
 - Should deals be deleted, or only closed with a result?
+
+## Audit 2026-12-13
+
+Final audit of the change against the module, database, idempotency and rate limit rules: aggregate root `Deal` with typed `DealId`, lines changed only through it, value objects `readonly record struct`, `Create`/`Edit` return `DomainResult`; reads are no-tracking projections (`DealCards`, options), never the write aggregate; one `SaveChanges` per command; `requestId` under a unique partial index with the race caught; edit guarded by `Version`; Counterparties reached only through `Counterparties.Contracts` (`ICustomerDirectory`); folders within six files (`FolderSizeTests`); no catch-all folders. Accepted: the commands answer the card through `Queries/GetDeal/DealCards` so all three return one shape. Evidence: unit 121, architecture 153, host API 100 (snapshot updated), integration `DealsPersistenceTests` 4 on PostgreSQL 16.
