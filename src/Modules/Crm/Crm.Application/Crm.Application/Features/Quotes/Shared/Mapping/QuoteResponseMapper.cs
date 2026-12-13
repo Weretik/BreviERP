@@ -33,7 +33,8 @@ internal static class QuoteResponseMapper
         ToResponse(option.Retail), ToResponse(option.Wholesale), ToResponse(option.Large),
         option.ManualReason, option.ManualByName, option.ManualAt, option.PricesTakenAt, option.FabricMeters,
         option.Fabrics.OrderBy(x => x.Position).Select(x => new QuoteOptionFabricResponse(x.FabricId.Value, x.Name, x.Meters))
-            .ToArray());
+            .ToArray(),
+        option.FullCost);
 
     private static QuotePriceResponse ToResponse(QuotePrice price) =>
         new(price.Amount, price.Source, price.IsManual, price.Shown);
