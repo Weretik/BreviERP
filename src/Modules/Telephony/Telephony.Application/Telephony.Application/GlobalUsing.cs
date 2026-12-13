@@ -1,0 +1,17 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Microsoft.EntityFrameworkCore;
+global using Mediator;
+global using FluentValidation;
+global using Ardalis.Result;
+global using BuildingBlocks.Application;
+global using BuildingBlocks.Domain.Results;
+global using Telephony.Application.Abstractions;
+global using Telephony.Domain.Calls;
+global using Telephony.Domain.Calls.Enums;
+global using Telephony.Domain.Calls.ValueObjects;
+global using Telephony.Domain.Lines;
+global using Telephony.Domain.Sync;

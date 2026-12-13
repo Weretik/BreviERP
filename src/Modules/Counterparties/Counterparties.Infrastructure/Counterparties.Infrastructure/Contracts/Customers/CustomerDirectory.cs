@@ -3,6 +3,7 @@ using Mediator;
 using Counterparties.Application.Features.Customers.Queries.GetActiveCustomer;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerInternalId;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
+using Counterparties.Application.Features.Customers.Queries.GetCustomerPhones;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByTaxIds;
 
@@ -31,6 +32,9 @@ internal sealed class CustomerDirectory(ISender sender) : ICustomerDirectory
 
     public async Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         publicId == Guid.Empty ? null : await sender.Send(new GetCustomerInternalIdQuery(publicId), cancellationToken);
+
+    public async Task<IReadOnlyList<string>?> FindPhoneNumbersAsync(Guid publicId, CancellationToken cancellationToken) =>
+        publicId == Guid.Empty ? null : await sender.Send(new GetCustomerPhonesQuery(publicId), cancellationToken);
 
     public async Task<IReadOnlyList<CustomerInfo>> FindByTaxIdsAsync(IReadOnlyCollection<string> taxIds,
         CancellationToken cancellationToken)

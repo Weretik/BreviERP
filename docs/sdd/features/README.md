@@ -67,6 +67,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 - [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id).
 
+## Telephony
+
+- [Telephony «Дзвінки Binotel»](telephony/binotel-calls.md) — own module and schema `telephony` (TEL-001): Binotel calls from the webhook and the background task (whole history in 24-hour windows), the client card tab «Дзвінки» matched by contact phones, «Слухати» with a fresh recording link, and «Телефонія Binotel» (status, internal numbers → managers). Off without the Binotel secrets.
+
 ## Ai
 
 - [AI settings «Налаштування ШІ»](ai/ai-settings.md) — the OpenAI key (encrypted, write-only), fast and strong models with prices, on/off, monthly limit and use, extra rules per request kind; Admin.
