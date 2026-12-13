@@ -58,7 +58,7 @@ Layers: Counterparties.Api, Counterparties.Application, Counterparties.Contracts
 
 Aggregates (root → children): `Customer` → `CustomerContact` → `CustomerChannel`, `CustomerExternalIdentity`; `Supplier`.
 
-Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm implements, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
+Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id, the phone numbers of a client's contacts for Telephony), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm implements, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
 
 Owns «Контрагенти» in schema `counterparties` with its own migration history: clients with contacts, channels, external identities and the client mutation journal (`requestId` replay), suppliers, and both KeepinCRM syncs (`Integrations/KeepinCrm/{Clients,Suppliers}`, option section `KeepinCrm`). Admin APIs live under `/api/counterparties/customers` and `/api/counterparties/suppliers` (`access:counterparties`, group «Менеджер сервісу»); until release 2 the old `/api/crm/customers` and `/api/reference/suppliers` paths are hidden aliases. Client and supplier changes reach «Журнал дій» through its outbox ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0023](../decisions/0023-counterparties-module.md)).
 
@@ -81,6 +81,16 @@ Aggregates (root → children): `Deal` → `DealLine`.
 Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; adapter `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers nothing yet.
 
 Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Read-only in Brevi for now; filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
+
+## Telephony
+
+Layers: Telephony.Api, Telephony.Application, Telephony.Contracts, Telephony.Domain, Telephony.Infrastructure.
+
+Aggregates (root → children): `Call`; `CallSync`; `InternalLine`.
+
+Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindPhoneNumbersAsync`, the client's contact phones for the card tab; adapter `Infrastructure/Adapters/Counterparties`), Identity (`IStaffDirectory`, staff for internal numbers; adapter `Infrastructure/Adapters/Identity`). `Telephony.Contracts` offers nothing yet.
+
+Owns «Дзвінки» in schema `telephony`: Binotel calls (webhook «API CALL COMPLETED» at `/api/telephony/binotel/webhook/{token}` and the background task «Дзвінки Binotel», which loads the history backward in 24-hour windows), internal numbers tied to managers, and the sync state. Binotel REST API behind `Infrastructure/Integrations/Binotel`; off without the secrets `binotel-key`, `binotel-secret`, `binotel-webhook-token`. Admin APIs live under `/api/telephony`, pages `access:calls` and `access:telephony-settings` ([TEL-001](../../specs/telephony/001-binotel-call-history/README.md), [ADR-0025](../decisions/0025-telephony-module.md)).
 
 ## Media
 

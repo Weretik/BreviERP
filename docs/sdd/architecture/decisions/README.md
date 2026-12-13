@@ -27,6 +27,7 @@ Keep accepted decisions that change long-term boundaries, contracts, or approach
 | [0021](0021-read-cache-hybridcache.md) | Cached reads go through one port over HybridCache (memory only), dropped by tag after a command | Accepted |
 | [0022](0022-deals-module.md) | Deals «Угоди» are a module of their own, filled by a removable KeepinCRM import | Accepted |
 | [0023](0023-counterparties-module.md) | Clients and suppliers live in one module, Counterparties, with its own schema | Accepted |
+| [0025](0025-telephony-module.md) | Telephony «Дзвінки» is a module of its own; Binotel through a token webhook and a background task, no message broker | Accepted |
 | [0024](0024-ai-adapters-mcp-project-and-model-clients.md) | AI adapters have fixed places: MCP tools in an optional `<Module>.Mcp` project, model clients in Infrastructure behind a port; remote MCP clients sign in through OAuth 2.1 over ordinary sessions | Accepted |
 
 For a new decision, create `NNNN-short-name.md` and record:
@@ -45,7 +46,7 @@ Every backend keeps an accepted ADR for each area below. A full architecture aud
 
 | Area | ADR here |
 | --- | --- |
-| Architecture style and module boundaries, data ownership (schema per module) | 0001; new modules: 0022 (Deals), 0023 (Counterparties) |
+| Architecture style and module boundaries, data ownership (schema per module) | 0001; new modules: 0022 (Deals), 0023 (Counterparties), 0025 (Telephony) |
 | Communication between modules | 0006 (supersedes 0002), 0019, 0020 (ids referenced across modules) |
 | Use-case shape (CQRS, mediator, endpoints) | 0007 |
 | Errors and validation | 0008 |
