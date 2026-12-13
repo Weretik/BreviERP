@@ -6,6 +6,7 @@ namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 /// <param name="Updated">Deals whose fields or lines changed.</param>
 /// <param name="Unchanged">Deals already the same as in KeepinCRM: not touched.</param>
 /// <param name="CustomerNotFound">Deals whose KeepinCRM client has no client in «Клієнти»: kept with the client's name only.</param>
+/// <param name="ChangedInBrevi">Deals changed in Brevi since the import: left as they are (DEAL-002 D4).</param>
 /// <param name="Skipped">Agreements that could not be saved, as «#id: reason».</param>
 public sealed record ImportDealsFromKeepinCrmResponse(
     int Received,
@@ -13,4 +14,5 @@ public sealed record ImportDealsFromKeepinCrmResponse(
     int Updated,
     int Unchanged,
     int CustomerNotFound,
+    int ChangedInBrevi,
     IReadOnlyList<string> Skipped);

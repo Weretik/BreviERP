@@ -1,9 +1,11 @@
 namespace Deals.Application.Features.Deals.Queries.GetDeal;
 
-/// <summary>A deal of «Угоди» with every field and its lines; read-only in Brevi for now.</summary>
+/// <summary>A deal of «Угоди» with every field and its lines.</summary>
 /// <param name="CustomerId">Public id of the client in «Клієнти»; null when KeepinCRM's client is not in Brevi.</param>
 /// <param name="KeepinCrmUpdatedAt">When KeepinCRM last changed the deal, as of the last import.</param>
-/// <param name="UpdatedAt">When an import last changed the deal in Brevi.</param>
+/// <param name="UpdatedAt">When the deal last changed in Brevi (an edit or an import).</param>
+/// <param name="Version">Send it back with «Редагувати»; a stale one answers 409 (DEAL-002 R-03).</param>
+/// <param name="ChangedInBrevi">An imported deal changed in Brevi: KeepinCRM no longer refreshes it (DEAL-002 D4).</param>
 public sealed record DealDetailDto(
     Guid Id,
     string Title,
@@ -22,4 +24,6 @@ public sealed record DealDetailDto(
     DateTimeOffset? KeepinCrmUpdatedAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
+    int Version,
+    bool ChangedInBrevi,
     IReadOnlyList<DealLineDto> Lines);

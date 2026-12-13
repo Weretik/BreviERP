@@ -18,6 +18,14 @@ public readonly record struct DealLineContent
     public decimal Price { get; }
     public decimal Total { get; }
 
+    /// <summary>A line typed in Brevi (DEAL-002 D3): the price is not negative and the sum is quantity × price.</summary>
+    public static DomainResult<DealLineContent> Priced(string? title, string? sku, decimal quantity, decimal price)
+    {
+        if (price < 0) return DealErrors.LinePriceNegative;
+        var rounded = decimal.Round(price, 2, MidpointRounding.AwayFromZero);
+        return Create(title, sku, quantity, rounded, quantity * rounded);
+    }
+
     public static DomainResult<DealLineContent> Create(string? title, string? sku, decimal quantity, decimal price,
         decimal total)
     {

@@ -6,8 +6,8 @@ namespace Deals.Domain.Deals;
 
 /// <summary>
 /// A deal of «Угоди» (DEAL-001): what was sold or discussed with a client, at which stage, for how much, and its lines.
-/// For now every deal comes from KeepinCRM and is read-only in Brevi; it changes only by a newer KeepinCRM snapshot.
-/// The client lives in «Контрагенти › Клієнти» (Counterparties) and is kept by public id and a name snapshot,
+/// A deal is made in Brevi (DEAL-002, <c>Deal.Editing.cs</c>) or imported from KeepinCRM (DEAL-001, <c>KeepinCrm/</c>);
+/// both are edited in Brevi, and an edit wins over later KeepinCRM snapshots. The client lives in «Контрагенти › Клієнти» (Counterparties) and is kept by public id and a name snapshot,
 /// without a foreign key.
 /// </summary>
 public sealed partial class Deal : IAggregateRoot
@@ -85,7 +85,7 @@ public sealed partial class Deal : IAggregateRoot
         return true;
     }
 
-    private static DomainResult CheckLines(IReadOnlyList<DealLineContent> lines) =>
+    internal static DomainResult CheckLines(IReadOnlyList<DealLineContent> lines) =>
         DomainResult.Ensure(lines.Count <= MaxLines, () => DealErrors.TooManyLines);
 
     private bool SameDetails(DealDetails details) =>

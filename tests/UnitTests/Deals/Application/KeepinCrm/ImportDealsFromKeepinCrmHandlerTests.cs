@@ -2,10 +2,12 @@ using Ardalis.Result;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
+using Deals.Domain.Deals.KeepinCrm;
 using Microsoft.EntityFrameworkCore;
+using UnitTests.Deals.Application.Editing;
 using static UnitTests.Deals.Application.DealsTestHarness;
 
-namespace UnitTests.Deals.Application;
+namespace UnitTests.Deals.Application.KeepinCrm;
 
 /// <summary>«Оновити з KeepinCRM» on «Угоди» (DEAL-001 R-01–R-06).</summary>
 public sealed class ImportDealsFromKeepinCrmHandlerTests
@@ -31,7 +33,7 @@ public sealed class ImportDealsFromKeepinCrmHandlerTests
         var result = await _harness.ImportAsync();
 
         Assert.That(result.IsSuccess, Is.True);
-        Assert.That(result.Value, Is.EqualTo(new ImportDealsFromKeepinCrmResponse(3, 3, 0, 0, 1, []))
+        Assert.That(result.Value, Is.EqualTo(new ImportDealsFromKeepinCrmResponse(3, 3, 0, 0, 1, 0, []))
             .Using<ImportDealsFromKeepinCrmResponse>(SameCounts));
         await using var db = _harness.NewContext();
         var deals = await db.Deals.Include(x => x.Lines).OrderBy(x => x.KeepinCrmAgreementId).ToListAsync();
@@ -168,7 +170,34 @@ public sealed class ImportDealsFromKeepinCrmHandlerTests
         });
     }
 
+    [Test]
+    public async Task A_deal_changed_in_Brevi_is_counted_and_kept_as_it_is()
+    {
+        var client = Guid.NewGuid();
+        _harness.Customers.Customers["7"] = new KeepinCrmCustomerMatch(client, "Іван Петренко");
+        _harness.KeepinCrmReturns(Agreement(1, stage: "Нове"), Agreement(2, stage: "Нове"));
+        await _harness.ImportAsync();
+        await using (var read = _harness.NewContext())
+        {
+            var first = await read.Deals.AsNoTracking().SingleAsync(x => x.KeepinCrmAgreementId == new KeepinCrmAgreementId(1));
+            var edited = await _harness.EditAsync(first.Id.Value, first.Version,
+                DealInputs.Input(customerId: client, stage: "Змінено в Brevi"));
+            Assert.That(edited.IsSuccess, Is.True, string.Join(' ', edited.Errors));
+        }
+
+        _harness.KeepinCrmReturns(Agreement(1, stage: "Оплачено"), Agreement(2, stage: "Оплачено"));
+        var result = await _harness.ImportAsync();
+
+        await using var db = _harness.NewContext();
+        var stages = await db.Deals.AsNoTracking().OrderBy(x => x.KeepinCrmAgreementId).Select(x => x.StageName).ToListAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That((result.Value.Updated, result.Value.ChangedInBrevi), Is.EqualTo((1, 1)));
+            Assert.That(stages, Is.EqualTo(new[] { "Змінено в Brevi", "Оплачено" }));
+        });
+    }
+
     private static bool SameCounts(ImportDealsFromKeepinCrmResponse a, ImportDealsFromKeepinCrmResponse b) =>
-        (a.Received, a.Added, a.Updated, a.Unchanged, a.CustomerNotFound, a.Skipped.Count)
-        == (b.Received, b.Added, b.Updated, b.Unchanged, b.CustomerNotFound, b.Skipped.Count);
+        (a.Received, a.Added, a.Updated, a.Unchanged, a.CustomerNotFound, a.ChangedInBrevi, a.Skipped.Count)
+        == (b.Received, b.Added, b.Updated, b.Unchanged, b.CustomerNotFound, b.ChangedInBrevi, b.Skipped.Count);
 }

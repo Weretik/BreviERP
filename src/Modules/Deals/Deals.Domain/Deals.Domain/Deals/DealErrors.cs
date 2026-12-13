@@ -27,5 +27,23 @@ public static class DealErrors
     public static Error TooManyLines { get; } = Error.Validation("Deals.Line.TooMany",
         $"Угода може мати до {Deal.MaxLines} рядків.", "lines");
 
+    public static Error LinePriceNegative { get; } = Error.Validation("Deals.Line.Price.Negative",
+        "Ціна в рядку угоди не може бути від'ємною.", "lines");
+
+    public static Error TotalNegative { get; } =
+        Error.Validation("Deals.Deal.Total.Negative", "Сума угоди не може бути від'ємною.", "total");
+
+    public static Error CustomerRequired { get; } =
+        Error.Validation("Deals.Deal.Customer.Required", "Оберіть клієнта.", "customerId");
+
+    public static Error CustomerNotFound { get; } = Error.NotFound("Deals.Deal.Customer.NotFound",
+        "Клієнта не знайдено або він неактивний. Оберіть іншого клієнта.");
+
+    public static Error ClosedBeforeOpened { get; } = Error.Validation("Deals.Deal.ClosedAt.BeforeOpened",
+        "Дата закриття угоди не може бути раніше дати відкриття.", "closedAt");
+
+    public static Error Stale { get; } =
+        Error.Conflict("Deals.Deal.Stale", "Угоду вже змінив хтось інший. Оновіть сторінку.");
+
     public static Error NotFound { get; } = Error.NotFound("Deals.Deal.NotFound", "Угоду не знайдено.");
 }

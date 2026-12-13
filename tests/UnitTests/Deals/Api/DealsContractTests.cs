@@ -5,11 +5,14 @@ using UnitTests.TestSupport;
 
 namespace UnitTests.Deals.Api;
 
-/// <summary>«Угоди» operations need the deals page; the import is its edit action (DEAL-001 R-09).</summary>
+/// <summary>«Угоди» operations need the deals page; create and edit are its actions (DEAL-001 R-09, DEAL-002 D7).</summary>
 public sealed class DealsContractTests
 {
     [TestCase("getDeals", "GET", null)]
     [TestCase("getDeal", "GET", null)]
+    [TestCase("getDealOptions", "GET", null)]
+    [TestCase("createDeal", "POST", "create")]
+    [TestCase("editDeal", "PUT", "edit")]
     [TestCase("importDealsFromKeepinCrm", "POST", "edit")]
     public void Operation_needs_the_deals_page(string operation, string method, string? action)
     {
@@ -25,18 +28,20 @@ public sealed class DealsContractTests
     }
 
     [Test]
-    public void The_page_is_view_for_managers_and_the_import_only_for_admin()
+    public void Admin_and_managers_view_create_and_edit_deals()
     {
         var area = AccessCatalog.Find(AccessCatalog.Deals)!;
+        var all = AccessAction.View | AccessAction.Create | AccessAction.Edit;
         Assert.Multiple(() =>
         {
             Assert.That(area.Group, Is.EqualTo("Менеджер сервісу"));
             Assert.That(area.Title, Is.EqualTo("Угоди"));
-            Assert.That(area.Actions, Is.EqualTo(AccessAction.View | AccessAction.Edit));
-            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Admin)[AccessCatalog.Deals], Is.EqualTo(area.Actions));
-            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Manager)[AccessCatalog.Deals], Is.EqualTo(AccessAction.View));
+            Assert.That(area.Actions, Is.EqualTo(all));
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Admin)[AccessCatalog.Deals], Is.EqualTo(all));
+            Assert.That(AccessCatalog.DefaultsOf(RoleNames.Manager)[AccessCatalog.Deals], Is.EqualTo(all));
             Assert.That(area.Defaults.Keys, Is.EquivalentTo(new[] { RoleNames.Admin, RoleNames.Manager }));
-            Assert.That(area.LabelOf(AccessAction.Edit), Is.EqualTo("Оновлювати угоди з KeepinCRM"));
+            Assert.That(area.LabelOf(AccessAction.Create), Is.EqualTo("Створювати угоди"));
+            Assert.That(area.LabelOf(AccessAction.Edit), Is.EqualTo("Змінювати угоди і оновлювати їх з KeepinCRM"));
         });
     }
 }

@@ -65,7 +65,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Deals
 
-- [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id).
+- [Deals «Угоди»](deals/deals.md) — own module and schema `deals` (DEAL-001): every KeepinCRM agreement, archived too, with its client link, stage, funnel, responsible, total, result and lines; list with search, stage and client filters, a card, «Нова угода» and «Редагувати» in Brevi (DEAL-002: client required, sums from lines, `requestId`, version), and «Оновити з KeepinCRM» (temporary import, idempotent upsert by agreement id, never over a deal changed in Brevi).
 
 ## Telephony
 

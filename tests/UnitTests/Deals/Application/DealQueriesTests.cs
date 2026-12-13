@@ -1,12 +1,14 @@
 using Ardalis.Result;
+using Microsoft.EntityFrameworkCore;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Queries.GetDeal;
+using Deals.Application.Features.Deals.Queries.GetDealOptions;
 using Deals.Application.Features.Deals.Queries.GetDeals;
 using static UnitTests.Deals.Application.DealsTestHarness;
 
 namespace UnitTests.Deals.Application;
 
-/// <summary>«Угоди» list and card (DEAL-001 R-07, R-08).</summary>
+/// <summary>«Угоди» list, card and options (DEAL-001 R-07, R-08; DEAL-002 R-06, R-07).</summary>
 public sealed class DealQueriesTests
 {
     private static readonly Guid Client = Guid.NewGuid();
@@ -109,5 +111,29 @@ public sealed class DealQueriesTests
             Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
             Assert.That(result.Errors, Is.EqualTo(new[] { "Угоду не знайдено." }));
         });
+    }
+
+    [Test]
+    public async Task Options_are_the_distinct_names_in_use_sorted()
+    {
+        await using var db = _harness.NewContext();
+        var result = await new GetDealOptionsHandler(db).Handle(new GetDealOptionsQuery(), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value.StageNames, Is.EqualTo(new[] { "В роботі", "Виконано" }));
+            Assert.That(result.Value.FunnelNames, Is.EqualTo(new[] { "Продажі" }));
+            Assert.That(result.Value.ResponsibleNames, Is.EqualTo(new[] { "Олена" }));
+        });
+    }
+
+    [Test]
+    public async Task A_card_has_its_version_and_is_not_changed_in_Brevi_after_an_import()
+    {
+        await using var db = _harness.NewContext();
+        var id = (await db.Deals.AsNoTracking().FirstAsync()).Id.Value;
+        var card = await new GetDealHandler(db).Handle(new GetDealQuery(id), CancellationToken.None);
+
+        Assert.That((card.Value.Version, card.Value.ChangedInBrevi), Is.EqualTo((0, false)));
     }
 }

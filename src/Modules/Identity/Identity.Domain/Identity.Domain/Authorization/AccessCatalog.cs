@@ -128,10 +128,11 @@ public static class AccessCatalog
         // roles keep what they had.
         new(Counterparties, Service, "Контрагенти", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All))),
-        // DEAL-001 R-09: deals are read-only in Brevi; Edit is «Оновити з KeepinCRM». A role saved before the page gets the
-        // defaults too, so Admin and Manager see deals right after deploy.
-        new(Deals, Service, "Угоди", VE, Grant((RoleNames.Admin, VE), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
-            Labels: new(View: "Бачить угоди", Edit: "Оновлювати угоди з KeepinCRM")),
+        // DEAL-001 R-09, DEAL-002 D7: Create is «Нова угода»; Edit changes deals and runs «Оновити з KeepinCRM», which no
+        // longer overwrites a deal changed in Brevi. A role saved before the page gets the defaults too.
+        new(Deals, Service, "Угоди", VCE, Grant((RoleNames.Admin, VCE), (RoleNames.Manager, VCE)), DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить угоди", Create: "Створювати угоди",
+                Edit: "Змінювати угоди і оновлювати їх з KeepinCRM")),
         // TEL-001 R-11: calls of Binotel are read-only; a role saved before the page gets the defaults too.
         new(Calls, Service, "Дзвінки", V, Grant((RoleNames.Admin, V), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить дзвінки клієнта і слухає записи")),

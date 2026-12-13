@@ -13312,6 +13312,98 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Create a deal",
+        "description": "Page access:deals, action create. A deal of an active client of «Клієнти» (customerId required; 404 when there is no such active client). Lines are priced quantity × price; with lines the deal's total is their sum, without lines the typed total. No openedAt means now. `requestId` is new for every form: a repeat returns the first deal (200), the same id with other data answers 409.",
+        "operationId": "createDeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailDto"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/options": {
+      "get": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Names already used in deals",
+        "description": "«Угоди» (DEAL-002 R-06), page access:deals. Distinct responsible, funnel and stage names in use, each sorted, at most 200: suggestions of the deal form and the stage filter.",
+        "operationId": "getDealOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealOptionsDto"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/deals/{id}": {
@@ -13356,6 +13448,77 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Edit a deal",
+        "description": "Page access:deals, action edit. Replaces every field and the lines; sums as on create. A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client cannot lose it; an imported deal whose client was never found may stay unlinked. The first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it.",
+        "operationId": "editDeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditDealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20130,6 +20293,103 @@
           }
         }
       },
+      "CreateDealRequest": {
+        "required": [
+          "requestId",
+          "title",
+          "customerId",
+          "responsibleName",
+          "funnelName",
+          "stageName",
+          "total",
+          "currency",
+          "comment",
+          "result",
+          "openedAt",
+          "closedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsibleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "funnelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealLineInput"
+            }
+          }
+        }
+      },
       "CreateFabricIssueInput": {
         "required": [
           "operationId",
@@ -21874,6 +22134,8 @@
           "keepinCrmUpdatedAt",
           "createdAt",
           "updatedAt",
+          "version",
+          "changedInBrevi",
           "lines"
         ],
         "type": "object",
@@ -21968,6 +22230,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changedInBrevi": {
+            "type": "boolean"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -22011,6 +22280,62 @@
           "total": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "DealLineInput": {
+        "required": [
+          "title",
+          "sku",
+          "quantity",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sku": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "DealOptionsDto": {
+        "required": [
+          "responsibleNames",
+          "funnelNames",
+          "stageNames"
+        ],
+        "type": "object",
+        "properties": {
+          "responsibleNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "funnelNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stageNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -22150,6 +22475,100 @@
           "remindFrom": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "EditDealRequest": {
+        "required": [
+          "version",
+          "title",
+          "customerId",
+          "responsibleName",
+          "funnelName",
+          "stageName",
+          "total",
+          "currency",
+          "comment",
+          "result",
+          "openedAt",
+          "closedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsibleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "funnelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealLineInput"
+            }
           }
         }
       },
@@ -28401,6 +28820,7 @@
           "updated",
           "unchanged",
           "customerNotFound",
+          "changedInBrevi",
           "skipped"
         ],
         "type": "object",
@@ -28422,6 +28842,10 @@
             "format": "int32"
           },
           "customerNotFound": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changedInBrevi": {
             "type": "integer",
             "format": "int32"
           },

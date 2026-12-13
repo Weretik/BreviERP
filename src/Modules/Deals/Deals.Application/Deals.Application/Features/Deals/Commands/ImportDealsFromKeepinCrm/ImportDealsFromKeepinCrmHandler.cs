@@ -8,7 +8,8 @@ namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 /// <summary>
 /// Upserts deals from KeepinCRM by agreement id (DEAL-001 R-01–R-06): one KeepinCRM run at a time under the shared advisory lock, every
 /// page read before anything is written, existing deals and clients loaded in one batch each, one SaveChanges. A
-/// repeat adds nothing and leaves unchanged deals untouched; an unreadable KeepinCRM changes nothing.
+/// repeat adds nothing and leaves unchanged deals untouched; a deal changed in Brevi is left as it is (DEAL-002 D4); an
+/// unreadable KeepinCRM changes nothing.
 /// </summary>
 public sealed class ImportDealsFromKeepinCrmHandler(
     IKeepinCrmReadLock importLock,
@@ -41,7 +42,7 @@ public sealed class ImportDealsFromKeepinCrmHandler(
             .ToDictionary(x => x.KeepinCrmAgreementId!.Value.Value);
 
         var now = time.GetUtcNow();
-        int added = 0, updated = 0, unchanged = 0, customerNotFound = 0;
+        int added = 0, updated = 0, unchanged = 0, customerNotFound = 0, changedInBrevi = 0;
         var skipped = new List<string>();
         foreach (var agreement in agreements)
         {
@@ -73,7 +74,8 @@ public sealed class ImportDealsFromKeepinCrmHandler(
 
             var refreshed = deal.RefreshFromKeepinCrm(agreement.UpdatedAt, details, lines, now);
             if (refreshed.IsFailure) skipped.Add($"#{agreement.Id}: {refreshed.Error!.Message}");
-            else if (refreshed.Value) updated++;
+            else if (refreshed.Value == KeepinCrmDealRefresh.Updated) updated++;
+            else if (refreshed.Value == KeepinCrmDealRefresh.ChangedInBrevi) changedInBrevi++;
             else unchanged++;
         }
 
@@ -90,6 +92,6 @@ public sealed class ImportDealsFromKeepinCrmHandler(
         }
 
         return Result.Success(new ImportDealsFromKeepinCrmResponse(agreements.Count, added, updated, unchanged,
-            customerNotFound, skipped));
+            customerNotFound, changedInBrevi, skipped));
     }
 }
