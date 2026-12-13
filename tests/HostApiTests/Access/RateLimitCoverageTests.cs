@@ -17,8 +17,10 @@ public sealed class RateLimitCoverageTests
     private static readonly string[] Registered =
         ["AuthLogin", "SiteRequest", "PublicRead", "PublicSearch", "Upload", "HeavyOperation"];
 
-    // Telegram calls the webhook (secret token) and Cloud Scheduler the tick (shared secret); neither is a browser.
-    private static readonly string[] Unnamed = ["api/reminders/telegram/webhook", "internal/scheduler/tick"];
+    // Telegram and Binotel call their webhooks (secret token) and Cloud Scheduler the tick (shared secret); none is a
+    // browser (TEL-001 «Rate limit decision»).
+    private static readonly string[] Unnamed =
+        ["api/reminders/telegram/webhook", "api/telephony/binotel/webhook/{token}", "internal/scheduler/tick"];
 
     [Test]
     public async Task Every_anonymous_endpoint_names_a_rate_limit_policy()
