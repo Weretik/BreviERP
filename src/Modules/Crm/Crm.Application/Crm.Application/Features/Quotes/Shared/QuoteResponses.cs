@@ -65,7 +65,8 @@ public sealed record QuoteItemResponse(
     string? SupplierUrl,
     IReadOnlyList<QuoteOptionResponse> Options,
     IReadOnlyList<QuoteItemLineResponse> Lines,
-    long? EmbroideryCalculationId = null);
+    long? EmbroideryCalculationId = null,
+    string? SupplierName = null);
 
 /// <summary>An accessory, operation, service or extra fabric of a «Виріб з нуля».</summary>
 public sealed record QuoteItemLineResponse(

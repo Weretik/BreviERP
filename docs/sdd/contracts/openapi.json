@@ -40067,6 +40067,12 @@
             "items": {
               "$ref": "#/components/schemas/QuoteItemLineInput"
             }
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -40169,7 +40175,8 @@
           "supplierUrl",
           "options",
           "lines",
-          "embroideryCalculationId"
+          "embroideryCalculationId",
+          "supplierName"
         ],
         "type": "object",
         "properties": {
@@ -40250,6 +40257,12 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

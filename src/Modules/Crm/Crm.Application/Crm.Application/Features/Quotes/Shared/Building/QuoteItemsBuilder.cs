@@ -214,7 +214,7 @@ public sealed class QuoteItemsBuilder(
         if (!audited.IsSuccess) return audited.Map(_ => default(QuoteItem)!);
 
         var texts = new QuoteItemTexts(null, name, OneOffSubtitle, input.Description, null, input.PhotoUrl, null,
-            input.SupplierUrl);
+            input.SupplierUrl, input.SupplierName);
         return Result.Success(QuoteItem.Create(position, QuoteItemKind.OneOffPpe, null, texts, [audited.Value]));
     }
 
