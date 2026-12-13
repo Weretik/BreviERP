@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Telephony.Domain.Calls.Enums;
 using Telephony.Domain.Calls.ValueObjects;
 using Telephony.Infrastructure.Integrations.Binotel;
 
@@ -49,28 +50,41 @@ public sealed class BinotelApiClientTests
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         });
 
+    private const string Empty = """{"status":"success","callDetails":[]}""";
+
     [Test]
-    public async Task The_call_list_sends_key_secret_and_the_window_and_reads_calls_keyed_by_id()
+    public async Task The_history_reads_incoming_and_outgoing_lists_with_key_secret_and_the_window()
     {
         Answer("""
             {"status":"success","callDetails":{
-              "11":{"generalCallID":"11","startTime":"1765620000","callType":"0","externalNumber":"0504698675","billsec":"5","disposition":"ANSWER"},
+              "11":{"generalCallID":"11","startTime":"1765620000","externalNumber":"0504698675","billsec":"5","disposition":"ANSWER"},
               "12":{"generalCallID":"12","startTime":"1765620100","callType":"7"}}}
+            """);
+        Answer("""
+            {"status":"success","callDetails":{
+              "21":{"generalCallID":"21","startTime":"1765620200","externalNumber":"0504698675","disposition":"BUSY"}}}
             """);
         var from = DateTimeOffset.FromUnixTimeSeconds(1765600000);
 
         var read = await Client().ListCallsAsync(from, from.AddHours(23), CancellationToken.None);
 
-        var (url, body) = _handler.Requests.Single();
+        var body = _handler.Requests[0].Body;
         Assert.Multiple(() =>
         {
-            Assert.That(url.ToString(), Is.EqualTo("https://api.binotel.com/api/4.0/stats/list-of-calls-for-period.json"));
+            Assert.That(_handler.Requests.Select(x => x.Url.ToString()), Is.EqualTo(new[]
+            {
+                "https://api.binotel.com/api/4.0/stats/incoming-calls-for-period.json",
+                "https://api.binotel.com/api/4.0/stats/outgoing-calls-for-period.json"
+            }));
             Assert.That(body["key"]!.GetValue<string>(), Is.EqualTo("k-1"));
             Assert.That(body["secret"]!.GetValue<string>(), Is.EqualTo("s-1"));
             Assert.That(body["startTime"]!.GetValue<long>(), Is.EqualTo(1765600000L));
             Assert.That(body["stopTime"]!.GetValue<long>(), Is.EqualTo(1765600000L + 23 * 3600));
             Assert.That(read.IsAvailable, Is.True);
-            Assert.That(read.Calls.Single().BinotelCallId, Is.EqualTo(11L));
+            Assert.That(read.Calls.Select(x => (x.BinotelCallId, x.Direction)), Is.EqualTo(new[]
+            {
+                (11L, CallDirection.Incoming), (21L, CallDirection.Outgoing)
+            }));
             Assert.That(read.Skipped.Single(), Does.StartWith("#12"));
         });
     }
@@ -78,7 +92,8 @@ public sealed class BinotelApiClientTests
     [Test]
     public async Task An_empty_list_comes_as_an_array()
     {
-        Answer("""{"status":"success","callDetails":[]}""");
+        Answer(Empty);
+        Answer(Empty);
 
         var read = await Client().ListCallsAsync(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(1),
             CancellationToken.None);
@@ -90,7 +105,8 @@ public sealed class BinotelApiClientTests
     public async Task Too_frequent_waits_once_and_retries()
     {
         Answer("""{"status":"error","code":106,"message":"Too frequent"}""");
-        Answer("""{"status":"success","callDetails":[]}""");
+        Answer(Empty);
+        Answer(Empty);
 
         var read = await Client().ListCallsAsync(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(1),
             CancellationToken.None);
@@ -98,8 +114,20 @@ public sealed class BinotelApiClientTests
         Assert.Multiple(() =>
         {
             Assert.That(read.IsAvailable, Is.True);
-            Assert.That(_handler.Requests, Has.Count.EqualTo(2));
+            Assert.That(_handler.Requests, Has.Count.EqualTo(3));
         });
+    }
+
+    [Test]
+    public async Task A_failed_outgoing_list_fails_the_window()
+    {
+        Answer(Empty);
+        Answer("""{"status":"error","code":121}""");
+
+        var read = await Client().ListCallsAsync(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(1),
+            CancellationToken.None);
+
+        Assert.That(read.Failure, Does.Contain("невірний ключ"));
     }
 
     [TestCase("""{"status":"error","code":121,"message":"wrong"}""", HttpStatusCode.OK, "невірний ключ або секрет")]

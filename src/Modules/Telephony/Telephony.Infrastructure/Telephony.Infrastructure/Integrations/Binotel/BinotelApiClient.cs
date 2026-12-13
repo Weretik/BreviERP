@@ -21,10 +21,25 @@ internal sealed class BinotelApiClient(
 {
     public const string NotConfigured = "Binotel не підключено: немає ключа і секрету API (Binotel__Key, Binotel__Secret).";
 
+    /// <summary>
+    /// Binotel support (19.02.2026) gives the history as two lists: incoming and outgoing calls of a period. Both are read;
+    /// a failure of either fails the window, so it is read again later.
+    /// </summary>
     public async Task<BinotelCallsRead> ListCallsAsync(DateTimeOffset from, DateTimeOffset to,
         CancellationToken cancellationToken)
     {
-        var answer = await PostAsync("stats/list-of-calls-for-period", new JsonObject
+        var incoming = await ListAsync("stats/incoming-calls-for-period", "0", from, to, cancellationToken);
+        if (!incoming.IsAvailable) return incoming;
+        var outgoing = await ListAsync("stats/outgoing-calls-for-period", "1", from, to, cancellationToken);
+        if (!outgoing.IsAvailable) return outgoing;
+        return new BinotelCallsRead([.. incoming.Calls, .. outgoing.Calls], [.. incoming.Skipped, .. outgoing.Skipped],
+            null);
+    }
+
+    private async Task<BinotelCallsRead> ListAsync(string method, string callType, DateTimeOffset from,
+        DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var answer = await PostAsync(method, new JsonObject
         {
             ["startTime"] = from.ToUnixTimeSeconds(),
             ["stopTime"] = to.ToUnixTimeSeconds()
@@ -32,7 +47,7 @@ internal sealed class BinotelApiClient(
         if (answer.Failure is not null) return BinotelCallsRead.Unavailable(answer.Failure);
         try
         {
-            return BinotelCallsParser.Parse(answer.Body);
+            return BinotelCallsParser.Parse(answer.Body, callType);
         }
         catch (FormatException)
         {
