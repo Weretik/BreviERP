@@ -122,6 +122,13 @@ public sealed class ProductionOrder : DomainEventSource, IAggregateRoot
 
     public int ShippedQuantity(ProductionItemId itemId) => _shipments.Where(x => x.ItemId == itemId).Sum(x => x.Quantity);
 
+    /// <summary>
+    /// «Кількість не підтверджена» (PRD-D76): the item stands at «Фактично відвантажено» (an old order of the «Цех» kept
+    /// only the stage) but no shipment says how many pieces left.
+    /// </summary>
+    public bool IsShipmentUnconfirmed(ProductionItemId itemId) =>
+        Item(itemId).CurrentStage >= ProductionStage.Shipped && ShippedQuantity(itemId) == 0;
+
     /// <summary>Every item is shipped in full, so the order may be closed.</summary>
     public bool IsFullyShipped => _items.All(x => ShippedQuantity(x.Id) >= x.Quantity);
 
@@ -173,6 +180,9 @@ public sealed class ProductionOrder : DomainEventSource, IAggregateRoot
             Track(item.Id, name, "Коментар", old.Comment, OrderText.Optional(next.Comment, ProductionItem.LongTextMaxLength),
                 actorName, now);
             Track(item.Id, name, "Нанесення", Describe(old.Applications), Describe(next.Applications), actorName, now);
+            // The plan follows the quantity and colours; work, issues and shipments already made stay (PRD-D75).
+            Track(item.Id, name, "Плановий розхід тканини, м", Money(item.PlannedFabricMeters),
+                Money(update.PlannedFabricMeters), actorName, now);
             item.Update(next, update.PlannedFabricMeters);
             if (update.ChangesSewingRate)
             {

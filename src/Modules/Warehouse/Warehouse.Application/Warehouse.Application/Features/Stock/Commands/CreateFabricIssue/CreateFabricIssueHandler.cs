@@ -42,6 +42,7 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
         var plan = await plans.TrackedAsync(item.ItemId, cancellationToken);
         if ((plan?.Version ?? 0) != input.PlanVersion) return Result<ProductionItemFabricResponse>.Conflict(StockMessages.PlanStale);
         var now = pairs.Now;
+        if (plan is not null) ItemPlans.Follow(plan, item, actorName, now);
         plan ??= plans.Save(item, actorName, now);
         var planned = ItemPlans.Apply(item, plan);
         var covered = (await db.FabricIssues.AsNoTracking().Include(x => x.Lines)

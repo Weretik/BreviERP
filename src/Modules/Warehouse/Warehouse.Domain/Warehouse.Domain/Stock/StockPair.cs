@@ -102,6 +102,18 @@ public sealed class StockPair
         Spend(FabricMovementKind.Issue, meters, details, actorName, now);
 
     /// <summary>
+    /// «Повернення на склад» (PRD-D74): unused fabric of an order item comes back to the first line of the pair. The pair
+    /// must hold a line, because the fabric was issued from it.
+    /// </summary>
+    public StockPairResult Return(decimal meters, FabricMovementDetails details, string actorName, DateTimeOffset now)
+    {
+        if (_lines.Count == 0) return StockPairResult.Refused(StockPairRefusal.NotHeld);
+        if (meters <= 0 || !FabricStock.IsValidMeters(_lines[0].Meters + meters))
+            return StockPairResult.Refused(StockPairRefusal.OutOfRange);
+        return StockPairResult.Done(_lines[0], _lines[0].Move(FabricMovementKind.Return, meters, details, actorName, now));
+    }
+
+    /// <summary>
     /// «Уточнити»: the counted total of the pair. It may not end below min(0, current total); a decrease is spent like
     /// an issue, an increase goes to the first line.
     /// </summary>

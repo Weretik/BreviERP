@@ -57,7 +57,7 @@ public sealed class EditFabricMovementHandler(StockChanges changes, StockPairs p
     private static decimal? Delta(FabricMovementKind kind, decimal meters) => kind switch
     {
         FabricMovementKind.Opening when meters >= 0 => meters,
-        FabricMovementKind.Receipt when meters > 0 => meters,
+        FabricMovementKind.Receipt or FabricMovementKind.Return when meters > 0 => meters,
         FabricMovementKind.Issue when meters > 0 => -meters,
         FabricMovementKind.Adjustment when meters != 0 => meters,
         _ => null

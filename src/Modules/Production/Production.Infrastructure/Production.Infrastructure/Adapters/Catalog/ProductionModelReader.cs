@@ -7,10 +7,10 @@ namespace Production.Infrastructure.Adapters.Catalog;
 
 /// <summary>
 /// Gives the workshop the Catalog sewing models (about 130), the seamstress labour of each fabric variant from the
-/// sewing card, and the material composition of every model.
+/// sewing card, the material composition of every model and the model passport.
 /// </summary>
-internal sealed class ProductionModelReader(ICatalogProductReader products, ISewingModelReader models)
-    : IProductionModelReader
+internal sealed class ProductionModelReader(ICatalogProductReader products, ISewingModelReader models,
+    IProductPassportReader passports) : IProductionModelReader
 {
     public async Task<IReadOnlyList<ProductionModel>> ListSewingModelsAsync(CancellationToken cancellationToken) =>
         (await products.ListAsync(CatalogProductKind.Sewing, null, cancellationToken))
@@ -30,4 +30,9 @@ internal sealed class ProductionModelReader(ICatalogProductReader products, ISew
             model.ProductId, model.ModelCode,
             model.Lines.Select(line => new ProductionCompositionLine(line.Kind, line.Article, line.Code, line.Name,
                 line.Quantity, line.Unit, line.Comment, line.ArticleId)).ToList())).ToList();
+
+    public async Task<ProductionModelPassport?> ReadPassportAsync(int productId, CancellationToken cancellationToken) =>
+        await passports.GetAsync(productId, cancellationToken) is { } passport
+            ? new ProductionModelPassport(passport.FileName, passport.PublicUrl, passport.PageCount)
+            : null;
 }

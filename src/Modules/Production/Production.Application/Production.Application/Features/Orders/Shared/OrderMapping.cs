@@ -81,6 +81,7 @@ internal static class OrderMapping
             .Select(x => new ProductionShipmentResponse(x.Id, x.Quantity, x.ShippedOn, x.Comment, x.CreatedByName,
                 x.CreatedAt))
             .ToArray(),
+        order.IsShipmentUnconfirmed(item.Id),
         descriptions?.GetValueOrDefault(item.Id.Value));
 
     public static ProductionOrderChangeResponse ToResponse(this ProductionOrderChange change) => new(

@@ -1701,6 +1701,80 @@
         }
       }
     },
+    "/api/warehouse/orders/{id}/items/{itemId}/fabric-returns": {
+      "post": {
+        "tags": [
+          "OrderItemFabric"
+        ],
+        "summary": "«Повернення на склад»: unused fabric of an item comes back to its pair",
+        "description": "Admin and the head of the workshop; the order may be closed. Never more than the item got of that pair and did not return yet (400). The operationId makes a repeat return nothing twice. Returns the item's «Тканина».",
+        "operationId": "returnItemFabric",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnItemFabricInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionItemFabricResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/reports/plan-fact": {
       "get": {
         "tags": [
@@ -7255,6 +7329,70 @@
         }
       }
     },
+    "/api/production/orders/{id}/items/{itemId}/work/recalculate": {
+      "post": {
+        "tags": [
+          "ProductionWork"
+        ],
+        "summary": "«Перерахувати»: work of an item in open payroll months takes the item's current sewing rate",
+        "description": "Admin and the head of the workshop, on an order that is not deleted. Records of closed payroll months keep their rate; cancelled records are left alone. A repeat finds nothing to change and returns the same «Робота». 409 when the item has no rate.",
+        "operationId": "recalculateProductionWork",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionItemWorkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/production/work/import": {
       "post": {
         "tags": [
@@ -7373,6 +7511,97 @@
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/orders/{id}/passports": {
+      "get": {
+        "tags": [
+          "ProductionPassports"
+        ],
+        "summary": "Which items of a task have a model passport, for the print",
+        "description": "Page production-orders. Items in card order; an item without a passport has hasPassport=false so the print names its model and still prints the task sheet. An order moved from the old «Цех» without a Catalog product finds the model by its code.",
+        "operationId": "getProductionOrderPassports",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderPassportsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/orders/{id}/items/{itemId}/passport": {
+      "get": {
+        "tags": [
+          "ProductionPassports"
+        ],
+        "summary": "The PDF bytes of an item's model passport",
+        "description": "Page production-orders. 404 when the model has no passport. Streams the library PDF from the CDN through the API, so the Upload rate limit applies.",
+        "operationId": "getProductionItemPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
             "in": "path",
             "required": true,
             "schema": {
@@ -25363,7 +25592,11 @@
           "stockId",
           "stockMeters",
           "stockAvailable",
-          "missing"
+          "missing",
+          "returned",
+          "consumed",
+          "cutPlan",
+          "overuse"
         ],
         "type": "object",
         "properties": {
@@ -25411,6 +25644,22 @@
             "format": "double"
           },
           "missing": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "consumed": {
+            "type": "number",
+            "format": "double"
+          },
+          "cutPlan": {
+            "type": "number",
+            "format": "double"
+          },
+          "overuse": {
             "type": "number",
             "format": "double"
           }
@@ -29948,6 +30197,40 @@
             "items": {
               "$ref": "#/components/schemas/ItemCompositionRowResponse"
             }
+          }
+        }
+      },
+      "ItemPairFlowResponse": {
+        "required": [
+          "fabricCode",
+          "colorKey",
+          "color",
+          "issued",
+          "returned",
+          "consumed"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricCode": {
+            "type": "string"
+          },
+          "colorKey": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "issued": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "consumed": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -35485,7 +35768,11 @@
           "plan",
           "issued",
           "issues",
-          "canIssue"
+          "canIssue",
+          "cut",
+          "returned",
+          "pairs",
+          "canReturn"
         ],
         "type": "object",
         "properties": {
@@ -35561,6 +35848,23 @@
           },
           "canIssue": {
             "type": "boolean"
+          },
+          "cut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPairFlowResponse"
+            }
+          },
+          "canReturn": {
+            "type": "boolean"
           }
         }
       },
@@ -35605,6 +35909,53 @@
           },
           "details": {
             "$ref": "#/components/schemas/ProductionItemDetailsInput"
+          }
+        }
+      },
+      "ProductionItemPassportResponse": {
+        "required": [
+          "itemId",
+          "position",
+          "modelCode",
+          "modelName",
+          "hasPassport",
+          "fileName",
+          "pageCount"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "hasPassport": {
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -35667,6 +36018,7 @@
           "currentStage",
           "shippedQuantity",
           "shipments",
+          "shipmentUnconfirmed",
           "description"
         ],
         "type": "object",
@@ -35781,6 +36133,9 @@
               "$ref": "#/components/schemas/ProductionShipmentResponse"
             }
           },
+          "shipmentUnconfirmed": {
+            "type": "boolean"
+          },
           "description": {
             "oneOf": [
               {
@@ -35805,7 +36160,10 @@
           "cut",
           "rows",
           "canRecord",
-          "cannotRecord"
+          "cannotRecord",
+          "staleRateRows",
+          "closedRateRows",
+          "canRecalculate"
         ],
         "type": "object",
         "properties": {
@@ -35857,6 +36215,17 @@
               "null",
               "string"
             ]
+          },
+          "staleRateRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closedRateRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canRecalculate": {
+            "type": "boolean"
           }
         }
       },
@@ -36240,6 +36609,25 @@
           }
         }
       },
+      "ProductionOrderPassportsResponse": {
+        "required": [
+          "orderId",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionItemPassportResponse"
+            }
+          }
+        }
+      },
       "ProductionOrderPermissions": {
         "required": [
           "canEdit",
@@ -36423,7 +36811,9 @@
           "fabricName",
           "mainColor",
           "additionalColors",
-          "applications"
+          "applications",
+          "shippedQuantity",
+          "shipmentUnconfirmed"
         ],
         "type": "object",
         "properties": {
@@ -36463,6 +36853,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "shippedQuantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "shipmentUnconfirmed": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -43813,6 +44212,43 @@
           "expectedRevision": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ReturnItemFabricInput": {
+        "required": [
+          "operationId",
+          "fabricCode",
+          "color",
+          "meters",
+          "returnedOn",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fabricCode": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -51655,6 +52091,9 @@
     },
     {
       "name": "ProductionFiles"
+    },
+    {
+      "name": "ProductionPassports"
     },
     {
       "name": "FinanceAccounts"

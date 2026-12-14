@@ -11,7 +11,15 @@ public interface IProductionModelReader
 
     /// <summary>The material composition of every Catalog sewing model («Комплектація» of the model card).</summary>
     Task<IReadOnlyList<ProductionModelComposition>> ListCompositionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>The PDF passport of a model for the print of a task (PRD-D73).</summary>
+    /// <returns>Null when the model has no passport or its library file is gone.</returns>
+    Task<ProductionModelPassport?> ReadPassportAsync(int productId, CancellationToken cancellationToken);
 }
+
+/// <param name="PublicUrl">The CDN address the API reads the bytes from.</param>
+/// <param name="PageCount">Null when the PDF was not counted on upload.</param>
+public sealed record ProductionModelPassport(string FileName, string PublicUrl, int? PageCount);
 
 /// <param name="Code">Model code, for example MOD-025.</param>
 /// <param name="ProductId">The Catalog product, for a link to its card.</param>

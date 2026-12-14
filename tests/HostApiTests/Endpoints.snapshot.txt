@@ -145,7 +145,9 @@ GET api/production/orders/quote-sources | getProductionQuoteSources | policy:acc
 GET api/production/orders/quote-sources/{quoteId:long} | getProductionQuoteDraft | policy:access:production-orders
 GET api/production/orders/{id:int} | getProductionOrder | policy:access:production-orders
 GET api/production/orders/{id:int}/history | getProductionOrderHistory | policy:access:production-orders
+GET api/production/orders/{id:int}/items/{itemId:int}/passport | getProductionItemPassport | policy:access:production-orders,rate-limit:Upload
 GET api/production/orders/{id:int}/items/{itemId:int}/work | getProductionItemWork | policy:access:work-log
+GET api/production/orders/{id:int}/passports | getProductionOrderPassports | policy:access:production-orders
 GET api/production/payroll/history/{year:int} | getPayrollYear | policy:access:payroll
 GET api/production/payroll/{month} | getPayrollMonth | policy:access:payroll
 GET api/production/payroll/{month}/employees/{employeeId:int} | getPayrollEmployee | policy:access:payroll
@@ -316,6 +318,7 @@ POST api/production/orders/{id:int}/copy | copyProductionOrder | policy:access:p
 POST api/production/orders/{id:int}/files | uploadProductionOrderFile | policy:access:production-orders,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/production/orders/{id:int}/items/{itemId:int}/shipments | createProductionShipment | policy:access:production-orders
 POST api/production/orders/{id:int}/items/{itemId:int}/work | createProductionWork | policy:access:work-log
+POST api/production/orders/{id:int}/items/{itemId:int}/work/recalculate | recalculateProductionWork | policy:access:work-log,action:edit
 POST api/production/orders/{id:int}/reopen | reopenProductionOrder | policy:access:production-orders,action:edit
 POST api/production/orders/{id:int}/telegram | sendProductionOrderTelegram | policy:access:production-orders,action:edit
 POST api/production/payroll/adjustments/{adjustmentId:int}/void | voidPayrollAdjustment | policy:access:payroll,action:edit
@@ -389,6 +392,7 @@ POST api/warehouse/fabric-stock/receipts | receiveFabric | policy:access:fabric-
 POST api/warehouse/fabric-stock/transfer | transferFabricStock | policy:access:fabric-stock,body-limit:50000000
 POST api/warehouse/orders/{id:int}/fabric-issues/{issueId:int}/reverse | reverseFabricIssue | policy:access:production-orders,action:edit
 POST api/warehouse/orders/{id:int}/items/{itemId:int}/fabric-issues | createFabricIssue | policy:access:production-orders
+POST api/warehouse/orders/{id:int}/items/{itemId:int}/fabric-returns | returnItemFabric | policy:access:production-orders,action:edit
 POST internal/scheduler/tick | - | anonymous
 PUT api/accounting/accounts/{id:guid} | updateFinanceAccount | policy:access:accounting
 PUT api/accounting/accounts/{id:guid}/cutover | setFinanceAccountCutover | policy:access:accounting

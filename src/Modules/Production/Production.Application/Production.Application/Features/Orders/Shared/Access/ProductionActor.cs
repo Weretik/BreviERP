@@ -38,6 +38,12 @@ public sealed record ProductionActor(int UserId, bool IsAdmin, bool IsManager, b
     /// <summary>Records and «Сторно» of work: Admin and the head of the workshop on a «Нове» order.</summary>
     public bool CanRecordWork(ProductionOrder order) => CanTrack(order);
 
+    /// <summary>
+    /// «Перерахувати» the work of an item after its rate changed: the people who set the rate, on an order that is not
+    /// deleted, whatever its status, because its work may still be in an open month (PRD-D71).
+    /// </summary>
+    public bool CanRecalculateWork(ProductionOrder order) => !order.IsDeleted && SeesSewingRate;
+
     /// <summary>The order of «Прогноз пошиття».</summary>
     public bool CanReorderForecast => IsAdmin || IsWorkshopChief;
 

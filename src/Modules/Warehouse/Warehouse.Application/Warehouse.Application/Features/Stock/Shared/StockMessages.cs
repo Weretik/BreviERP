@@ -57,5 +57,11 @@ internal static class StockMessages
     public const string MultiSourceTarget =
         "Цей рядок видачі списано з кількох складських рядків: тканину чи колір у ньому не змінюють. Сторнуйте видачу і видайте наново.";
     public const string NothingToRefresh = "Норма не змінилася: план той самий.";
+    public const string NotIssuedToItem = "Цієї тканини в цьому кольорі на позицію не видавали: повертати нічого.";
+    public const string CannotReturn = "Повертати тканину на склад може начальник цеху або адміністратор.";
+
+    public static string ReturnTooMuch(decimal left) =>
+        $"Повернути можна не більше, ніж видано на позицію і ще не повернено: {Format(left)} м.";
+
     public const string CannotImport = "Переносити склад може лише адміністратор.";
 }

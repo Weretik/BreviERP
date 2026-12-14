@@ -54,6 +54,7 @@ public static class ProductionInfrastructureExtensions
         services.AddScoped<OrderTracking>();
         services.AddScoped<Production.Application.Features.Colors.Shared.ProductionColors>();
         services.AddScoped<WorkCards>();
+        services.AddScoped<Production.Application.Features.Passports.Shared.ProductionPassports>();
         services.AddScoped<Production.Application.Features.FabricPlans.Shared.ProductionFabricPlans>();
         services.AddScoped<Production.Application.Features.FabricPlans.Shared.ProductionAssemblies>();
         services.AddScoped<Production.Contracts.FabricPlans.IOrderFabricPlans>(sp =>

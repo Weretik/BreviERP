@@ -115,6 +115,19 @@ public sealed class ProductionWork : DomainEventSource, IAggregateRoot
     /// <summary>Counts toward «пошито» or «покроєно» of the item.</summary>
     public bool CountsToPlan => !IsVoided && !OverPlan;
 
+    /// <summary>
+    /// «Перерахувати за новою розцінкою» (PRD-D71): the item's rate changed and the record of an open month follows it
+    /// on an explicit request. A cancelled record keeps its rate; the caller checks that the month is open.
+    /// </summary>
+    public DomainResult ChangeRate(decimal rate)
+    {
+        if (IsVoided) return Error.Conflict("production.work_already_voided", "Цей запис уже сторновано.");
+        if (rate <= 0)
+            return Error.Conflict("production.work_no_rate", "У позиції немає розцінки пошиття. Вкажіть її в картці позиції перед обліком роботи.");
+        Rate = decimal.Round(rate, 2, MidpointRounding.AwayFromZero);
+        return DomainResult.Success();
+    }
+
     public DomainResult Void(string reason, string actorName, DateTimeOffset now)
     {
         if (IsVoided) return Error.Conflict("production.work_already_voided", "Цей запис уже сторновано.");
