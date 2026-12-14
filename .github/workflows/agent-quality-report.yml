@@ -1,0 +1,41 @@
+name: Agent quality report
+
+# Weekly report on how agent-written pull requests passed the repository's guards (first-pass CI, failed
+# steps, follow-up commits). It reads GitHub history through `gh`, calls no model and changes no branch.
+# See docs/sdd/operations/diagnostics/agent-quality.md.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Only pull requests opened on or after this date (YYYY-MM-DD); empty means the last 7 days'
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  report:
+    name: agent quality report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE_INPUT: ${{ github.event.inputs.since }}
+        run: |
+          set -eu
+          since="${SINCE_INPUT:-$(date -u -d '7 days ago' +%F)}"
+          python3 tools/ci/agent_quality_metrics.py --repo "$GITHUB_REPOSITORY" --since "$since" \
+            --markdown agent-quality-report.md --json agent-quality-report.json
+          cat agent-quality-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-quality-report
+          path: |
+            agent-quality-report.md
+            agent-quality-report.json
