@@ -47,7 +47,7 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
             return new FabricPlanPartResponse(x.Part.FabricCode, x.Part.Color, x.Part.ColorKey, x.Part.Layer.ToString(),
                 x.Part.Meters, x.Covered, issued, mine, pair.Lines.FirstOrDefault()?.Id.Value, stock,
                 stock - held.GetValueOrDefault((pair.Code, pair.ColorKey)), Math.Max(0m, x.Part.Meters - x.Covered),
-                returned, consumed, cutPlan, cut > 0 ? Math.Max(0m, consumed - cutPlan) : 0m);
+                returned, consumed, cutPlan, Math.Max(0m, consumed - x.Part.Meters));
         }).ToList();
         return new ProductionItemFabricResponse(item.OrderId, item.ItemId, item.OrderNumber, item.ClientName,
             item.ModelName, item.OrderVersion, item.IsOpen, item.FabricCode, item.FabricName, planned.Quantity,

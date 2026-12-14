@@ -2,6 +2,7 @@ using Production.Api.Access;
 using Production.Api.Endpoints.Orders.CancelProductionOrder;
 using Production.Api.Endpoints.Orders.CancelProductionShipment;
 using Production.Api.Endpoints.Orders.CloseProductionOrder;
+using Production.Api.Endpoints.Orders.ConfirmProductionShipment;
 using Production.Api.Endpoints.Orders.CreateProductionShipment;
 using Production.Api.Endpoints.Orders.DeleteProductionOrderFile;
 using Production.Api.Endpoints.Orders.ImportProductionProgress;
@@ -22,6 +23,7 @@ internal static class ProductionOrderTrackingEndpoints
             .WithTags("ProductionOrderTracking");
         SetProductionItemStagesEndpoint.Map(group);
         CreateProductionShipmentEndpoint.Map(group);
+        ConfirmProductionShipmentEndpoint.Map(group);
         CancelProductionShipmentEndpoint.Map(group);
         CloseProductionOrderEndpoint.Map(group);
         CancelProductionOrderEndpoint.Map(group);

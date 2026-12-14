@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Production.Application.Features.Orders.Commands.CancelProductionOrder;
 using Production.Application.Features.Orders.Commands.CancelProductionShipment;
 using Production.Application.Features.Orders.Commands.CloseProductionOrder;
+using Production.Application.Features.Orders.Commands.ConfirmProductionShipment;
+using Production.Application.Features.Orders.Queries.GetProductionOrderHistory;
 using Production.Application.Features.Orders.Commands.CreateProductionShipment;
 using Production.Application.Features.Orders.Commands.DeleteProductionOrderFile;
 using Production.Application.Features.Orders.Commands.ImportProductionOrders;
@@ -98,6 +100,40 @@ public sealed class ProductionTrackingHandlerTests
             Assert.That(order.Items[0].ShipmentUnconfirmed, Is.False, "a new item is not shipped at all");
             Assert.That(shipped.Value.Items[0].ShipmentUnconfirmed, Is.False, "a real shipment gives the quantity");
             Assert.That(shipped.Value.Items[0].ShippedQuantity, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task An_old_shipment_gets_its_real_quantity_in_place_once()
+    {
+        using var workshop = ProductionOrderHandlerTests.Workshop();
+        var order = await Order(workshop);
+        var itemId = order.Items[0].Id;
+        var ticked = await Stages(workshop, Chief, order, itemId, "Shipped");
+        var confirm = new ConfirmProductionShipmentHandler(workshop.Tracking());
+
+        var tooMany = await confirm.Handle(new(Chief, order.Id, itemId,
+            new(ticked.Value.Version, order.Items[0].Quantity + 1, new DateOnly(2026, 10, 20), null)), CancellationToken.None);
+        var byManager = await confirm.Handle(new(Manager, order.Id, itemId,
+            new(ticked.Value.Version, 1, new DateOnly(2026, 10, 20), null)), CancellationToken.None);
+        var confirmed = await confirm.Handle(new(Chief, order.Id, itemId,
+            new(ticked.Value.Version, 1, new DateOnly(2026, 10, 20), "з накладної")), CancellationToken.None);
+        var again = await confirm.Handle(new(Chief, order.Id, itemId,
+            new(confirmed.Value.Version, 1, new DateOnly(2026, 10, 20), null)), CancellationToken.None);
+        var history = await new GetProductionOrderHistoryHandler(workshop.Db)
+            .Handle(new(order.Id), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tooMany.IsSuccess, Is.False, "never more than the item");
+            Assert.That(byManager.Status, Is.EqualTo(ResultStatus.Forbidden));
+            Assert.That(confirmed.IsSuccess, Is.True, string.Join("; ", confirmed.Errors));
+            var item = confirmed.Value.Items[0];
+            Assert.That((item.ShippedQuantity, item.ShipmentUnconfirmed, item.Shipments.Count), Is.EqualTo((1, false, 1)));
+            Assert.That(item.Stages, Does.Contain("Shipped"), "the stage stays");
+            Assert.That(again.Status, Is.EqualTo(ResultStatus.Conflict), "a confirmed shipment is not confirmed twice");
+            Assert.That(history.Value.Any(x => x.Field == "Кількість відвантаження" && x.Before == "не підтверджена"),
+                Is.True);
         });
     }
 

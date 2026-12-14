@@ -257,6 +257,29 @@ public sealed class ProductionOrder : DomainEventSource, IAggregateRoot
         return shipment;
     }
 
+    /// <summary>
+    /// «Вказати кількість» of an old «Фактично відвантажено» (PRD-D78): the old «Цех» kept only the stage, so the
+    /// shipment gets its real pieces in place; the stage stays ticked and nothing is shipped again.
+    /// </summary>
+    public DomainResult<ProductionShipment> ConfirmShippedQuantity(ProductionItemId itemId, int quantity,
+        DateOnly shippedOn, string? comment, string actorName, DateTimeOffset now)
+    {
+        if (FindItem(itemId) is not { } item) return ProductionOrderErrors.ItemNotInOrder();
+        if (!IsShipmentUnconfirmed(itemId)) return ProductionOrderErrors.ShipmentAlreadyConfirmed();
+        if (quantity is <= 0 or > ProductionItem.MaxQuantity) return ProductionOrderErrors.QuantityOutOfRange();
+        if (quantity > item.Quantity) return ProductionOrderErrors.TooMuchShipped();
+        var text = OrderText.Check(comment, ProductionShipment.CommentMaxLength, "comment");
+        if (text.IsFailure) return text.Error!;
+        var from = _newChanges.Count;
+        var shipment = new ProductionShipment(item.Id, quantity, shippedOn, comment, actorName, now);
+        _shipments.Add(shipment);
+        _newChanges.Add(new ProductionOrderChange(item.Id, item.ModelName, "Кількість відвантаження",
+            "не підтверджена", $"{quantity} шт., {Format(shippedOn)}", actorName, now));
+        Publish(ProductionOrderActivity.Shipped, from);
+        Touch(now);
+        return shipment;
+    }
+
     public DomainResult CancelShipment(int shipmentId, string actorName, DateTimeOffset now)
     {
         var shipment = _shipments.FirstOrDefault(x => x.Id == shipmentId);

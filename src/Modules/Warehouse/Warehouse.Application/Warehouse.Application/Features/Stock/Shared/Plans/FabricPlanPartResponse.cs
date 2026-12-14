@@ -10,7 +10,8 @@ namespace Warehouse.Application.Features.Stock.Shared.Plans;
 /// <param name="Returned">Metres of the planned pair returned to the stock (PRD-D74).</param>
 /// <param name="Consumed">What the item used of the part: issued minus returned.</param>
 /// <param name="CutPlan">The plan of the products cut so far, P × n / N; the whole plan once everything is cut.</param>
-/// <param name="Overuse">Used beyond <paramref name="CutPlan"/>; zero within the plan or before the first cut.</param>
+/// <param name="Overuse">Used beyond the whole plan of the item (PRD-D77): a part cut does not make it overuse while the
+/// fact stays within the plan for every product; zero within the plan.</param>
 public sealed record FabricPlanPartResponse(
     string FabricCode,
     string Color,

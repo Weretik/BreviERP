@@ -31,6 +31,10 @@ public static class ProductionOrderErrors
     public static Error ShipmentNotFound() =>
         Error.NotFound("production.shipment_not_found", "Відвантаження не знайдено.");
 
+    public static Error ShipmentAlreadyConfirmed() =>
+        Error.Conflict("production.shipment_already_confirmed",
+            "Кількість цього відвантаження вже вказано. Оновіть сторінку.");
+
     public static Error TooMuchShipped() =>
         Error.Conflict("production.too_much_shipped", "Кількість більша за залишок до відвантаження. Оновіть сторінку.");
 

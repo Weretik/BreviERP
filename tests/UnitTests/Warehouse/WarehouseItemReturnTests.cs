@@ -63,6 +63,26 @@ public sealed class WarehouseItemReturnTests
     }
 
     [Test]
+    public async Task Overuse_is_the_fact_above_the_whole_plan_even_when_cut_in_parts()
+    {
+        using var workshop = Workshop();
+        await Receive(workshop, Chief, "Opening", 20m);
+        var (orderId, itemId, version) = await Order(workshop);
+        await IssueCut(workshop, Chief, orderId, itemId, version, 1, [L("темно-сірий", "Темно-сірий", 4m)]);
+        var partly = (await Card(workshop, orderId, itemId)).Plan.Single(x => x.ColorKey == "темно-сірий");
+        var current = (await Card(workshop, orderId, itemId)).OrderVersion;
+        await IssueCut(workshop, Chief, orderId, itemId, current, 2, [L("темно-сірий", "Темно-сірий", 3m)]);
+        var whole = (await Card(workshop, orderId, itemId)).Plan.Single(x => x.ColorKey == "темно-сірий");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((partly.Planned, partly.CutPlan, partly.Overuse), Is.EqualTo((6.6m, 2.2m, 0m)),
+                "1 of 3 cut with 4 m: the fact stands against the whole plan of 6,6 m");
+            Assert.That(whole.Overuse, Is.EqualTo(0.4m), "7 m used against 6,6 m planned for every product");
+        });
+    }
+
+    [Test]
     public async Task The_saved_plan_follows_a_new_quantity_and_new_colours()
     {
         using var workshop = Workshop();
