@@ -15,6 +15,7 @@ using Production.Application.Features.Orders.Commands.SetProductionItemStages;
 using Production.Application.Features.Orders.Commands.UpdateProductionOrder;
 using Production.Application.Features.Orders.Commands.UploadProductionOrderFile;
 using Production.Application.Features.Orders.Queries.GetProductionEmbroideries;
+using Production.Application.Features.Orders.Queries.GetProductionOrders;
 using Production.Application.Features.Orders.Shared;
 using Production.Application.Features.Orders.Shared.Access;
 using Production.Application.Features.Orders.Shared.Validation;
@@ -72,6 +73,31 @@ public sealed class ProductionTrackingHandlerTests
                 "Complete"
             }));
             Assert.That(done.Value.Items[0].CurrentStage, Is.EqualTo("Complete"));
+        });
+    }
+
+    [Test]
+    public async Task Shipped_stage_without_a_shipment_is_unconfirmed_not_zero()
+    {
+        using var workshop = ProductionOrderHandlerTests.Workshop();
+        var order = await Order(workshop);
+        var itemId = order.Items[0].Id;
+
+        var ticked = await Stages(workshop, Chief, order, itemId, "Shipped");
+        var list = await new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time)
+            .Handle(new GetProductionOrdersQuery(null, null, null, null), CancellationToken.None);
+        var shipped = await new CreateProductionShipmentHandler(workshop.Tracking()).Handle(
+            new(Chief, order.Id, itemId, new(ticked.Value.Version, 1, new DateOnly(2026, 11, 4), null)),
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ticked.Value.Items[0].ShipmentUnconfirmed, Is.True);
+            Assert.That(list.Value.Items.Single().Items.Single().ShipmentUnconfirmed, Is.True);
+            Assert.That(list.Value.Items.Single().Items.Single().ShippedQuantity, Is.Zero);
+            Assert.That(order.Items[0].ShipmentUnconfirmed, Is.False, "a new item is not shipped at all");
+            Assert.That(shipped.Value.Items[0].ShipmentUnconfirmed, Is.False, "a real shipment gives the quantity");
+            Assert.That(shipped.Value.Items[0].ShippedQuantity, Is.EqualTo(1));
         });
     }
 

@@ -35731,6 +35731,7 @@
           "currentStage",
           "shippedQuantity",
           "shipments",
+          "shipmentUnconfirmed",
           "description"
         ],
         "type": "object",
@@ -35844,6 +35845,9 @@
             "items": {
               "$ref": "#/components/schemas/ProductionShipmentResponse"
             }
+          },
+          "shipmentUnconfirmed": {
+            "type": "boolean"
           },
           "description": {
             "oneOf": [
@@ -36501,7 +36505,9 @@
           "fabricName",
           "mainColor",
           "additionalColors",
-          "applications"
+          "applications",
+          "shippedQuantity",
+          "shipmentUnconfirmed"
         ],
         "type": "object",
         "properties": {
@@ -36541,6 +36547,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "shippedQuantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "shipmentUnconfirmed": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

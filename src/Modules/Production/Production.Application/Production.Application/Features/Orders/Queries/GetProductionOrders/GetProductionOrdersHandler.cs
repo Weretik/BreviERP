@@ -62,24 +62,27 @@ public sealed class GetProductionOrdersHandler(IProductionDbContext db, IProduct
     }
 
     /// <summary>
-    /// Adds the additional colours and the kinds of «нанесення» of the page's items; they are stored as JSON, so the
-    /// few orders of the page are read as entities.
+    /// Adds the additional colours, the kinds of «нанесення» and the shipped pieces of the page's items; colours and
+    /// «нанесення» are stored as JSON, so the few orders of the page are read as entities with their shipments.
     /// </summary>
     private async Task<List<ProductionOrderSummaryResponse>> WithDetailsAsync(
         List<ProductionOrderSummaryResponse> rows, CancellationToken cancellationToken)
     {
         var ids = rows.Select(x => new ProductionOrderId(x.Id)).ToList();
-        var orders = await db.Orders.AsNoTracking().Include(x => x.Items).Where(x => ids.Contains(x.Id))
+        var orders = await db.Orders.AsNoTracking().Include(x => x.Items).Include(x => x.Shipments)
+            .Where(x => ids.Contains(x.Id))
             .ToListAsync(cancellationToken);
         var details = orders.ToDictionary(x => x.Id.Value,
-            x => x.Items.OrderBy(item => item.Position).ToList());
+            x => x.Items.OrderBy(item => item.Position).Select(item => (Order: x, Item: item)).ToList());
         return [.. rows.Select(row => details.TryGetValue(row.Id, out var items) && items.Count == row.Items.Count
             ? row with
             {
-                Items = [.. row.Items.Zip(items, (summary, item) => summary with
+                Items = [.. row.Items.Zip(items, (summary, pair) => summary with
                 {
-                    AdditionalColors = item.AdditionalColors,
-                    Applications = [.. item.Applications.Select(x => x.Kind.ToString()).Distinct()]
+                    AdditionalColors = pair.Item.AdditionalColors,
+                    Applications = [.. pair.Item.Applications.Select(x => x.Kind.ToString()).Distinct()],
+                    ShippedQuantity = pair.Order.ShippedQuantity(pair.Item.Id),
+                    ShipmentUnconfirmed = pair.Order.IsShipmentUnconfirmed(pair.Item.Id)
                 })]
             }
             : row)];

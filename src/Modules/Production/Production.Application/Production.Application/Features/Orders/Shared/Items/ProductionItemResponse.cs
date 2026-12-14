@@ -27,4 +27,5 @@ public sealed record ProductionItemResponse(
     string CurrentStage,
     int ShippedQuantity,
     IReadOnlyList<ProductionShipmentResponse> Shipments,
+    bool ShipmentUnconfirmed,
     ItemDescriptionResponse? Description = null);

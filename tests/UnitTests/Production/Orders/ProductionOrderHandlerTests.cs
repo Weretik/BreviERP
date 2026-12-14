@@ -164,7 +164,8 @@ public sealed class ProductionOrderHandlerTests
             Assert.That(updated.Value.Items[0].PlannedFabricMeters, Is.EqualTo(12.5m), "one colour: 2.5 per item");
             Assert.That(updated.Value.Items[0].SewingRate, Is.EqualTo(300m), "the head of the workshop sets the rate");
             Assert.That(history.Select(x => x.Field), Is.SupersetOf(new[]
-                { "Кількість", "Додаткові кольори", "Розміри", "Розцінка пошиття", "Створено" }));
+                { "Кількість", "Додаткові кольори", "Розміри", "Розцінка пошиття", "Плановий розхід тканини, м", "Створено" }));
+            Assert.That(history.First(x => x.Field == "Плановий розхід тканини, м").After, Is.EqualTo("12.50"));
             Assert.That(history.First(x => x.Field == "Кількість").Before, Is.EqualTo("3"));
             Assert.That(history.First(x => x.Field == "Кількість").ActorName, Is.EqualTo("Начальник"));
         });
