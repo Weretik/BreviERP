@@ -43,7 +43,7 @@ public sealed class ProductionOrdersContractTests
         Assert.Multiple(() =>
         {
             Assert.That(policies, Is.EqualTo(new[] { "access:production-orders", "access:workshop-settings" }));
-            Assert.That(operations, Has.Length.EqualTo(28));
+            Assert.That(operations, Has.Length.EqualTo(29));
             Assert.That(ApiContract.OperationIds, Is.SupersetOf(operations));
         });
     }
