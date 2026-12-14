@@ -7463,6 +7463,97 @@
         }
       }
     },
+    "/api/production/orders/{id}/passports": {
+      "get": {
+        "tags": [
+          "ProductionPassports"
+        ],
+        "summary": "Which items of a task have a model passport, for the print",
+        "description": "Page production-orders. Items in card order; an item without a passport has hasPassport=false so the print names its model and still prints the task sheet. An order moved from the old «Цех» without a Catalog product finds the model by its code.",
+        "operationId": "getProductionOrderPassports",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderPassportsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/orders/{id}/items/{itemId}/passport": {
+      "get": {
+        "tags": [
+          "ProductionPassports"
+        ],
+        "summary": "The PDF bytes of an item's model passport",
+        "description": "Page production-orders. 404 when the model has no passport. Streams the library PDF from the CDN through the API, so the Upload rate limit applies.",
+        "operationId": "getProductionItemPassport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounting/accounts": {
       "get": {
         "tags": [
@@ -35672,6 +35763,53 @@
           }
         }
       },
+      "ProductionItemPassportResponse": {
+        "required": [
+          "itemId",
+          "position",
+          "modelCode",
+          "modelName",
+          "hasPassport",
+          "fileName",
+          "pageCount"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "hasPassport": {
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ProductionItemProgressImportRow": {
         "required": [
           "position",
@@ -36319,6 +36457,25 @@
           "totalQuantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ProductionOrderPassportsResponse": {
+        "required": [
+          "orderId",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionItemPassportResponse"
+            }
           }
         }
       },
@@ -51748,6 +51905,9 @@
     },
     {
       "name": "ProductionFiles"
+    },
+    {
+      "name": "ProductionPassports"
     },
     {
       "name": "FinanceAccounts"

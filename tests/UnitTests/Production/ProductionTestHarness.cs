@@ -32,6 +32,12 @@ internal sealed class FakeProductionModelReader : IProductionModelReader
 
     public Task<IReadOnlyList<ProductionModelComposition>> ListCompositionsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ProductionModelComposition>>(Compositions);
+
+    /// <summary>Passports by Catalog product id.</summary>
+    public Dictionary<int, ProductionModelPassport> Passports { get; } = [];
+
+    public Task<ProductionModelPassport?> ReadPassportAsync(int productId, CancellationToken cancellationToken) =>
+        Task.FromResult(Passports.GetValueOrDefault(productId));
 }
 
 /// <summary>КП by id; a manager sees only the КП they are responsible for, like the Crm query.</summary>
