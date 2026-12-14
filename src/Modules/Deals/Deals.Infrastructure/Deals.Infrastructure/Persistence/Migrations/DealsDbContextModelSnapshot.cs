@@ -19,7 +19,7 @@ namespace Deals.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("deals")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -45,6 +45,9 @@ namespace Deals.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("CustomerPublicId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("FunnelName")
                         .HasMaxLength(300)
@@ -73,9 +76,18 @@ namespace Deals.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<int?>("ResponsibleUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Result")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<decimal>("RetroBonus")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<string>("SearchText")
                         .ValueGeneratedOnAddOrUpdate()
@@ -123,6 +135,8 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.HasIndex("RequestId")
                         .IsUnique()
                         .HasFilter("\"RequestId\" IS NOT NULL");
+
+                    b.HasIndex("ResponsibleUserId");
 
                     b.HasIndex("SearchText");
 
@@ -178,6 +192,29 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.HasIndex("DealId", "Position");
 
                     b.ToTable("DealLines", "deals");
+                });
+
+            modelBuilder.Entity("Deals.Domain.Stages.DealStage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("Position");
+
+                    b.ToTable("DealStages", "deals");
                 });
 
             modelBuilder.Entity("Deals.Domain.Deals.DealLine", b =>

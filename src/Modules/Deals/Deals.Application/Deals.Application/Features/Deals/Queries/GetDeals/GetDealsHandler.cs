@@ -19,13 +19,14 @@ public sealed class GetDealsHandler(IDealsDbContext db) : IQueryHandler<GetDeals
             .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
             .Select(x => new
             {
-                x.Id, x.Title, x.CustomerPublicId, x.CustomerName, x.ResponsibleName, x.FunnelName, x.StageName,
-                x.Total.Amount, x.Total.Currency, x.Result, x.OpenedAt, x.ClosedAt, x.KeepinCrmAgreementId
+                x.Id, x.Title, x.CustomerPublicId, x.CustomerName, x.ResponsibleUserId, x.ResponsibleName, x.FunnelName,
+                x.StageName, x.Total.Amount, x.Total.Currency, x.RetroBonus, x.Result, x.OpenedAt, x.ClosedAt,
+                x.KeepinCrmAgreementId
             })
             .ToListAsync(cancellationToken);
         var items = page.Select(x => new DealSummaryDto(x.Id.Value, x.Title, x.CustomerPublicId, x.CustomerName,
-                x.ResponsibleName, x.FunnelName, x.StageName, x.Amount, x.Currency, x.Result, x.OpenedAt, x.ClosedAt,
-                x.KeepinCrmAgreementId?.Value))
+                x.ResponsibleUserId?.Value, x.ResponsibleName, x.FunnelName, x.StageName, x.Amount, x.Currency,
+                x.RetroBonus, x.Amount - x.RetroBonus, x.Result, x.OpenedAt, x.ClosedAt, x.KeepinCrmAgreementId?.Value))
             .ToArray();
         return Result.Success(new DealsPageDto(items, query.Page, query.PageSize, total));
     }

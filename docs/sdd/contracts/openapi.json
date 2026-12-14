@@ -13547,7 +13547,7 @@
           "Deals"
         ],
         "summary": "Create a deal",
-        "description": "Page access:deals, action create. A deal of an active client of «Клієнти» (customerId required; 404 when there is no such active client). Lines are priced quantity × price; with lines the deal's total is their sum, without lines the typed total. No openedAt means now. `requestId` is new for every form: a repeat returns the first deal (200), the same id with other data answers 409.",
+        "description": "Page access:deals, action create. A deal of an active client of «Клієнти» (customerId required; 404 when there is no such active client). Lines are priced quantity × price; with lines the deal's total is their sum, without lines the typed total. No openedAt means now. `requestId` is new for every form: a repeat returns the first deal (200), the same id with other data answers 409. DEAL-003: responsibleUserId is an active Manager or Admin (404 otherwise), stageName one of «Етапи угод» (400 otherwise), retroBonus from 0 to the total (400 otherwise).",
         "operationId": "createDeal",
         "requestBody": {
           "content": {
@@ -13692,7 +13692,7 @@
           "Deals"
         ],
         "summary": "Edit a deal",
-        "description": "Page access:deals, action edit. Replaces every field and the lines; sums as on create. A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client cannot lose it; an imported deal whose client was never found may stay unlinked. The first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it.",
+        "description": "Page access:deals, action edit. Replaces every field and the lines; sums as on create. A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client cannot lose it; an imported deal whose client was never found may stay unlinked. The first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it. DEAL-003: a newly chosen responsibleUserId must be an active Manager or Admin (the same one stays even if blocked; none keeps an imported name never linked); a new stageName must be one of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total.",
         "operationId": "editDeal",
         "parameters": [
           {
@@ -13738,6 +13738,177 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Delete a deal",
+        "description": "Page access:deals, action delete (Admin by default). Hides the deal from the list, the card and the client card; «Оновити з KeepinCRM» does not bring it back. Records of other modules linked to it are not touched (read getDealLinks first to warn). `version` is the one the card showed: a stale one answers 409; an unknown or deleted deal 404.",
+        "operationId": "deleteDeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/{id}/links": {
+      "get": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Records linked to a deal",
+        "description": "Page access:deals. The kinds of records other modules link to the deal (payments, production orders) with their counts, only those above zero, so the delete dialog can warn. Empty while no module links records to deals. 404 when there is no such deal.",
+        "operationId": "getDealLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DealLinkCount"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/stages": {
+      "put": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Save the list of deal stages",
+        "description": "Page access:deals, action edit. Replaces «Етапи угод» with the names in order: trimmed, empty ones dropped, a name twice (case ignored) answers 400, at most 100 of up to 300 characters. Deals keep the stage they have. Answers the saved list; a save racing another answers 409.",
+        "operationId": "saveDealStages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDealStagesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealStagesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20527,11 +20698,12 @@
           "requestId",
           "title",
           "customerId",
-          "responsibleName",
+          "responsibleUserId",
           "funnelName",
           "stageName",
           "total",
           "currency",
+          "retroBonus",
           "comment",
           "result",
           "openedAt",
@@ -20557,11 +20729,12 @@
             ],
             "format": "uuid"
           },
-          "responsibleName": {
+          "responsibleUserId": {
             "type": [
               "null",
-              "string"
-            ]
+              "integer"
+            ],
+            "format": "int32"
           },
           "funnelName": {
             "type": [
@@ -20584,6 +20757,10 @@
               "null",
               "string"
             ]
+          },
+          "retroBonus": {
+            "type": "number",
+            "format": "double"
           },
           "comment": {
             "type": [
@@ -22350,11 +22527,14 @@
           "title",
           "customerId",
           "customerName",
+          "responsibleUserId",
           "responsibleName",
           "funnelName",
           "stageName",
           "total",
           "currency",
+          "retroBonus",
+          "salaryBase",
           "comment",
           "result",
           "openedAt",
@@ -22389,6 +22569,13 @@
               "string"
             ]
           },
+          "responsibleUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "responsibleName": {
             "type": [
               "null",
@@ -22413,6 +22600,14 @@
           },
           "currency": {
             "type": "string"
+          },
+          "retroBonus": {
+            "type": "number",
+            "format": "double"
+          },
+          "salaryBase": {
+            "type": "number",
+            "format": "double"
           },
           "comment": {
             "type": [
@@ -22540,18 +22735,38 @@
           }
         }
       },
+      "DealLinkCount": {
+        "required": [
+          "kind",
+          "label",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DealOptionsDto": {
         "required": [
-          "responsibleNames",
+          "responsibles",
           "funnelNames",
           "stageNames"
         ],
         "type": "object",
         "properties": {
-          "responsibleNames": {
+          "responsibles": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/DealResponsibleOptionDto"
             }
           },
           "funnelNames": {
@@ -22565,6 +22780,22 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "DealResponsibleOptionDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -22597,17 +22828,34 @@
           }
         }
       },
+      "DealStagesDto": {
+        "required": [
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DealSummaryDto": {
         "required": [
           "id",
           "title",
           "customerId",
           "customerName",
+          "responsibleUserId",
           "responsibleName",
           "funnelName",
           "stageName",
           "total",
           "currency",
+          "retroBonus",
+          "salaryBase",
           "result",
           "openedAt",
           "closedAt",
@@ -22635,6 +22883,13 @@
               "string"
             ]
           },
+          "responsibleUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "responsibleName": {
             "type": [
               "null",
@@ -22659,6 +22914,14 @@
           },
           "currency": {
             "type": "string"
+          },
+          "retroBonus": {
+            "type": "number",
+            "format": "double"
+          },
+          "salaryBase": {
+            "type": "number",
+            "format": "double"
           },
           "result": {
             "type": [
@@ -22712,11 +22975,12 @@
           "version",
           "title",
           "customerId",
-          "responsibleName",
+          "responsibleUserId",
           "funnelName",
           "stageName",
           "total",
           "currency",
+          "retroBonus",
           "comment",
           "result",
           "openedAt",
@@ -22739,11 +23003,12 @@
             ],
             "format": "uuid"
           },
-          "responsibleName": {
+          "responsibleUserId": {
             "type": [
               "null",
-              "string"
-            ]
+              "integer"
+            ],
+            "format": "int32"
           },
           "funnelName": {
             "type": [
@@ -22766,6 +23031,10 @@
               "null",
               "string"
             ]
+          },
+          "retroBonus": {
+            "type": "number",
+            "format": "double"
           },
           "comment": {
             "type": [
@@ -29070,6 +29339,7 @@
           "unchanged",
           "customerNotFound",
           "changedInBrevi",
+          "deletedInBrevi",
           "skipped"
         ],
         "type": "object",
@@ -29095,6 +29365,10 @@
             "format": "int32"
           },
           "changedInBrevi": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedInBrevi": {
             "type": "integer",
             "format": "int32"
           },
@@ -44476,6 +44750,20 @@
           },
           "input": {
             "$ref": "#/components/schemas/ContactInput"
+          }
+        }
+      },
+      "SaveDealStagesRequest": {
+        "required": [
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -14,7 +14,10 @@ internal static class EditDealEndpoint
                              "A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes " +
                              "nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client " +
                              "cannot lose it; an imported deal whose client was never found may stay unlinked. The " +
-                             "first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it.")
+                             "first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it. DEAL-003: " +
+                             "a newly chosen responsibleUserId must be an active Manager or Admin (the same one stays " +
+                             "even if blocked; none keeps an imported name never linked); a new stageName must be one " +
+                             "of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total.")
             .Produces<DealDetailDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

@@ -1,12 +1,16 @@
 using Ardalis.Result;
 using Deals.Application.Abstractions.Counterparties;
+using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.CreateDeal;
+using Deals.Application.Features.Deals.Commands.DeleteDeal;
 using Deals.Application.Features.Deals.Commands.EditDeal;
 using Deals.Application.Features.Deals.Commands.Shared;
 using Deals.Application.Features.Deals.Queries.GetDeal;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
+using Deals.Application.Features.Stages.Commands.SaveDealStages;
+using Deals.Domain.Stages;
 using Deals.Infrastructure.Persistence;
 using Deals.Infrastructure.Persistence.Repositories;
 using Microsoft.Data.Sqlite;
@@ -52,10 +56,24 @@ internal sealed class FakeDealCustomerLookup : IDealCustomerLookup
         Task.FromResult(Active.TryGetValue(publicId, out var name) ? new DealCustomerMatch(publicId, name) : null);
 }
 
+internal sealed class FakeDealStaff : IDealStaffLookup
+{
+    public List<DealStaffMember> Active { get; } = [];
+
+    public Task<IReadOnlyList<DealStaffMember>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DealStaffMember>>(Active.OrderBy(x => x.Name).ToList());
+
+    public Task<DealStaffMember?> FindActiveAsync(int userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Active.SingleOrDefault(x => x.Id == userId));
+}
+
 /// <summary>«Угоди» on SQLite in memory with a fake clock, a fake KeepinCRM, client lookup and the shared read lock.</summary>
 internal sealed class DealsTestHarness : IDisposable
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
+
+    /// <summary>«Етапи угод» every test starts with (DEAL-003 D2).</summary>
+    public static readonly string[] Stages = ["Нове", "В роботі", "Оплачено", "Перший", "Другий", "Змінено"];
 
     private readonly SqliteConnection _connection;
 
@@ -66,6 +84,8 @@ internal sealed class DealsTestHarness : IDisposable
         _connection.WithSearch();
         using var db = NewContext();
         db.Database.EnsureCreated();
+        for (var i = 0; i < Stages.Length; i++) db.DealStages.Add(DealStage.Create(Stages[i], i + 1, Now));
+        db.SaveChanges();
     }
 
     public FakeTimeProvider Time { get; } = new(Now);
@@ -73,6 +93,7 @@ internal sealed class DealsTestHarness : IDisposable
     public FakeCustomerLookup Customers { get; } = new();
     public FakeKeepinCrmReadLock Lock { get; } = new();
     public FakeDealCustomerLookup ActiveCustomers { get; } = new();
+    public FakeDealStaff Staff { get; } = new();
 
     public DealsDbContext NewContext() =>
         new(new DbContextOptionsBuilder<DealsDbContext>().UseSqlite(_connection)
@@ -85,7 +106,7 @@ internal sealed class DealsTestHarness : IDisposable
     public async Task<Result<ImportDealsFromKeepinCrmResponse>> ImportAsync()
     {
         await using var db = NewContext();
-        return await new ImportDealsFromKeepinCrmHandler(Lock, Source, Customers, new DealRepository(db), db, Time)
+        return await new ImportDealsFromKeepinCrmHandler(Lock, Source, Customers, Staff, new DealRepository(db), db, Time)
             .Handle(new ImportDealsFromKeepinCrmCommand(), CancellationToken.None);
     }
 
@@ -93,7 +114,7 @@ internal sealed class DealsTestHarness : IDisposable
     public async Task<Result<DealDetailDto>> CreateAsync(DealInput input, Guid? requestId = null)
     {
         await using var db = NewContext();
-        return await new CreateDealHandler(new DealRepository(db), db, ActiveCustomers, Time)
+        return await new CreateDealHandler(new DealRepository(db), db, ActiveCustomers, Staff, Time)
             .Handle(new CreateDealCommand(input, requestId), CancellationToken.None);
     }
 
@@ -101,8 +122,23 @@ internal sealed class DealsTestHarness : IDisposable
     public async Task<Result<DealDetailDto>> EditAsync(Guid id, int version, DealInput input)
     {
         await using var db = NewContext();
-        return await new EditDealHandler(new DealRepository(db), db, ActiveCustomers, Time)
+        return await new EditDealHandler(new DealRepository(db), db, ActiveCustomers, Staff, Time)
             .Handle(new EditDealCommand(id, version, input), CancellationToken.None);
+    }
+
+    /// <summary>«Видалити» in its own unit of work.</summary>
+    public async Task<Result> DeleteAsync(Guid id, int version)
+    {
+        await using var db = NewContext();
+        return await new DeleteDealHandler(new DealRepository(db), db, Time)
+            .Handle(new DeleteDealCommand(id, version), CancellationToken.None);
+    }
+
+    /// <summary>«Етапи угод» saved in its own unit of work.</summary>
+    public async Task<Result<DealStagesDto>> SaveStagesAsync(params string[] names)
+    {
+        await using var db = NewContext();
+        return await new SaveDealStagesHandler(db, Time).Handle(new SaveDealStagesCommand(names), CancellationToken.None);
     }
 
     public static KeepinCrmAgreement Agreement(long id, string? title = "Угода", string? stage = "В роботі",

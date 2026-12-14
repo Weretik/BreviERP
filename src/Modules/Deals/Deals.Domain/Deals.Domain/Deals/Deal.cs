@@ -1,4 +1,5 @@
 using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Domain.Deals.KeepinCrm;
 using Deals.Domain.Deals.ValueObjects;
 
@@ -38,10 +39,21 @@ public sealed partial class Deal : IAggregateRoot
     /// <summary>The client's name when the deal was saved: from «Клієнти» when linked, else from the source.</summary>
     public string? CustomerName { get; private set; }
 
+    /// <summary>The Brevi employee responsible for the deal (DEAL-003 D3); null for a KeepinCRM name that matched no one.</summary>
+    public UserId? ResponsibleUserId { get; private set; }
+
+    /// <summary>The responsible's name when the deal was saved.</summary>
     public string? ResponsibleName { get; private set; }
     public string? FunnelName { get; private set; }
     public string? StageName { get; private set; }
     public DealTotal Total { get; private set; }
+
+    /// <summary>Retro bonus in the deal's currency, 0 to <see cref="Total"/> (DEAL-003 D1).</summary>
+    public decimal RetroBonus { get; private set; }
+
+    /// <summary>The sum the manager's salary is counted from: the deal's sum without the retro bonus.</summary>
+    public decimal SalaryBase => Total.Amount - RetroBonus;
+
     public string? Comment { get; private set; }
     public string? Result { get; private set; }
     public DateTimeOffset OpenedAt { get; private set; }
@@ -66,10 +78,12 @@ public sealed partial class Deal : IAggregateRoot
         Title = details.Title;
         CustomerPublicId = details.Customer.PublicId;
         CustomerName = details.Customer.Name;
-        ResponsibleName = details.ResponsibleName;
+        ResponsibleUserId = details.Responsible.UserId;
+        ResponsibleName = details.Responsible.Name;
         FunnelName = details.FunnelName;
         StageName = details.StageName;
         Total = details.Total;
+        RetroBonus = details.RetroBonus;
         Comment = details.Comment;
         Result = details.Result;
         OpenedAt = details.OpenedAt;
@@ -92,10 +106,12 @@ public sealed partial class Deal : IAggregateRoot
         Title == details.Title
         && CustomerPublicId == details.Customer.PublicId
         && CustomerName == details.Customer.Name
-        && ResponsibleName == details.ResponsibleName
+        && ResponsibleUserId == details.Responsible.UserId
+        && ResponsibleName == details.Responsible.Name
         && FunnelName == details.FunnelName
         && StageName == details.StageName
         && Total == details.Total
+        && RetroBonus == details.RetroBonus
         && Comment == details.Comment
         && Result == details.Result
         && OpenedAt == details.OpenedAt

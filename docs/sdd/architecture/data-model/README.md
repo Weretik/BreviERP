@@ -67,9 +67,10 @@ BreviERP PostgreSQL
 ├── scheduling / SchedulingDbContext — 2 tables + own history
 │   ├── ScheduledTasks                 # «Фонові задачі»: schedule, next run, last success and failure
 │   └── ScheduledTaskRuns              # run history, kept 90 days
-├── deals / DealsDbContext — 2 tables + own history
-│   ├── Deals                          # «Угоди»: client, stage, total, result; request key; KeepinCRM agreement id
-│   └── DealLines                      # lines of a deal in order
+├── deals / DealsDbContext — 3 tables + own history
+│   ├── Deals                          # «Угоди»: client, responsible, stage, total, retro bonus; request key; KeepinCRM id; deleted
+│   ├── DealLines                      # lines of a deal in order
+│   └── DealStages                     # «Етапи угод»: the stage list in order
 ├── telephony / TelephonyDbContext — 3 tables + own history
 │   ├── Calls                          # «Дзвінки»: Binotel calls, matched to clients by phone
 │   ├── InternalLines                  # internal number → manager

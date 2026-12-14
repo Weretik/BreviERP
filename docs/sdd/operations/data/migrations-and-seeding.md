@@ -42,7 +42,7 @@ Normal Host.Seed runs apply the `reminders` schema migrations (history in `remin
 
 ## Deals
 
-Normal Host.Seed runs apply the `deals` schema migrations (history in `deals.__EFMigrationsHistory`). `InitialDeals` creates empty tables; deals come from «Оновити з KeepinCRM» on «Угоди» (`POST /api/deals/keepincrm-import`, [DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md)), which uses the existing `KeepinCrm__ApiKey`. No seeder. `AddDealEditing` ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md)) adds nullable columns and sets `KeepinCrmSyncedVersion = Version` on imported deals, so they stay in sync until someone edits them; additive, safe before the new API.
+Normal Host.Seed runs apply the `deals` schema migrations (history in `deals.__EFMigrationsHistory`). `InitialDeals` creates empty tables; deals come from «Оновити з KeepinCRM» on «Угоди» (`POST /api/deals/keepincrm-import`, [DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md)), which uses the existing `KeepinCrm__ApiKey`. No seeder. `AddDealEditing` ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md)) adds nullable columns and sets `KeepinCrmSyncedVersion = Version` on imported deals, so they stay in sync until someone edits them; additive, safe before the new API. `AddDealRetroBonusStagesStaff` ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)) adds `RetroBonus` (default 0), `ResponsibleUserId`, `DeletedAt` and the table `DealStages`, which it fills once from the distinct stages of the deals (case ignored, sorted by name); additive, the previous release ignores the columns and the table.
 
 ## Content
 

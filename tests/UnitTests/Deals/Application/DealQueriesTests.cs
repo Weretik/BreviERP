@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
+using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Queries.GetDeal;
 using Deals.Application.Features.Deals.Queries.GetDealOptions;
@@ -114,16 +115,19 @@ public sealed class DealQueriesTests
     }
 
     [Test]
-    public async Task Options_are_the_distinct_names_in_use_sorted()
+    public async Task Options_are_the_employees_the_funnels_in_use_and_the_stage_list_in_order()
     {
+        _harness.Staff.Active.Add(new DealStaffMember(5, "Олена"));
         await using var db = _harness.NewContext();
-        var result = await new GetDealOptionsHandler(db).Handle(new GetDealOptionsQuery(), CancellationToken.None);
+        var result = await new GetDealOptionsHandler(db, _harness.Staff)
+            .Handle(new GetDealOptionsQuery(), CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Value.StageNames, Is.EqualTo(new[] { "В роботі", "Виконано" }));
+            // The import added «Виконано», which the list lacked, to its end (DEAL-003 D2).
+            Assert.That(result.Value.StageNames, Is.EqualTo(Stages.Append("Виконано")));
             Assert.That(result.Value.FunnelNames, Is.EqualTo(new[] { "Продажі" }));
-            Assert.That(result.Value.ResponsibleNames, Is.EqualTo(new[] { "Олена" }));
+            Assert.That(result.Value.Responsibles, Is.EqualTo(new[] { new DealResponsibleOptionDto(5, "Олена") }));
         });
     }
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Deals.Infrastructure.Persistence.Configurations;
 
-/// <summary>Table <c>deals.Deals</c> (DEAL-001 «Data»).</summary>
+/// <summary>Table <c>deals.Deals</c> (DEAL-001 «Data», DEAL-003 «Data»).</summary>
 public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
 {
     public void Configure(EntityTypeBuilder<Deal> builder)
@@ -27,6 +27,10 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
         });
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Property(x => x.RequestHash).HasMaxLength(RequestKey.HashLength);
+        builder.Property(x => x.RetroBonus).HasPrecision(18, 2).HasDefaultValue(0m);
+        builder.Ignore(x => x.SalaryBase);
+        // DEAL-003 D4: a deleted deal is hidden everywhere; the import and the request-id lookup read past the filter.
+        builder.HasQueryFilter(x => x.DeletedAt == null);
         builder.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
 
@@ -39,6 +43,7 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
         builder.HasIndex(x => new { x.OpenedAt, x.Id }).IsDescending(true, true);
         builder.HasIndex(x => new { x.StageName, x.OpenedAt }).IsDescending(false, true);
         builder.HasIndex(x => new { x.CustomerPublicId, x.OpenedAt }).IsDescending(false, true);
+        builder.HasIndex(x => x.ResponsibleUserId);
         // Database rules 2.1: every word of the search on the trigram-indexed title and client name.
         builder.HasSearchText(nameof(Deal.Title), nameof(Deal.CustomerName));
     }

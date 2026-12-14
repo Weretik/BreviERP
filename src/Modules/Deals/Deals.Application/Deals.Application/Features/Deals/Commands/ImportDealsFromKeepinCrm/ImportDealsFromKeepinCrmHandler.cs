@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Idempotency;
 using BuildingBlocks.Application.KeepinCrm;
+using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 
@@ -8,13 +9,15 @@ namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 /// <summary>
 /// Upserts deals from KeepinCRM by agreement id (DEAL-001 R-01–R-06): one KeepinCRM run at a time under the shared advisory lock, every
 /// page read before anything is written, existing deals and clients loaded in one batch each, one SaveChanges. A
-/// repeat adds nothing and leaves unchanged deals untouched; a deal changed in Brevi is left as it is (DEAL-002 D4); an
-/// unreadable KeepinCRM changes nothing.
+/// repeat adds nothing and leaves unchanged deals untouched; a deal changed in Brevi is left as it is (DEAL-002 D4), a
+/// deleted one stays deleted (DEAL-003 R-07); responsibles are matched to employees by name (D3) and a stage not yet in
+/// «Етапи угод» is added to its end (D2); an unreadable KeepinCRM changes nothing.
 /// </summary>
 public sealed class ImportDealsFromKeepinCrmHandler(
     IKeepinCrmReadLock importLock,
     IKeepinCrmAgreementSource source,
     IKeepinCrmCustomerLookup customers,
+    IDealStaffLookup staff,
     IDealRepository deals,
     IDealsDbContext db,
     TimeProvider time)
@@ -41,15 +44,16 @@ public sealed class ImportDealsFromKeepinCrmHandler(
                 agreements.Select(x => new KeepinCrmAgreementId(x.Id)).ToList(), cancellationToken))
             .ToDictionary(x => x.KeepinCrmAgreementId!.Value.Value);
 
+        var people = new KeepinCrmResponsibleMatcher(await staff.ListAsync(cancellationToken));
         var now = time.GetUtcNow();
-        int added = 0, updated = 0, unchanged = 0, customerNotFound = 0, changedInBrevi = 0;
+        int added = 0, updated = 0, unchanged = 0, customerNotFound = 0, changedInBrevi = 0, deletedInBrevi = 0;
         var skipped = new List<string>();
         foreach (var agreement in agreements)
         {
             var match = agreement.ClientId is { } clientId ? matches.GetValueOrDefault(clientId) : null;
             if (agreement.ClientId is not null && match is null) customerNotFound++;
             var deal = existing.GetValueOrDefault(agreement.Id);
-            var mapped = KeepinCrmDealMapper.Map(agreement, match, deal?.OpenedAt ?? now);
+            var mapped = KeepinCrmDealMapper.Map(agreement, match, people, deal?.OpenedAt ?? now);
             if (mapped.IsFailure)
             {
                 skipped.Add($"#{agreement.Id}: {mapped.Error!.Message}");
@@ -76,22 +80,40 @@ public sealed class ImportDealsFromKeepinCrmHandler(
             if (refreshed.IsFailure) skipped.Add($"#{agreement.Id}: {refreshed.Error!.Message}");
             else if (refreshed.Value == KeepinCrmDealRefresh.Updated) updated++;
             else if (refreshed.Value == KeepinCrmDealRefresh.ChangedInBrevi) changedInBrevi++;
+            else if (refreshed.Value == KeepinCrmDealRefresh.DeletedInBrevi) deletedInBrevi++;
             else unchanged++;
         }
 
-        if (added + updated > 0)
+        await AddNewStagesAsync(agreements, now, cancellationToken);
+        try
         {
-            try
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException exception) when (exception.IsRace())
-            {
-                return Result.Conflict(Concurrent);
-            }
+            // Nothing tracked changed → EF sends nothing; a linked responsible on a deal changed in Brevi is saved too.
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsRace())
+        {
+            return Result.Conflict(Concurrent);
         }
 
         return Result.Success(new ImportDealsFromKeepinCrmResponse(agreements.Count, added, updated, unchanged,
-            customerNotFound, changedInBrevi, skipped));
+            customerNotFound, changedInBrevi, deletedInBrevi, skipped));
+    }
+
+    /// <summary>Stages KeepinCRM uses that «Етапи угод» lacks go to its end, in the order first seen (DEAL-003 D2).</summary>
+    private async Task AddNewStagesAsync(IEnumerable<KeepinCrmAgreement> agreements, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var known = await db.DealStages.AsNoTracking().Select(x => new { x.Name, x.Position })
+            .ToListAsync(cancellationToken);
+        var names = new HashSet<string>(known.Select(x => x.Name), StringComparer.OrdinalIgnoreCase);
+        var position = known.Count == 0 ? 0 : known.Max(x => x.Position);
+        foreach (var agreement in agreements)
+        {
+            var stage = Deal.Clean(agreement.StageName);
+            if (stage?.Length > DealStage.NameMaxLength) stage = stage[..DealStage.NameMaxLength];
+            if (stage is null || !names.Add(stage)) continue;
+            if (names.Count > DealStage.MaxStages) break;
+            db.DealStages.Add(DealStage.Create(stage, ++position, now));
+        }
     }
 }

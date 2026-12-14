@@ -76,11 +76,11 @@ Crm is the «Менеджер сервісу» block: КП ([QTE-001](../../spec
 
 Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infrastructure.
 
-Aggregates (root → children): `Deal` → `DealLine`.
+Aggregates (root → children): `Deal` → `DealLine`; `DealStage`.
 
-Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; adapters `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers nothing yet.
+Uses the `Contracts` of: Identity (`IStaffDirectory`, the active Managers and Admins a deal may be given to, adapter `Infrastructure/Adapters/Identity`); Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; adapters `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers the port `Links/IDealLinkCounter`: a module that links records to a deal implements it, and «Видалити» warns about them ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)); none implements it yet.
 
-Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Made and edited in Brevi ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md)); also filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
+Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Made, edited and deleted in Brevi ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md), [DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md): retro bonus, «Етапи угод», responsible employee, delete); also filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 
 ## Telephony
 

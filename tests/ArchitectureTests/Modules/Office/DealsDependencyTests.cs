@@ -2,15 +2,15 @@ using System.Xml.Linq;
 namespace ArchitectureTests.Modules.Office;
 
 /// <summary>
-/// «Угоди» (DEAL-001) use only Counterparties.Contracts (the client lookup adapter in Infrastructure) and own the deals
-/// schema.
+/// «Угоди» (DEAL-001, DEAL-003) use only Counterparties.Contracts and Identity.Contracts (the client and staff lookup
+/// adapters in Infrastructure) and own the deals schema.
 /// </summary>
 public sealed class DealsDependencyTests
 {
     private static readonly string[] OtherModules = ["Catalog", "Reference", "Identity", "Counterparties", "Crm", "Accounting", "Media", "Purchasing", "Warehouse", "Reminders", "Production", "Ai", "Content", "Scheduling", "ActivityLog"];
 
     [Test]
-    public void DealsLayersReferenceOnlyBuildingBlocksLowerLayersAndCounterpartiesContracts()
+    public void DealsLayersReferenceOnlyBuildingBlocksLowerLayersAndOtherContracts()
     {
         var root = Root();
         foreach (var layer in new[] { "Domain", "Application", "Infrastructure", "Api" })
@@ -19,7 +19,11 @@ public sealed class DealsDependencyTests
             var references = XDocument.Load(project).Descendants("ProjectReference").Select(x => x.Attribute("Include")!.Value.Replace('\\', '/')).ToArray();
             var others = references.Where(x => OtherModules.Any(module => x.Contains($"/{module}/"))).ToArray();
             if (layer == "Infrastructure")
-                Assert.That(others, Is.EqualTo(new[] { "../../../Counterparties/Counterparties.Contracts/Counterparties.Contracts/Counterparties.Contracts.csproj" }), layer);
+                Assert.That(others, Is.EqualTo(new[]
+                {
+                    "../../../Counterparties/Counterparties.Contracts/Counterparties.Contracts/Counterparties.Contracts.csproj",
+                    "../../../Identity/Identity.Contracts/Identity.Contracts/Identity.Contracts.csproj"
+                }), layer);
             else
                 Assert.That(others, Is.Empty, layer);
             if (layer == "Domain") Assert.That(references.All(x => x.Contains("BuildingBlocks.Domain")), Is.True);

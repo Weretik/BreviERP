@@ -45,5 +45,17 @@ public static class DealErrors
     public static Error Stale { get; } =
         Error.Conflict("Deals.Deal.Stale", "Угоду вже змінив хтось інший. Оновіть сторінку.");
 
+    public static Error RetroBonusNegative { get; } = Error.Validation("Deals.Deal.RetroBonus.Negative",
+        "Ретробонус не може бути від'ємним.", "retroBonus");
+
+    public static Error RetroBonusAboveTotal { get; } = Error.Validation("Deals.Deal.RetroBonus.AboveTotal",
+        "Ретробонус не може бути більшим за суму угоди.", "retroBonus");
+
+    public static Error ResponsibleNotFound { get; } = Error.NotFound("Deals.Deal.Responsible.NotFound",
+        "Відповідального не знайдено або він заблокований.");
+
+    public static Error StageNotInList { get; } =
+        Error.Validation("Deals.Deal.Stage.NotInList", "Оберіть етап зі списку.", "stageName");
+
     public static Error NotFound { get; } = Error.NotFound("Deals.Deal.NotFound", "Угоду не знайдено.");
 }

@@ -1,16 +1,21 @@
 using Ardalis.Result;
 using Deals.Application.Abstractions.Counterparties;
+using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.CreateDeal;
+using Deals.Application.Features.Deals.Commands.DeleteDeal;
 using Deals.Application.Features.Deals.Commands.EditDeal;
 using Deals.Application.Features.Deals.Commands.Shared;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 using Deals.Application.Features.Deals.Queries.GetDeals;
+using Deals.Application.Features.Stages.Commands.SaveDealStages;
 using BuildingBlocks.Infrastructure.KeepinCrm;
 using Deals.Infrastructure.Persistence;
 using Deals.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
 namespace IntegrationTests.Deals;
@@ -18,7 +23,8 @@ namespace IntegrationTests.Deals;
 /// <summary>
 /// «Угоди» on PostgreSQL (DEAL-001, DEAL-002): the migrations on an empty database, the import upsert with line
 /// replacement, the Cyrillic word search on the trigram column, one KeepinCRM run at a time under the shared advisory
-/// lock, and a deal made and edited in Brevi that the import then leaves alone.
+/// lock, a deal made and edited in Brevi that the import then leaves alone, a deleted deal the import does not bring
+/// back, and the stage list filled from the deals by the DEAL-003 migration.
 /// </summary>
 [NonParallelizable]
 public sealed class DealsPersistenceTests
@@ -47,6 +53,17 @@ public sealed class DealsPersistenceTests
 
         public Task<DealCustomerMatch?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
             Task.FromResult(publicId == Id ? new DealCustomerMatch(Id, "ТОВ «Брев»") : null);
+    }
+
+    private sealed class OneManager : IDealStaffLookup
+    {
+        private static readonly DealStaffMember Olena = new(5, "Олена");
+
+        public Task<IReadOnlyList<DealStaffMember>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<DealStaffMember>>([Olena]);
+
+        public Task<DealStaffMember?> FindActiveAsync(int userId, CancellationToken cancellationToken) =>
+            Task.FromResult(userId == Olena.Id ? Olena : null);
     }
 
     private sealed class FixedTime : TimeProvider
@@ -136,19 +153,22 @@ public sealed class DealsPersistenceTests
     public async Task A_deal_made_once_per_request_and_edited_in_Brevi_is_kept_by_the_import()
     {
         var requestId = Guid.NewGuid();
-        var input = new DealInput("Пошиття курток", OneClient.Id, null, null, "Нове", 0m, null, null, null, null, null,
+        await using (var db = Context())
+            await new SaveDealStagesHandler(db, new FixedTime())
+                .Handle(new SaveDealStagesCommand(["Нове", "Змінено в Brevi"]), CancellationToken.None);
+        var input = new DealInput("Пошиття курток", OneClient.Id, 5, null, "Нове", 0m, null, 0m, null, null, null, null,
             [new DealLineInput("Куртка", null, 2m, 450m)]);
         DealDetailId created;
         await using (var db = Context())
         {
-            var first = await new CreateDealHandler(new DealRepository(db), db, new OneClient(), new FixedTime())
+            var first = await new CreateDealHandler(new DealRepository(db), db, new OneClient(), new OneManager(), new FixedTime())
                 .Handle(new CreateDealCommand(input, requestId), CancellationToken.None);
             created = new DealDetailId(first.Value.Id, first.Value.Version);
         }
 
         await using (var db = Context())
         {
-            var repeat = await new CreateDealHandler(new DealRepository(db), db, new OneClient(), new FixedTime())
+            var repeat = await new CreateDealHandler(new DealRepository(db), db, new OneClient(), new OneManager(), new FixedTime())
                 .Handle(new CreateDealCommand(input, requestId), CancellationToken.None);
             Assert.That(repeat.Value.Id, Is.EqualTo(created.Id));
         }
@@ -158,7 +178,7 @@ public sealed class DealsPersistenceTests
         await using (var db = Context())
         {
             var imported = await db.Deals.AsNoTracking().SingleAsync(x => x.KeepinCrmAgreementId != null);
-            var edited = await new EditDealHandler(new DealRepository(db), db, new OneClient(), new FixedTime())
+            var edited = await new EditDealHandler(new DealRepository(db), db, new OneClient(), new OneManager(), new FixedTime())
                 .Handle(new EditDealCommand(imported.Id.Value, imported.Version,
                     input with { CustomerId = null, StageName = "Змінено в Brevi", Lines = [] }), CancellationToken.None);
             Assert.That(edited.IsSuccess, Is.True, string.Join(' ', edited.Errors));
@@ -170,12 +190,60 @@ public sealed class DealsPersistenceTests
         await using var check = Context();
         var stages = await check.Deals.AsNoTracking().OrderBy(x => x.KeepinCrmAgreementId).Select(x => x.StageName)
             .ToListAsync();
+        var list = await check.DealStages.AsNoTracking().OrderBy(x => x.Position).Select(x => x.Name).ToListAsync();
         Assert.Multiple(() =>
         {
             Assert.That(again.ChangedInBrevi, Is.EqualTo(1));
             Assert.That(stages, Is.EquivalentTo(new[] { "Нове", "Змінено в Brevi" }));
             Assert.That(check.Deals.Count(x => x.RequestId == requestId), Is.EqualTo(1));
+            Assert.That(list, Is.EqualTo(new[] { "Нове", "Змінено в Brevi", "Виконано" }));
         });
+    }
+
+    [Test]
+    public async Task A_deleted_deal_is_hidden_and_the_import_does_not_bring_it_back()
+    {
+        var source = new Source { Answer = KeepinCrmAgreementsResult.Success([Agreement(1, "Нове", "Книга")]) };
+        await ImportAsync(source);
+        await using (var db = Context())
+        {
+            var deal = await db.Deals.AsNoTracking().SingleAsync();
+            var deleted = await new DeleteDealHandler(new DealRepository(db), db, new FixedTime())
+                .Handle(new DeleteDealCommand(deal.Id.Value, deal.Version), CancellationToken.None);
+            Assert.That(deleted.IsSuccess, Is.True, string.Join(' ', deleted.Errors));
+        }
+
+        var again = (await ImportAsync(source)).Value;
+
+        await using var check = Context();
+        Assert.Multiple(() =>
+        {
+            Assert.That((again.Added, again.DeletedInBrevi), Is.EqualTo((0, 1)));
+            Assert.That(check.Deals.Count(), Is.Zero);
+            Assert.That(check.Deals.IgnoreQueryFilters().Count(x => x.DeletedAt != null), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task The_migration_fills_the_stage_list_from_the_deals_each_name_once()
+    {
+        await using (var db = Context())
+        {
+            await db.GetService<IMigrator>().MigrateAsync("20261213155439_AddDealEditing");
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO deals."Deals" ("Id", "Title", "StageName", "Total", "Currency", "OpenedAt", "CreatedAt",
+                    "UpdatedAt", "Version")
+                VALUES (gen_random_uuid(), 'А', 'Узгодження', 0, 'UAH', now(), now(), now(), 0),
+                       (gen_random_uuid(), 'Б', 'узгодження', 0, 'UAH', now(), now(), now(), 0),
+                       (gen_random_uuid(), 'В', 'В роботі', 0, 'UAH', now(), now(), now(), 0),
+                       (gen_random_uuid(), 'Г', NULL, 0, 'UAH', now(), now(), now(), 0);
+                """);
+            await db.Database.MigrateAsync();
+        }
+
+        await using var check = Context();
+        var list = await check.DealStages.AsNoTracking().OrderBy(x => x.Position).Select(x => x.Name).ToListAsync();
+        Assert.That(list, Is.EqualTo(new[] { "В роботі", "Узгодження" }).IgnoreCase);
     }
 
     private sealed record DealDetailId(Guid Id, int Version);
@@ -184,7 +252,7 @@ public sealed class DealsPersistenceTests
     {
         await using var db = Context();
         return await new ImportDealsFromKeepinCrmHandler(new KeepinCrmReadLock(_connection), source, new NoClients(),
-                new DealRepository(db), db, new FixedTime())
+                new OneManager(), new DealRepository(db), db, new FixedTime())
             .Handle(new ImportDealsFromKeepinCrmCommand(), CancellationToken.None);
     }
 

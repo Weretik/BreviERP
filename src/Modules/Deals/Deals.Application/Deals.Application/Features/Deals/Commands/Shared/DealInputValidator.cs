@@ -11,8 +11,8 @@ public sealed class DealInputValidator : AbstractValidator<DealInput>
             .MaximumLength(Deal.TitleMaxLength).WithMessage($"Назва угоди може мати до {Deal.TitleMaxLength} символів.");
         RuleFor(x => x.CustomerId).NotEqual(Guid.Empty).When(x => x.CustomerId is not null)
             .WithMessage("Невідомий клієнт.");
-        RuleFor(x => x.ResponsibleName).MaximumLength(Deal.NameMaxLength)
-            .WithMessage($"Ім'я відповідального може мати до {Deal.NameMaxLength} символів.");
+        RuleFor(x => x.ResponsibleUserId).GreaterThan(0).When(x => x.ResponsibleUserId is not null)
+            .WithMessage("Невідомий відповідальний.");
         RuleFor(x => x.FunnelName).MaximumLength(Deal.NameMaxLength)
             .WithMessage($"Назва воронки може мати до {Deal.NameMaxLength} символів.");
         RuleFor(x => x.StageName).MaximumLength(Deal.NameMaxLength)
@@ -22,6 +22,7 @@ public sealed class DealInputValidator : AbstractValidator<DealInput>
         RuleFor(x => x.Comment).MaximumLength(CommentMaxLength)
             .WithMessage($"Коментар може мати до {CommentMaxLength} символів.");
         RuleFor(x => x.Total).GreaterThanOrEqualTo(0).WithMessage("Сума угоди не може бути від'ємною.");
+        RuleFor(x => x.RetroBonus).GreaterThanOrEqualTo(0).WithMessage("Ретробонус не може бути від'ємним.");
         RuleFor(x => x.Currency).Matches("^[A-Za-z]{3}$").When(x => !string.IsNullOrWhiteSpace(x.Currency))
             .WithMessage("Валюта угоди має бути кодом із трьох латинських літер, наприклад UAH.");
         RuleFor(x => x.Lines).NotNull().WithMessage("Рядки угоди обов'язкові, хоча б порожній список.")

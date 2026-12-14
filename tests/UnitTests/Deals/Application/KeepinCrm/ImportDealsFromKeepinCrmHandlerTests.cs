@@ -33,7 +33,7 @@ public sealed class ImportDealsFromKeepinCrmHandlerTests
         var result = await _harness.ImportAsync();
 
         Assert.That(result.IsSuccess, Is.True);
-        Assert.That(result.Value, Is.EqualTo(new ImportDealsFromKeepinCrmResponse(3, 3, 0, 0, 1, 0, []))
+        Assert.That(result.Value, Is.EqualTo(new ImportDealsFromKeepinCrmResponse(3, 3, 0, 0, 1, 0, 0, []))
             .Using<ImportDealsFromKeepinCrmResponse>(SameCounts));
         await using var db = _harness.NewContext();
         var deals = await db.Deals.Include(x => x.Lines).OrderBy(x => x.KeepinCrmAgreementId).ToListAsync();
@@ -181,7 +181,7 @@ public sealed class ImportDealsFromKeepinCrmHandlerTests
         {
             var first = await read.Deals.AsNoTracking().SingleAsync(x => x.KeepinCrmAgreementId == new KeepinCrmAgreementId(1));
             var edited = await _harness.EditAsync(first.Id.Value, first.Version,
-                DealInputs.Input(customerId: client, stage: "Змінено в Brevi"));
+                DealInputs.Input(customerId: client, stage: "Змінено"));
             Assert.That(edited.IsSuccess, Is.True, string.Join(' ', edited.Errors));
         }
 
@@ -193,7 +193,7 @@ public sealed class ImportDealsFromKeepinCrmHandlerTests
         Assert.Multiple(() =>
         {
             Assert.That((result.Value.Updated, result.Value.ChangedInBrevi), Is.EqualTo((1, 1)));
-            Assert.That(stages, Is.EqualTo(new[] { "Змінено в Brevi", "Оплачено" }));
+            Assert.That(stages, Is.EqualTo(new[] { "Змінено", "Оплачено" }));
         });
     }
 

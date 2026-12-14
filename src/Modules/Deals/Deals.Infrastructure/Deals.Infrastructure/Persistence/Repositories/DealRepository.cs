@@ -13,7 +13,8 @@ internal sealed class DealRepository(DealsDbContext db) : IDealRepository
     {
         if (ids.Count == 0) return [];
         var wanted = ids.Select(x => (KeepinCrmAgreementId?)x).Distinct().ToList();
-        return await db.Deals.Include(x => x.Lines)
+        // DEAL-003 R-07: deleted deals are read too, so the import keeps them deleted instead of adding them again.
+        return await db.Deals.IgnoreQueryFilters().Include(x => x.Lines)
             .Where(x => wanted.Contains(x.KeepinCrmAgreementId))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);

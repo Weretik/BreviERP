@@ -12,8 +12,9 @@ public sealed class DealTests
 
     internal static DealDetails Details(string title = "#725 - Замовлення з сайту", string? stage = "В роботі",
         decimal total = 500m, string? customer = "Іван Петренко", Guid? customerId = null, string? result = null) =>
-        DealDetails.Create(title, DealCustomer.Create(customerId, customer).Value, "Олена", "Продажі", stage,
-            DealTotal.Create(total, "uah").Value, "Коментар", result, Opened, null).Value;
+        DealDetails.Create(title, DealCustomer.Create(customerId, customer).Value,
+            DealResponsible.Create(null, "Олена").Value, "Продажі", stage, DealTotal.Create(total, "uah").Value, 0m,
+            "Коментар", result, Opened, null).Value;
 
     internal static DealLineContent Line(string title = "Книга", decimal quantity = 2m, decimal price = 123.12m) =>
         DealLineContent.Create(title, "129", quantity, price, quantity * price).Value;
@@ -128,8 +129,8 @@ public sealed class DealTests
     [TestCase("   ")]
     [TestCase(null)]
     public void A_deal_needs_a_title(string? title) =>
-        Assert.That(DealDetails.Create(title, default, null, null, null, DealTotal.Create(0, null).Value, null, null,
-            Now, null).Error, Is.EqualTo(DealErrors.TitleRequired));
+        Assert.That(DealDetails.Create(title, default, default, null, null, DealTotal.Create(0, null).Value, 0m, null,
+            null, Now, null).Error, Is.EqualTo(DealErrors.TitleRequired));
 
     [Test]
     public void Long_title_and_names_are_refused()
@@ -137,10 +138,10 @@ public sealed class DealTests
         var total = DealTotal.Create(0, null).Value;
         Assert.Multiple(() =>
         {
-            Assert.That(DealDetails.Create(new string('a', Deal.TitleMaxLength + 1), default, null, null, null, total,
-                null, null, Now, null).Error, Is.EqualTo(DealErrors.TitleTooLong));
-            Assert.That(DealDetails.Create("Угода", default, null, null, new string('a', Deal.NameMaxLength + 1), total,
-                null, null, Now, null).Error, Is.EqualTo(DealErrors.NameTooLong));
+            Assert.That(DealDetails.Create(new string('a', Deal.TitleMaxLength + 1), default, default, null, null, total,
+                0m, null, null, Now, null).Error, Is.EqualTo(DealErrors.TitleTooLong));
+            Assert.That(DealDetails.Create("Угода", default, default, null, new string('a', Deal.NameMaxLength + 1), total,
+                0m, null, null, Now, null).Error, Is.EqualTo(DealErrors.NameTooLong));
             Assert.That(DealCustomer.Create(null, new string('a', Deal.NameMaxLength + 1)).Error,
                 Is.EqualTo(DealErrors.NameTooLong));
         });

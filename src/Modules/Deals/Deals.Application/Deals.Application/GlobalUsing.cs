@@ -13,3 +13,4 @@ global using Deals.Application.Abstractions;
 global using Deals.Domain.Deals;
 global using Deals.Domain.Deals.KeepinCrm;
 global using Deals.Domain.Deals.ValueObjects;
+global using Deals.Domain.Stages;
