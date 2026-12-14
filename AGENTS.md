@@ -44,6 +44,10 @@ For a new or substantially changed feature, update the [feature map](docs/sdd/fe
 
 Do not run a full `dotnet build`/`dotnet test BreviERP.sln`, all integration tests, or `Host.Seed` data commands unless the user asks; CI runs the full suite. A small fix that restores documented behavior needs no SDD, file-role map, or audit: fix it, run the focused test, and describe the change briefly.
 
+## Agent mistakes
+
+A weekly CI report measures first-pass CI of agent pull requests and lists steps that failed repeatedly ([agent quality](docs/sdd/operations/diagnostics/agent-quality.md)). When a step fails in two or more pull requests, add a guard (a rule here or a test) and record it in the error log of that page; do not just fix the one pull request.
+
 ## Task routing
 
 | Task | Skill | Project rules |
