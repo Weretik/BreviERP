@@ -16,7 +16,7 @@ The head of the workshop marks the hours each worker worked, and the director se
 | PRD-D44 | «Керівні частки»: one master and one chief, kept until changed and used by every open month. Not chosen → the only active worker whose position contains «майстер» / «начальник» is used and shown as found by position. Embroidery of a month: stitches and the worker; not chosen → the chief. |
 | PRD-D45 | Payments (advance, card, cash, other; 0.01–10 000 000 UAH; date not later than today) and adjustments (non-zero, ± 10 000 000, reason 3–500) are never edited: a wrong one is cancelled with a reason and stays crossed out. «Видано» is a note of the sum handed out (≥ 0 or empty). |
 | PRD-D46 | Access: WorkshopChief and Admin (Director as Admin) see «Зарплата» and set the roles and embroidery; payments, adjustments, «Видано», closing and reopening are Admin only. Managers see neither page. Warnings: no master or chief while there is sewing and the share is above 0, stitches without a worker, an empty share in «Параметри ціноутворення». |
-| PRD-D47 | Nothing is transferred: the 23.10.2026 export of the old «Цех» has no timesheet rows, payments, adjustments, «Видано» or closed months; October 2026 is open there. Its single master role is covered by the position rule of PRD-D44. |
+| PRD-D47 | Payments replaced by [PRD-D79](../012-task-fabric-work-print/README.md) (14.12.2026: the old «Цех» kept them). Originally: nothing is transferred: the 23.10.2026 export of the old «Цех» has no timesheet rows, payments, adjustments, «Видано» or closed months; October 2026 is open there. Its single master role is covered by the position rule of PRD-D44. |
 
 ## Acceptance
 

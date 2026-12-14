@@ -317,11 +317,13 @@ POST api/production/orders/{id:int}/close | closeProductionOrder | policy:access
 POST api/production/orders/{id:int}/copy | copyProductionOrder | policy:access:production-orders
 POST api/production/orders/{id:int}/files | uploadProductionOrderFile | policy:access:production-orders,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/production/orders/{id:int}/items/{itemId:int}/shipments | createProductionShipment | policy:access:production-orders
+POST api/production/orders/{id:int}/items/{itemId:int}/shipments/confirm | confirmProductionShipment | policy:access:production-orders
 POST api/production/orders/{id:int}/items/{itemId:int}/work | createProductionWork | policy:access:work-log
 POST api/production/orders/{id:int}/items/{itemId:int}/work/recalculate | recalculateProductionWork | policy:access:work-log,action:edit
 POST api/production/orders/{id:int}/reopen | reopenProductionOrder | policy:access:production-orders,action:edit
 POST api/production/orders/{id:int}/telegram | sendProductionOrderTelegram | policy:access:production-orders,action:edit
 POST api/production/payroll/adjustments/{adjustmentId:int}/void | voidPayrollAdjustment | policy:access:payroll,action:edit
+POST api/production/payroll/payments/import | importPayrollPayments | policy:access:payroll,rate-limit:HeavyOperation
 POST api/production/payroll/payments/{paymentId:int}/void | voidPayrollPayment | policy:access:payroll,action:edit
 POST api/production/payroll/{month}/adjustments | createPayrollAdjustment | policy:access:payroll
 POST api/production/payroll/{month}/close | closePayrollMonth | policy:access:payroll,action:edit

@@ -5,6 +5,7 @@ using Production.Api.Endpoints.Payroll.CreatePayrollPayment;
 using Production.Api.Endpoints.Payroll.GetPayrollEmployee;
 using Production.Api.Endpoints.Payroll.GetPayrollMonth;
 using Production.Api.Endpoints.Payroll.GetPayrollYear;
+using Production.Api.Endpoints.Payroll.ImportPayrollPayments;
 using Production.Api.Endpoints.Payroll.ReopenPayrollMonth;
 using Production.Api.Endpoints.Payroll.SetPayrollEmbroidery;
 using Production.Api.Endpoints.Payroll.SetPayrollIssued;
@@ -31,6 +32,7 @@ internal static class PayrollEndpoints
         SetPayrollEmbroideryEndpoint.Map(group);
         CreatePayrollPaymentEndpoint.Map(group);
         VoidPayrollPaymentEndpoint.Map(group);
+        ImportPayrollPaymentsEndpoint.Map(group);
         CreatePayrollAdjustmentEndpoint.Map(group);
         VoidPayrollAdjustmentEndpoint.Map(group);
         SetPayrollIssuedEndpoint.Map(group);

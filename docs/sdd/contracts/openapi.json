@@ -5204,6 +5204,60 @@
         }
       }
     },
+    "/api/production/orders/{id}/items/{itemId}/shipments/confirm": {
+      "post": {
+        "tags": [
+          "ProductionOrderTracking"
+        ],
+        "summary": "Give an old «Фактично відвантажено» without pieces its real quantity",
+        "description": "Only while the item is shipped by its stage and no shipment is on record; 409 otherwise. The stage stays and no stock moves.",
+        "operationId": "confirmProductionShipment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmProductionShipmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/production/orders/{id}/shipments/{shipmentId}": {
       "delete": {
         "tags": [
@@ -6560,6 +6614,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PayrollMonthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/production/payroll/payments/import": {
+      "post": {
+        "tags": [
+          "Payroll"
+        ],
+        "summary": "Moves the payments of the old «Цех» (Admin); nothing is saved unless every row is fine",
+        "description": "Each payment keeps its worker, month, day, kind, amount and comment; a repeat of the file skips payments already moved. A closed month refuses its rows.",
+        "operationId": "importPayrollPayments",
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollPaymentImportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollPaymentImportResult"
                 }
               }
             }
@@ -19950,6 +20046,35 @@
           },
           "ru": {
             "type": "string"
+          }
+        }
+      },
+      "ConfirmProductionShipmentInput": {
+        "required": [
+          "version",
+          "quantity",
+          "shippedOn",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shippedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -33467,6 +33592,162 @@
           },
           "permissions": {
             "$ref": "#/components/schemas/PayrollPermissionsResponse"
+          }
+        }
+      },
+      "PayrollPaymentImportInput": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollPaymentImportRow"
+            }
+          }
+        }
+      },
+      "PayrollPaymentImportLine": {
+        "required": [
+          "legacyId",
+          "employeeName",
+          "month",
+          "paidOn",
+          "amount",
+          "action",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "legacyId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "action": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PayrollPaymentImportResult": {
+        "required": [
+          "dryRun",
+          "created",
+          "unchanged",
+          "errors",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollPaymentImportLine"
+            }
+          }
+        }
+      },
+      "PayrollPaymentImportRow": {
+        "required": [
+          "legacyId",
+          "employeeName",
+          "month",
+          "paidOn",
+          "kind",
+          "amount",
+          "comment",
+          "at",
+          "voidedAt",
+          "voidReason"
+        ],
+        "type": "object",
+        "properties": {
+          "legacyId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "month": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "voidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "voidReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
