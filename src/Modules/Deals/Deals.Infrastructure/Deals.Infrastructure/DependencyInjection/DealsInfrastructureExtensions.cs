@@ -1,7 +1,9 @@
 using BuildingBlocks.Infrastructure.Database;
 using Deals.Application.Abstractions;
 using Deals.Application.Abstractions.Counterparties;
+using Deals.Application.Abstractions.Identity;
 using Deals.Infrastructure.Adapters.Counterparties;
+using Deals.Infrastructure.Adapters.Identity;
 using Deals.Infrastructure.Persistence;
 using Deals.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,7 @@ public static class DealsInfrastructureExtensions
         services.AddScoped<IDatabaseMigrator, DbMigrator<DealsDbContext>>();
         services.AddScoped<IDealRepository, DealRepository>();
         services.AddScoped<IDealCustomerLookup, DealCustomerLookup>();
+        services.AddScoped<IDealStaffLookup, DealStaffLookup>();
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddDealsKeepinCrmImport(configuration);

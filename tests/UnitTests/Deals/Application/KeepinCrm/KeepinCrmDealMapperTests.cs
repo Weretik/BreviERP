@@ -9,6 +9,7 @@ namespace UnitTests.Deals.Application.KeepinCrm;
 public sealed class KeepinCrmDealMapperTests
 {
     private static readonly DateTimeOffset Fallback = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly KeepinCrmResponsibleMatcher NoStaff = new([]);
 
     [Test]
     public void Missing_title_total_and_creation_time_get_safe_values()
@@ -16,7 +17,7 @@ public sealed class KeepinCrmDealMapperTests
         var agreement = Agreement(9, title: null, total: null, jobs: [Job("Книга", 2m, 10m), Job("Ручка", 1m, 5m)])
             with { CreatedAt = null, Currency = null };
 
-        var (details, lines) = KeepinCrmDealMapper.Map(agreement, null, Fallback).Value;
+        var (details, lines) = KeepinCrmDealMapper.Map(agreement, null, NoStaff, Fallback).Value;
 
         Assert.Multiple(() =>
         {
@@ -34,7 +35,7 @@ public sealed class KeepinCrmDealMapperTests
         var agreement = Agreement(1, title: new string('т', 900), stage: new string('е', 400),
             clientName: new string('к', 400), jobs: [Job(new string('р', 700))]);
 
-        var mapped = KeepinCrmDealMapper.Map(agreement, null, Fallback);
+        var mapped = KeepinCrmDealMapper.Map(agreement, null, NoStaff, Fallback);
 
         Assert.Multiple(() =>
         {
@@ -51,7 +52,7 @@ public sealed class KeepinCrmDealMapperTests
     {
         var id = Guid.NewGuid();
 
-        var (details, _) = KeepinCrmDealMapper.Map(Agreement(1), new KeepinCrmCustomerMatch(id, "ТОВ «Брев»"), Fallback).Value;
+        var (details, _) = KeepinCrmDealMapper.Map(Agreement(1), new KeepinCrmCustomerMatch(id, "ТОВ «Брев»"), NoStaff, Fallback).Value;
 
         Assert.That((details.Customer.PublicId, details.Customer.Name), Is.EqualTo(((Guid?)id, "ТОВ «Брев»")));
     }
@@ -61,7 +62,7 @@ public sealed class KeepinCrmDealMapperTests
     {
         var agreement = Agreement(1, jobs: [new KeepinCrmAgreementJob("Куртка", null, null, 250m, null)]);
 
-        var line = KeepinCrmDealMapper.Map(agreement, null, Fallback).Value.Lines.Single();
+        var line = KeepinCrmDealMapper.Map(agreement, null, NoStaff, Fallback).Value.Lines.Single();
 
         Assert.That((line.Quantity, line.Total), Is.EqualTo((1m, 250m)));
     }
@@ -69,7 +70,7 @@ public sealed class KeepinCrmDealMapperTests
     [Test]
     public void A_bad_currency_is_an_error()
     {
-        var mapped = KeepinCrmDealMapper.Map(Agreement(1) with { Currency = "гривня" }, null, Fallback);
+        var mapped = KeepinCrmDealMapper.Map(Agreement(1) with { Currency = "гривня" }, null, NoStaff, Fallback);
 
         Assert.That(mapped.Error, Is.EqualTo(DealErrors.CurrencyInvalid));
     }

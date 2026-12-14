@@ -2,12 +2,12 @@ namespace Deals.Application.Features.Deals.Commands.Shared;
 
 /// <summary>
 /// Turns a <see cref="DealInput"/> into the deal's value objects (DEAL-002 D3): Brevi lines priced as quantity × price, the
-/// deal's sum the sum of its lines when it has any, else the typed sum.
+/// deal's sum the sum of its lines when it has any, else the typed sum; the retro bonus is checked against that sum.
 /// </summary>
 public static class DealDraft
 {
     public static DomainResult<(DealDetails Details, IReadOnlyList<DealLineContent> Lines)> Build(DealInput input,
-        DealCustomer customer, DateTimeOffset openedAt)
+        DealCustomer customer, DealResponsible responsible, DateTimeOffset openedAt)
     {
         ArgumentNullException.ThrowIfNull(input);
         var lines = new List<DealLineContent>(input.Lines.Count);
@@ -21,8 +21,8 @@ public static class DealDraft
         var total = DealTotal.Create(lines.Count > 0 ? lines.Sum(x => x.Total) : input.Total, input.Currency);
         if (total.IsFailure) return total.Error!;
 
-        var details = DealDetails.Create(input.Title, customer, input.ResponsibleName, input.FunnelName,
-            input.StageName, total.Value, input.Comment, input.Result, input.OpenedAt ?? openedAt, input.ClosedAt);
+        var details = DealDetails.Create(input.Title, customer, responsible, input.FunnelName, input.StageName,
+            total.Value, input.RetroBonus, input.Comment, input.Result, input.OpenedAt ?? openedAt, input.ClosedAt);
         if (details.IsFailure) return details.Error!;
         return (details.Value, lines);
     }

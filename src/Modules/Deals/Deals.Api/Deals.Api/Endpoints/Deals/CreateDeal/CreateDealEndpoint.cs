@@ -14,7 +14,9 @@ internal static class CreateDealEndpoint
                              "(customerId required; 404 when there is no such active client). Lines are priced " +
                              "quantity × price; with lines the deal's total is their sum, without lines the typed " +
                              "total. No openedAt means now. `requestId` is new for every form: a repeat returns the " +
-                             "first deal (200), the same id with other data answers 409.")
+                             "first deal (200), the same id with other data answers 409. DEAL-003: responsibleUserId is an " +
+                             "active Manager or Admin (404 otherwise), stageName one of «Етапи угод» (400 otherwise), " +
+                             "retroBonus from 0 to the total (400 otherwise).")
             .Produces<DealDetailDto>(StatusCodes.Status201Created)
             .Produces<DealDetailDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)

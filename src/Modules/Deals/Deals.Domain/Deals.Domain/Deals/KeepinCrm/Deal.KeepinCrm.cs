@@ -44,7 +44,9 @@ public sealed partial class Deal
 
     /// <summary>
     /// Brings the deal in line with a newer KeepinCRM snapshot: fields and lines; the lines are replaced as a whole.
-    /// An unchanged snapshot touches nothing, not even <see cref="UpdatedAt"/>; a deal changed in Brevi is left as it is.
+    /// An unchanged snapshot touches nothing, not even <see cref="UpdatedAt"/>; a deal deleted in Brevi stays deleted; a
+    /// deal changed in Brevi is left as it is, except that a responsible typed only as a name gets the employee the
+    /// snapshot matched to the same name (DEAL-003 D3).
     /// </summary>
     public DomainResult<KeepinCrmDealRefresh> RefreshFromKeepinCrm(DateTimeOffset? keepinCrmUpdatedAt, DealDetails details,
         IReadOnlyList<DealLineContent> lines, DateTimeOffset now)
@@ -52,11 +54,24 @@ public sealed partial class Deal
         ArgumentNullException.ThrowIfNull(lines);
         var check = CheckLines(lines);
         if (check.IsFailure) return check.Error!;
-        if (IsChangedInBrevi) return KeepinCrmDealRefresh.ChangedInBrevi;
+        if (IsDeleted) return KeepinCrmDealRefresh.DeletedInBrevi;
+        if (IsChangedInBrevi)
+        {
+            LinkResponsible(details.Responsible, now);
+            return KeepinCrmDealRefresh.ChangedInBrevi;
+        }
 
         if (!Apply(details, lines, now)) return KeepinCrmDealRefresh.Unchanged;
         KeepinCrmUpdatedAt = keepinCrmUpdatedAt?.ToUniversalTime();
         KeepinCrmSyncedVersion = Version;
         return KeepinCrmDealRefresh.Updated;
+    }
+
+    private void LinkResponsible(ValueObjects.DealResponsible responsible, DateTimeOffset now)
+    {
+        if (ResponsibleUserId is not null || responsible.UserId is null || ResponsibleName != responsible.Name) return;
+        ResponsibleUserId = responsible.UserId;
+        UpdatedAt = now;
+        Version++;
     }
 }

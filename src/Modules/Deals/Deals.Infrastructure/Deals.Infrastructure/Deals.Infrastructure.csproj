@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\Deals.Domain\Deals.Domain\Deals.Domain.csproj" />
     <ProjectReference Include="..\..\Deals.Contracts\Deals.Contracts\Deals.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Counterparties\Counterparties.Contracts\Counterparties.Contracts\Counterparties.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Identity\Identity.Contracts\Identity.Contracts\Identity.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

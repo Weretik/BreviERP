@@ -7,17 +7,18 @@ public sealed record CreateDealRequest(
     Guid? RequestId,
     string Title,
     Guid? CustomerId,
-    string? ResponsibleName,
+    int? ResponsibleUserId,
     string? FunnelName,
     string? StageName,
     decimal Total,
     string? Currency,
+    decimal RetroBonus,
     string? Comment,
     string? Result,
     DateTimeOffset? OpenedAt,
     DateTimeOffset? ClosedAt,
     IReadOnlyList<DealLineInput> Lines)
 {
-    public DealInput ToInput() => new(Title, CustomerId, ResponsibleName, FunnelName, StageName, Total, Currency,
-        Comment, Result, OpenedAt, ClosedAt, Lines);
+    public DealInput ToInput() => new(Title, CustomerId, ResponsibleUserId, FunnelName, StageName, Total, Currency,
+        RetroBonus, Comment, Result, OpenedAt, ClosedAt, Lines);
 }

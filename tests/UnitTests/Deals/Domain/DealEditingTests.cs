@@ -51,8 +51,8 @@ public sealed class DealEditingTests
     [Test]
     public void Create_needs_a_client_a_sum_not_below_zero_and_closed_not_before_opened()
     {
-        var closedEarly = DealDetails.Create("Угода", DealCustomer.Create(Client, "Клієнт").Value, null, null, null,
-            DealTotal.Create(0m, null).Value, null, null, Now, Now.AddDays(-1)).Value;
+        var closedEarly = DealDetails.Create("Угода", DealCustomer.Create(Client, "Клієнт").Value, default, null, null,
+            DealTotal.Create(0m, null).Value, 0m, null, null, Now, Now.AddDays(-1)).Value;
         Assert.Multiple(() =>
         {
             Assert.That(Deal.Create(Details(customerId: null), [], null, Now).Error, Is.EqualTo(DealErrors.CustomerRequired));

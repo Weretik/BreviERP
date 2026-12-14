@@ -11,8 +11,8 @@ public static class DealCards
         var row = await db.Deals.AsNoTracking().Where(x => x.Id == id)
             .Select(x => new
             {
-                x.Id, x.Title, x.CustomerPublicId, x.CustomerName, x.ResponsibleName, x.FunnelName, x.StageName,
-                x.Total.Amount, x.Total.Currency, x.Comment, x.Result, x.OpenedAt, x.ClosedAt, x.KeepinCrmAgreementId,
+                x.Id, x.Title, x.CustomerPublicId, x.CustomerName, x.ResponsibleUserId, x.ResponsibleName, x.FunnelName,
+                x.StageName, x.Total.Amount, x.Total.Currency, x.RetroBonus, x.Comment, x.Result, x.OpenedAt, x.ClosedAt, x.KeepinCrmAgreementId,
                 x.KeepinCrmUpdatedAt, x.CreatedAt, x.UpdatedAt, x.Version, x.KeepinCrmSyncedVersion,
                 Lines = x.Lines.OrderBy(l => l.Position)
                     .Select(l => new DealLineDto(l.Position, l.Title, l.Sku, l.Quantity, l.Price, l.Total)).ToList()
@@ -22,7 +22,8 @@ public static class DealCards
 
         var changedInBrevi = row.KeepinCrmSyncedVersion is { } synced && synced != row.Version;
         return new DealDetailDto(row.Id.Value, row.Title, row.CustomerPublicId, row.CustomerName,
-            row.ResponsibleName, row.FunnelName, row.StageName, row.Amount, row.Currency, row.Comment, row.Result,
+            row.ResponsibleUserId?.Value, row.ResponsibleName, row.FunnelName, row.StageName, row.Amount, row.Currency,
+            row.RetroBonus, row.Amount - row.RetroBonus, row.Comment, row.Result,
             row.OpenedAt, row.ClosedAt, row.KeepinCrmAgreementId?.Value, row.KeepinCrmUpdatedAt, row.CreatedAt,
             row.UpdatedAt, row.Version, changedInBrevi, row.Lines);
     }

@@ -15,6 +15,7 @@ DELETE api/crm/quote-intro-templates/{id:long} | deleteCrmQuoteIntroTemplate | p
 DELETE api/crm/quotes/legacy-archive | purgeCrmLegacyArchivedQuotes | policy:access:quotes,policy:access:quotes:delete
 DELETE api/crm/quotes/{id:long} | deleteCrmQuote | policy:access:quotes,policy:access:quotes:delete
 DELETE api/crm/tasks/{id:long} | deleteCrmTask | policy:access:manager-tasks
+DELETE api/deals/{id:guid} | deleteDeal | policy:access:deals,action:delete
 DELETE api/media/files/{id:int} | deleteMediaFile | policy:access:media
 DELETE api/media/folders/{id:int} | deleteMediaFolder | policy:access:media
 DELETE api/production/fabric-norms/{modelCode} | deleteFabricNorm | policy:access:fabric-norms
@@ -125,6 +126,7 @@ GET api/crm/tasks/{id:long} | getCrmTask | policy:access:tasks
 GET api/deals | getDeals | policy:access:deals
 GET api/deals/options | getDealOptions | policy:access:deals
 GET api/deals/{id:guid} | getDeal | policy:access:deals
+GET api/deals/{id:guid}/links | getDealLinks | policy:access:deals
 GET api/media/files | searchMediaFiles | policy:access:media|model-passports
 GET api/media/files/{id:int} | getMediaFile | policy:access:media|model-passports
 GET api/media/files/{id:int}/content | getMediaFileContent | policy:access:media|model-passports,rate-limit:Upload
@@ -440,6 +442,7 @@ PUT api/crm/tasks/{id:long} | editCrmTask | policy:access:manager-tasks
 PUT api/crm/tasks/{id:long}/status | changeCrmTaskStatus | policy:access:tasks
 PUT api/crm/tasks/{id:long}/steps/{stepId:long} | markCrmTaskStep | policy:access:tasks
 PUT api/crm/tasks/{id:long}/urgent | setCrmTaskUrgent | policy:access:manager-tasks
+PUT api/deals/stages | saveDealStages | policy:access:deals,action:edit
 PUT api/deals/{id:guid} | editDeal | policy:access:deals,action:edit
 PUT api/media/files/{id:int} | updateMediaFile | policy:access:media
 PUT api/media/folders/{id:int} | updateMediaFolder | policy:access:media

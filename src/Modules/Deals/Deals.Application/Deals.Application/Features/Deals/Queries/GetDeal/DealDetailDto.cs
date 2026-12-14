@@ -4,6 +4,9 @@ namespace Deals.Application.Features.Deals.Queries.GetDeal;
 /// <param name="CustomerId">Public id of the client in «Клієнти»; null when KeepinCRM's client is not in Brevi.</param>
 /// <param name="KeepinCrmUpdatedAt">When KeepinCRM last changed the deal, as of the last import.</param>
 /// <param name="UpdatedAt">When the deal last changed in Brevi (an edit or an import).</param>
+/// <param name="ResponsibleUserId">The Brevi employee responsible; null for a KeepinCRM name that matched no one.</param>
+/// <param name="RetroBonus">Retro bonus in the deal's currency (DEAL-003 D1).</param>
+/// <param name="SalaryBase">The sum the manager's salary is counted from: <paramref name="Total"/> without the retro bonus.</param>
 /// <param name="Version">Send it back with «Редагувати»; a stale one answers 409 (DEAL-002 R-03).</param>
 /// <param name="ChangedInBrevi">An imported deal changed in Brevi: KeepinCRM no longer refreshes it (DEAL-002 D4).</param>
 public sealed record DealDetailDto(
@@ -11,11 +14,14 @@ public sealed record DealDetailDto(
     string Title,
     Guid? CustomerId,
     string? CustomerName,
+    int? ResponsibleUserId,
     string? ResponsibleName,
     string? FunnelName,
     string? StageName,
     decimal Total,
     string Currency,
+    decimal RetroBonus,
+    decimal SalaryBase,
     string? Comment,
     string? Result,
     DateTimeOffset OpenedAt,
