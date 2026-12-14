@@ -7255,6 +7255,70 @@
         }
       }
     },
+    "/api/production/orders/{id}/items/{itemId}/work/recalculate": {
+      "post": {
+        "tags": [
+          "ProductionWork"
+        ],
+        "summary": "«Перерахувати»: work of an item in open payroll months takes the item's current sewing rate",
+        "description": "Admin and the head of the workshop, on an order that is not deleted. Records of closed payroll months keep their rate; cancelled records are left alone. A repeat finds nothing to change and returns the same «Робота». 409 when the item has no rate.",
+        "operationId": "recalculateProductionWork",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionItemWorkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/production/work/import": {
       "post": {
         "tags": [
@@ -35805,7 +35869,10 @@
           "cut",
           "rows",
           "canRecord",
-          "cannotRecord"
+          "cannotRecord",
+          "staleRateRows",
+          "closedRateRows",
+          "canRecalculate"
         ],
         "type": "object",
         "properties": {
@@ -35857,6 +35924,17 @@
               "null",
               "string"
             ]
+          },
+          "staleRateRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closedRateRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canRecalculate": {
+            "type": "boolean"
           }
         }
       },

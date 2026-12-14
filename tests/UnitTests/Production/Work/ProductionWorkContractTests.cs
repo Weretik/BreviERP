@@ -10,7 +10,7 @@ using Production.Application.Features.Work.Queries.GetWorkChoices;
 using Production.Application.Features.Work.Queries.GetWorkLog;
 using Production.Application.Features.Work.Shared;
 
-namespace UnitTests.Production.Payroll;
+namespace UnitTests.Production.Work;
 
 /// <summary>Work log and forecast types and operations match the generated contract docs/sdd/contracts/openapi.json (PRD-005).</summary>
 public sealed class ProductionWorkContractTests
@@ -25,7 +25,7 @@ public sealed class ProductionWorkContractTests
         Assert.Multiple(() =>
         {
             Assert.That(policies, Is.EqualTo(new[] { "access:work-log", "access:forecast" }));
-            Assert.That(operations, Has.Length.EqualTo(8));
+            Assert.That(operations, Has.Length.EqualTo(9));
             Assert.That(ApiContract.OperationIds, Is.SupersetOf(operations));
         });
     }

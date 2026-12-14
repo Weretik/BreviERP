@@ -19,7 +19,7 @@ using Production.Application.Features.Work.Shared;
 using Production.Application.Features.Orders.Shared.Responses;
 using UnitTests.Production.Orders;
 
-namespace UnitTests.Production.Payroll;
+namespace UnitTests.Production.Work;
 
 /// <summary>«Журнал робіт» and «Прогноз пошиття» (PRD-005).</summary>
 public sealed class ProductionWorkHandlerTests

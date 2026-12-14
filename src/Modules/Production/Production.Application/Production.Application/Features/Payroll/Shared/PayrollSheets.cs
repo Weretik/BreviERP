@@ -70,7 +70,7 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
     private sealed record PayrollSources(
         Dictionary<WorkshopEmployeeId, WorkshopEmployee> Employees,
         List<ProductionWork> Work,
-        Dictionary<ProductionItemId, (int OrderNumber, string ModelName, decimal? SewingRate)> Items,
+        Dictionary<ProductionItemId, (int OrderNumber, string ModelName)> Items,
         List<(DateOnly WorkDate, WorkshopEmployeeId EmployeeId, int Minutes)> Time,
         List<PayrollPayment> Payments,
         List<PayrollAdjustment> Adjustments,
@@ -87,9 +87,9 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
             .ToListAsync(cancellationToken);
         var orderIds = work.Select(x => x.OrderId).Distinct().ToList();
         var items = (await db.Orders.AsNoTracking().Where(x => orderIds.Contains(x.Id))
-                .SelectMany(o => o.Items, (o, i) => new { i.Id, o.Number, i.ModelName, i.SewingRate })
+                .SelectMany(o => o.Items, (o, i) => new { i.Id, o.Number, i.ModelName })
                 .ToListAsync(cancellationToken))
-            .ToDictionary(x => x.Id, x => (x.Number, x.ModelName, x.SewingRate));
+            .ToDictionary(x => x.Id, x => (x.Number, x.ModelName));
         var time = (await db.TimeEntries.AsNoTracking()
                 .Where(x => x.WorkDate >= from && x.WorkDate < to)
                 .Select(x => new { x.WorkDate, x.EmployeeId, x.Minutes })
@@ -124,8 +124,9 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
             ? new PayrollPersonResponse(e.Id.Value, e.FullName, true)
             : stitches > 0 && chief is not null ? chief with { IsAssigned = false } : null;
 
-        decimal RateOf(ProductionWork x) =>
-            items.TryGetValue(x.ItemId, out var item) && item.SewingRate is > 0 ? item.SewingRate.Value : x.Rate;
+        // The rate kept with the record, the same «Робота» shows; a changed item rate reaches an open month only through
+        // «Перерахувати» (PRD-D71), and a closed month keeps its calculation (PRD-D72).
+        static decimal RateOf(ProductionWork x) => x.Rate;
 
         var result = PayrollCalculation.Calculate(new PayrollInputs(
             [.. employees.Values.Where(x => x.IsActive).Select(x => x.Id).Concat(minutes.Keys)],

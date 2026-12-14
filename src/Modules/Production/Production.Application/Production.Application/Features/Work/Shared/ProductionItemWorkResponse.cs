@@ -2,6 +2,9 @@ namespace Production.Application.Features.Work.Shared;
 
 /// <summary>«Робота» of an item: how much is sewn and cut of the plan, and every record.</summary>
 /// <param name="CannotRecord">Why work cannot be recorded now, or null when it can.</param>
+/// <param name="StaleRateRows">Records of open payroll months whose rate differs from the item's rate (PRD-D71).</param>
+/// <param name="ClosedRateRows">Records of closed months with another rate: they keep it (PRD-D72).</param>
+/// <param name="CanRecalculate">The person may «Перерахувати» the stale records.</param>
 public sealed record ProductionItemWorkResponse(
     int OrderId,
     int ItemId,
@@ -13,4 +16,7 @@ public sealed record ProductionItemWorkResponse(
     int Cut,
     IReadOnlyList<ProductionWorkResponse> Rows,
     bool CanRecord,
-    string? CannotRecord);
+    string? CannotRecord,
+    int StaleRateRows,
+    int ClosedRateRows,
+    bool CanRecalculate);

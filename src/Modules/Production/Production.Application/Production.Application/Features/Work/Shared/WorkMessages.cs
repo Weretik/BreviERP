@@ -5,6 +5,7 @@ internal static class WorkMessages
     public const string CannotSee = "Журнал робіт бачать начальник цеху й адміністратор.";
     public const string CannotRecord = "Фіксувати роботу може начальник цеху або адміністратор у завданні «Нове».";
     public const string CannotImport = "Переносити журнал старого «Цеху» може лише адміністратор.";
+    public const string CannotRecalculate = "Перераховувати роботу може начальник цеху або адміністратор.";
     public const string NotNew = "Завдання вже не «Нове»: роботу не фіксуємо.";
     public const string NoRate = "У позиції немає розцінки пошиття. Вкажіть її в картці позиції перед обліком роботи.";
     public const string EmployeeNotFound = "Працівника немає серед тих, хто працює.";
