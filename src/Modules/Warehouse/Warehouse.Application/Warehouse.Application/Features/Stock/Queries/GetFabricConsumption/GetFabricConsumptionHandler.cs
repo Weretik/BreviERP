@@ -40,7 +40,8 @@ public sealed class GetFabricConsumptionHandler(IWarehouseDbContext db, IWarehou
         var rows = movements.GroupBy(x => x.StockId).Select(g =>
             {
                 var line = lines[g.Key];
-                var issues = g.Where(x => Effective(x) == FabricMovementKind.Issue).ToList();
+                // A return to the stock takes back part of an issue to a task (PRD-D74).
+                var issues = g.Where(x => Effective(x) is FabricMovementKind.Issue or FabricMovementKind.Return).ToList();
                 var issued = -issues.Sum(x => x.Delta);
                 var toTasks = -issues.Where(ToTask).Sum(x => x.Delta);
                 decimal? value = query.Actor.SeesStockValue && prices.TryGetValue(line.FabricCode, out var price)

@@ -1701,6 +1701,80 @@
         }
       }
     },
+    "/api/warehouse/orders/{id}/items/{itemId}/fabric-returns": {
+      "post": {
+        "tags": [
+          "OrderItemFabric"
+        ],
+        "summary": "«Повернення на склад»: unused fabric of an item comes back to its pair",
+        "description": "Admin and the head of the workshop; the order may be closed. Never more than the item got of that pair and did not return yet (400). The operationId makes a repeat return nothing twice. Returns the item's «Тканина».",
+        "operationId": "returnItemFabric",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnItemFabricInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionItemFabricResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/reports/plan-fact": {
       "get": {
         "tags": [
@@ -25518,7 +25592,11 @@
           "stockId",
           "stockMeters",
           "stockAvailable",
-          "missing"
+          "missing",
+          "returned",
+          "consumed",
+          "cutPlan",
+          "overuse"
         ],
         "type": "object",
         "properties": {
@@ -25566,6 +25644,22 @@
             "format": "double"
           },
           "missing": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "consumed": {
+            "type": "number",
+            "format": "double"
+          },
+          "cutPlan": {
+            "type": "number",
+            "format": "double"
+          },
+          "overuse": {
             "type": "number",
             "format": "double"
           }
@@ -30103,6 +30197,40 @@
             "items": {
               "$ref": "#/components/schemas/ItemCompositionRowResponse"
             }
+          }
+        }
+      },
+      "ItemPairFlowResponse": {
+        "required": [
+          "fabricCode",
+          "colorKey",
+          "color",
+          "issued",
+          "returned",
+          "consumed"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricCode": {
+            "type": "string"
+          },
+          "colorKey": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "issued": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "consumed": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -35640,7 +35768,11 @@
           "plan",
           "issued",
           "issues",
-          "canIssue"
+          "canIssue",
+          "cut",
+          "returned",
+          "pairs",
+          "canReturn"
         ],
         "type": "object",
         "properties": {
@@ -35715,6 +35847,23 @@
             }
           },
           "canIssue": {
+            "type": "boolean"
+          },
+          "cut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPairFlowResponse"
+            }
+          },
+          "canReturn": {
             "type": "boolean"
           }
         }
@@ -44063,6 +44212,43 @@
           "expectedRevision": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ReturnItemFabricInput": {
+        "required": [
+          "operationId",
+          "fabricCode",
+          "color",
+          "meters",
+          "returnedOn",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fabricCode": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

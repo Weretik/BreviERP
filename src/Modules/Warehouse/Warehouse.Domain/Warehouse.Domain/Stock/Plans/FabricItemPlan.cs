@@ -44,6 +44,10 @@ public sealed class FabricItemPlanPart
     public decimal Meters { get; private set; }
 
     public FabricPlanKey Key => new(FabricCode, ColorKey);
+
+    /// <summary>The same norm per product for another quantity, in hundredths, half up.</summary>
+    internal void Scale(int from, int to) =>
+        Meters = decimal.Round(Meters * to / from, 2, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>
@@ -91,6 +95,18 @@ public sealed class FabricItemPlan : IAggregateRoot
     {
         Replace(quantity, parts, actorName, now);
         Version++;
+    }
+
+    /// <summary>
+    /// The item's quantity changed after the first issue (PRD-D75): the plan keeps its norm per product and follows the
+    /// new quantity; the version stays, because the parts are the same. Issues already made keep their plan.
+    /// </summary>
+    public bool Rescale(int quantity)
+    {
+        if (quantity <= 0 || quantity == Quantity) return false;
+        foreach (var part in _parts) part.Scale(Quantity, quantity);
+        Quantity = quantity;
+        return true;
     }
 
     private void Replace(int quantity, IEnumerable<FabricItemPlanPart> parts, string actorName, DateTimeOffset now)

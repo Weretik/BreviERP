@@ -22,7 +22,13 @@ public enum FabricMovementKind
     Adjustment = 4,
 
     /// <summary>«Сторно»: takes back another movement.</summary>
-    Reversal = 5
+    Reversal = 5,
+
+    /// <summary>
+    /// «Повернення на склад»: fabric issued to an order item that was not used comes back (PRD-D74); positive, always
+    /// with the item.
+    /// </summary>
+    Return = 6
 }
 
 /// <summary>What a movement says besides its amount.</summary>

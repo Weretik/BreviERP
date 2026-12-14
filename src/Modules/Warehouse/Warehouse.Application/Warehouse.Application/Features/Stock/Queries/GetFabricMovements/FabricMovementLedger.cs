@@ -84,7 +84,8 @@ internal static class FabricMovementLedger
         FabricMovementFilter.Receipt => x => x.Kind == FabricMovementKind.Receipt,
         FabricMovementFilter.Issue => x => x.Kind == FabricMovementKind.Issue,
         FabricMovementFilter.Opening => x => x.Kind == FabricMovementKind.Opening && !x.IsReversed && !x.IsVoided,
-        FabricMovementFilter.ItemIssue => x => x.Kind == FabricMovementKind.Issue && x.ItemId != null,
+        FabricMovementFilter.ItemIssue => x =>
+            (x.Kind == FabricMovementKind.Issue || x.Kind == FabricMovementKind.Return) && x.ItemId != null,
         FabricMovementFilter.OneOffIssue => x => x.Kind == FabricMovementKind.Issue && x.ItemId == null,
         FabricMovementFilter.Adjustment => x => x.Kind == FabricMovementKind.Adjustment,
         FabricMovementFilter.Cancelled => x => x.IsVoided || x.IsReversed || x.Kind == FabricMovementKind.Reversal,
@@ -97,7 +98,7 @@ internal static class FabricMovementLedger
         FabricMovementFilter.Receipt => x.Kind == FabricMovementKind.Receipt,
         FabricMovementFilter.Issue => x.Kind == FabricMovementKind.Issue,
         FabricMovementFilter.Opening => x.Kind == FabricMovementKind.Opening && !x.IsReversed && !x.IsVoided,
-        FabricMovementFilter.ItemIssue => x.Kind == FabricMovementKind.Issue && x.HasItem,
+        FabricMovementFilter.ItemIssue => x.Kind is FabricMovementKind.Issue or FabricMovementKind.Return && x.HasItem,
         FabricMovementFilter.OneOffIssue => x.Kind == FabricMovementKind.Issue && !x.HasItem,
         FabricMovementFilter.Adjustment => x.Kind == FabricMovementKind.Adjustment,
         FabricMovementFilter.Cancelled => x.IsVoided || x.IsReversed || x.Kind == FabricMovementKind.Reversal,

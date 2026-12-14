@@ -37,6 +37,7 @@ public sealed class FabricMovementActivity : IActivityDescriber
         FabricMovementKind.Opening => "Початковий залишок",
         FabricMovementKind.Receipt => "Прихід",
         FabricMovementKind.Issue => "Видача",
+        FabricMovementKind.Return => "Повернення на склад",
         FabricMovementKind.Adjustment => "Коригування",
         _ => "Сторно",
     };

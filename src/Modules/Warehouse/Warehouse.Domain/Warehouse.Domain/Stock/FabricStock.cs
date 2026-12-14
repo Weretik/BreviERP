@@ -74,8 +74,8 @@ public sealed class FabricStock : IAggregateRoot
     }
 
     /// <summary>
-    /// «Початковий залишок» (the first movement, zero allowed), «Прихід» (positive), «Видача» (negative, may leave the
-    /// balance below zero) or «Уточнення» (any non-zero change).
+    /// «Початковий залишок» (the first movement, zero allowed), «Прихід» and «Повернення на склад» (positive), «Видача»
+    /// (negative, may leave the balance below zero) or «Уточнення» (any non-zero change).
     /// </summary>
     public FabricMovement Move(FabricMovementKind kind, decimal delta, FabricMovementDetails details, string actorName,
         DateTimeOffset now)
@@ -83,7 +83,8 @@ public sealed class FabricStock : IAggregateRoot
         if (kind is FabricMovementKind.Reversal) throw new ArgumentException("Use Reverse.", nameof(kind));
         if (kind == FabricMovementKind.Opening && (HasMovements || delta < 0))
             throw new InvalidOperationException("Opening balance is only the first movement.");
-        if (kind == FabricMovementKind.Receipt && delta <= 0 || kind == FabricMovementKind.Issue && delta >= 0 ||
+        if (kind is FabricMovementKind.Receipt or FabricMovementKind.Return && delta <= 0 ||
+            kind == FabricMovementKind.Issue && delta >= 0 ||
             kind == FabricMovementKind.Adjustment && delta == 0)
             throw new ArgumentOutOfRangeException(nameof(delta));
         return Add(kind, delta, details, actorName, now, null, null);
@@ -134,7 +135,7 @@ public sealed class FabricStock : IAggregateRoot
         var signed = state.IsVoided ? state.Delta == 0 : movement.Kind switch
         {
             FabricMovementKind.Opening => state.Delta >= 0,
-            FabricMovementKind.Receipt => state.Delta > 0,
+            FabricMovementKind.Receipt or FabricMovementKind.Return => state.Delta > 0,
             FabricMovementKind.Issue => state.Delta < 0,
             _ => state.Delta != 0
         };

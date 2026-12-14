@@ -30,6 +30,9 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
             .GroupBy(x => (Code: FabricAliases.Canonical(x.Part.FabricCode), x.Part.ColorKey))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Reserved));
         var active = issues.Where(x => !x.IsReversed).SelectMany(x => x.Lines).ToList();
+        var flows = await ItemFabricFlow.ForItemAsync(db, item.ItemId, cancellationToken);
+        var cut = Math.Min(Math.Max(1, planned.Quantity),
+            issues.Where(x => !x.IsReversed).Sum(x => x.IssuedQuantity ?? 0));
 
         var rows = parts.Select(x =>
         {
@@ -37,14 +40,22 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
             var mine = item.IsOpen ? x.Reserved : 0m;
             var issued = active.Where(l => l.Plan == x.Part.Key).Sum(l => l.Meters);
             var stock = pair.Meters;
+            var returned = flows.Where(f => f.FabricCode == pair.Code && f.ColorKey == pair.ColorKey).Sum(f => f.Returned);
+            var consumed = issued - returned;
+            var cutPlan = cut >= planned.Quantity ? x.Part.Meters
+                : FabricItemPlan.ComparisonPlan(x.Part.Meters, cut, Math.Max(1, planned.Quantity));
             return new FabricPlanPartResponse(x.Part.FabricCode, x.Part.Color, x.Part.ColorKey, x.Part.Layer.ToString(),
                 x.Part.Meters, x.Covered, issued, mine, pair.Lines.FirstOrDefault()?.Id.Value, stock,
-                stock - held.GetValueOrDefault((pair.Code, pair.ColorKey)), Math.Max(0m, x.Part.Meters - x.Covered));
+                stock - held.GetValueOrDefault((pair.Code, pair.ColorKey)), Math.Max(0m, x.Part.Meters - x.Covered),
+                returned, consumed, cutPlan, cut > 0 ? Math.Max(0m, consumed - cutPlan) : 0m);
         }).ToList();
         return new ProductionItemFabricResponse(item.OrderId, item.ItemId, item.OrderNumber, item.ClientName,
             item.ModelName, item.OrderVersion, item.IsOpen, item.FabricCode, item.FabricName, planned.Quantity,
             item.HasNorm, plan?.Version ?? 0, ItemPlans.Missing(planned), rows, active.Sum(x => x.Meters),
-            issues.Select(Map).ToList(), actor.CanIssueFabric(item));
+            issues.Select(Map).ToList(), actor.CanIssueFabric(item), cut, flows.Sum(x => x.Returned),
+            flows.Select(x => new ItemPairFlowResponse(x.FabricCode, x.ColorKey, x.Color, x.Issued, x.Returned, x.Consumed))
+                .ToList(),
+            actor.CanMoveStock);
     }
 
     private static FabricIssueResponse Map(FabricIssue x) => new(x.Id.Value, x.IssuedOn, x.Note, x.CreatedByName,
