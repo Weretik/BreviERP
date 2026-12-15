@@ -1,6 +1,6 @@
 # CLI-001 Personal access tokens for the admin CLI
 
-**Status:** draft 2026-12-15, awaits the owner's acceptance of D3. **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
+**Status:** accepted 2026-12-15 (D3 chosen by the owner); stage 1 not started. **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
 
 ## Goal
 
@@ -21,7 +21,7 @@ Out: scopes narrower than the person's rights (revisit per ADR-0026); device sig
 | --- | --- |
 | D1 | Sign-in with `Authorization: Bearer brv_<43 base64url chars>` (32 random bytes). A policy scheme sends a request with that header to the token scheme and every other request to the cookie scheme ([ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md)). |
 | D2 | The token handler builds the same claims as a cookie sign-in (`AppUserClaimsPrincipalFactory`) plus claim `auth_method=token` and the token id, so `access:<page>` policies and role checks work unchanged and logs can tell token calls apart. |
-| D3 | **[NEEDS CLARIFICATION: owner accepts]** CLI access is per person, not per role: a switch «Доступ через CLI» on the person's card in «Користувачі», changed only by the director; the director always has it. Reason: rights are per role, so a role-level right would reach every Admin. Proposed alternative: a page `cli-access` in «Права доступу» (role-level, simpler, but reaches the whole role). |
+| D3 | CLI access is per person, not per role (owner, 2026-12-15): a switch «Доступ через CLI» on the person's card in «Користувачі», changed only by the director; the director always has it. Reason: rights are per role, so a role-level right would reach every Admin. Rejected: a page `cli-access` in «Права доступу» (role-level, reaches the whole role). |
 | D4 | The database keeps the SHA-256 hash of the token (unique index), the first 8 characters after `brv_` for display, a name (1–60 characters), created, expires, last used and revoked times. The plain token is returned once, by the create call. |
 | D5 | Expiry is chosen at create from 7, 30 or 90 days (default 30); no token lives longer than 90 days. A person has at most 5 active tokens (409 on the sixth). |
 | D6 | A token is accepted only while it is not revoked, not expired, its owner exists, is not blocked or locked out, and still has CLI access (D3). Removing CLI access or blocking the person stops all their tokens at once, without revoking each. |
@@ -115,7 +115,7 @@ Folders above six files split by meaning (folder axiom); `Endpoints/Profile` and
 
 | ID | Task | Depends on |
 | --- | --- | --- |
-| EN-01 | Owner accepts D3 and ADR-0026 | — |
+| EN-01 | Owner accepts D3 and ADR-0026 (D3 done 2026-12-15) | — |
 | TS-01 | Red: domain tests of `AccessToken` (create, lifetime, revoke twice, active check) | EN-01 |
 | TS-02 | Green: aggregate, value objects, errors | TS-01 |
 | TS-03 | Red → Green: commands, queries, validators (unit) | TS-02 |
