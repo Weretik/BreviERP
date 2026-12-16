@@ -13,7 +13,7 @@ public sealed class ErrorTests
 
     /// <summary>
     /// Legacy code prefixes kept on purpose (CP-001 R-02, module rules «Known deviations»): suppliers and clients moved to
-    /// Counterparties but keep the codes the admin already handles until release 2.
+    /// Counterparties but keep the codes they had; renaming them is a separate change.
     /// </summary>
     private static readonly Dictionary<Type, string> KeptLegacyPrefixes = new()
     {
