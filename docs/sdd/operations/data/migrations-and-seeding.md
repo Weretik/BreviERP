@@ -17,7 +17,7 @@ Host.Seed
   → operation complete
 ```
 
-Migrators run in their registration order. The Counterparties migrator is registered after Crm and Reference, because its first migration `InitialCounterparties` copies clients from `crm` and suppliers from `reference` with the same ids (idempotent; [CP-001](../../specs/counterparties/001-counterparties-module/README.md) has the row-count check, the catch-up script for rows the previous API writes before traffic moves, and the rollback runbook; the new identities start 1000 ids past the crm sequences). The supplier seed (`supplier.json`) now belongs to Counterparties.
+Migrators run in their registration order. The Counterparties migrator is registered after Crm and Reference, because its first migration `InitialCounterparties` copied clients from `crm` and suppliers from `reference` with the same ids (CP-001 release 1; idempotent, and a database without the old tables copies nothing). Release 2 (2026-12-16) dropped the old tables: Crm `DropLegacyCustomerTables` and Reference `DropLegacySuppliersTable` stop the deploy when the old tables still hold rows but `counterparties` does not exist yet (release 1 never ran), so a database older than release 1 must take release 1 first. Their `Down` recreates only empty tables; a rollback past release 2 means restoring a [backup](backups-and-restore.md) ([CP-001](../../specs/counterparties/001-counterparties-module/README.md#releases-and-deploy-order)). The supplier seed (`supplier.json`) now belongs to Counterparties.
 
 Catalog, Identity, Reference, and Accounting module contexts are implemented. Running a migrator or seeder can change the database schema and insert or update seed data. Do not point a local process at a database unless that effect is intended.
 

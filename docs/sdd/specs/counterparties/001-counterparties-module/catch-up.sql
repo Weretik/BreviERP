@@ -1,5 +1,6 @@
 -- CP-001 release 1 catch-up: copies the client and supplier rows that the previous API wrote to the old tables
 -- after the InitialCounterparties copy and before traffic moved to the new API.
+-- History only: release 2 (2026-12-16) dropped the old tables, so it no longer runs on production.
 --
 -- Paste into psql on the production database right after the deploy (runbook step 3). Idempotent: every insert
 -- skips rows that are already there (ON CONFLICT DO NOTHING), so running it twice adds nothing the second time.

@@ -74,11 +74,9 @@ public sealed class ApiAccessTests
         Assert.That(withoutStaffRule, Is.Empty);
     }
 
-    // CP-001: suppliers moved to «Контрагенти»; the old path is a release 1 alias with the same access.
+    // CP-001: suppliers live in «Контрагенти».
     [TestCase(null, HttpStatusCode.Unauthorized, "/api/counterparties/suppliers/1")]
     [TestCase("User", HttpStatusCode.Forbidden, "/api/counterparties/suppliers/1")]
-    [TestCase(null, HttpStatusCode.Unauthorized, "/api/reference/suppliers/1")]
-    [TestCase("User", HttpStatusCode.Forbidden, "/api/reference/suppliers/1")]
     public async Task Admin_catalogue_write_rejects_anonymous_and_non_staff(string? role, HttpStatusCode expected, string path)
     {
         await using var host = await ApiTestHost.CreateAsync();

@@ -7,7 +7,8 @@ namespace Reference.Infrastructure.Persistence.Migrations
     /// <summary>
     /// CP-001 release 1 (expand): suppliers now live in counterparties."Suppliers", another schema, so the fabric and
     /// accessory rows keep their supplier id column and its index but lose the foreign key. reference."Suppliers" is kept
-    /// on purpose (hand-edited: no DropTable) so a rollback to the previous release still finds it; release 2 drops it.
+    /// on purpose (hand-edited: no DropTable) so a rollback to the previous release still finds it; release 2 drops it
+    /// (DropLegacySuppliersTable).
     /// </summary>
     public partial class MoveSuppliersToCounterparties : Migration
     {

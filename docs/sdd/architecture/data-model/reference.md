@@ -1,10 +1,9 @@
 # `reference` — Reference Module Data
 
-**Source:** [Reference snapshot](../../../../src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/Migrations/ReferenceDbContextModelSnapshot.cs) and [configurations](../../../../src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/), verified 2026-10-21. [Back to database map](README.md).
+**Source:** [Reference snapshot](../../../../src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/Migrations/ReferenceDbContextModelSnapshot.cs) and [configurations](../../../../src/Modules/Reference/Reference.Infrastructure/Reference.Infrastructure/Persistence/), verified 2026-10-21. [Back to database map](README.md). Suppliers moved to [`counterparties`](counterparties.md) (CP-001); release 2 dropped `reference."Suppliers"` (migration `DropLegacySuppliersTable`, 2026-12-16).
 
 | Table | PK | Main data and purpose |
 | --- | --- | --- |
-| `Suppliers` | `Id` | Old copy, no longer mapped: suppliers moved to [`counterparties`](counterparties.md) by CP-001; the table stays as the rollback source until release 2. |
 | `FabricsReference` | `Id` | Fabrics: `Code` (FAB-…, unique when set), `Name`, `NameRu`, `Price`, `PriceUpdatedAt`, `ProviderId` (supplier id in `counterparties."Suppliers"`, indexed, no FK), `Composition`, `CompositionRu`, `Density`, `IsActive`, `Comment`, `ProposalDescription`. |
 | `GarmentAccessoriesReference` | `Id` | Accessories: `Code` (FUR-…, unique when set), `Name`, `Price`, `PriceUpdatedAt`, `SupplierId` (supplier id in `counterparties."Suppliers"`, indexed, no FK), `Unit` (шт./м/послуга), `IsActive`, `Comment`. |
 | `GarmentParts` | `Id` | «Група деталей» of operations: `Name`. |

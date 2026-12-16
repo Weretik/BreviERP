@@ -8,7 +8,8 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
 {
     /// <summary>
     /// CP-001 release 1 (expand): the counterparties schema, then a copy of every client row of crm and every supplier of
-    /// reference with the same ids, public ids, revisions and timestamps (<see cref="CopySql"/>). The old tables stay.
+    /// reference with the same ids, public ids, revisions and timestamps (<see cref="CopySql"/>). Release 2 drops the old
+    /// tables, so on a database without them the copy does nothing.
     /// </summary>
     public partial class InitialCounterparties : Migration
     {
