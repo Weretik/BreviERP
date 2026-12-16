@@ -1,3 +1,4 @@
+using BuildingBlocks.Api.Authorization;
 using Crm.Api.DependencyInjection;
 using Production.Api.DependencyInjection;
 using Identity.Api.DependencyInjection;
@@ -60,6 +61,8 @@ internal sealed class IdentityApiHost : IAsyncDisposable
             ["Identity:AdminUser:FullName"] = "Test Admin",
             ["ADMIN_DEFAULT_PASSWORD"] = AdminPassword
         });
+        // The signed-in user as ICurrentActor, as the real host registers it before the modules.
+        builder.Services.AddHttpCurrentActor();
         builder.Services.AddIdentityConfiguration(builder.Configuration);
         builder.Services.AddSingleton(TimeProvider.System);
         var avatars = new InMemoryAvatarStorage();

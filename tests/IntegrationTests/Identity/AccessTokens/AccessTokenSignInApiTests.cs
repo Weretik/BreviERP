@@ -8,7 +8,7 @@ using Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace IntegrationTests.Identity;
+namespace IntegrationTests.Identity.AccessTokens;
 
 /// <summary>
 /// Sign-in with a personal access token on the real pipeline and PostgreSQL (CLI-001 SC-03, SC-05, SC-06, SC-10; D6,

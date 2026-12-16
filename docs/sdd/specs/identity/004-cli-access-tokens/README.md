@@ -98,8 +98,9 @@ Table `identity.access_tokens`: `id uuid pk`, `user_id int not null`, `name varc
 | Infrastructure | `Persistence/Configurations/AccessTokens/AccessTokenConfiguration.cs`, `Persistence/Repositories/AccessTokenRepository.cs` | mapping, repository, D8 update | planned |
 | Infrastructure | `Integrations/AspNetIdentity/AccessTokens/{AccessTokenAuthenticationHandler,AccessTokenDefaults,AccessTokenGenerator}.cs` | the scheme, its name, random tokens | planned |
 | Infrastructure | `DependencyInjection/IdentityAuthenticationExtensions.cs` | adds the token scheme and the policy scheme | changed |
-| Api | `Endpoints/Profile/AccessTokens/{GetMyAccessTokens,CreateMyAccessToken,RevokeMyAccessToken}/` | profile endpoints | planned |
-| Api | `Endpoints/Users/{SetStaffCliAccess,GetStaffAccessTokens,RevokeStaffAccessToken}/` | director endpoints | planned |
+| Api | `Endpoints/AccessTokens/{GetMyAccessTokens,CreateMyAccessToken,RevokeMyAccessToken}/`, `Shared/AccessTokenResponse.cs` | own token endpoints under `api/profile/access-tokens` (one feature folder per the Api layout rule) | done |
+| Api | `Endpoints/Users/{SetStaffCliAccess,GetStaffAccessTokens,RevokeStaffAccessToken}/` | director endpoints | done |
+| Api | `DependencyInjection/IdentityAuthorizationExtensions.cs` | policies `CookieSessionOnly` (D7) and `Director` | changed |
 
 Folders above six files split by meaning (folder axiom); `Endpoints/Profile` and `Endpoints/Users` already hold use-case folders.
 

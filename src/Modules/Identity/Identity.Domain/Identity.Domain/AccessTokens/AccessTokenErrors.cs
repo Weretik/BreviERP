@@ -21,6 +21,9 @@ public static class AccessTokenErrors
     public static Error CliAccessDenied { get; } = Error.Forbidden("Identity.AccessToken.CliAccessDenied",
         "У вас немає доступу через CLI. Його вмикає директор у «Користувачі».");
 
+    public static Error DirectorOnly { get; } = Error.Forbidden("Identity.AccessToken.DirectorOnly",
+        "Токени інших людей бачить і відкликає лише директор.");
+
     public static Error HashInvalid { get; } =
         Error.Unexpected("Identity.AccessToken.Hash.Invalid", "Не вдалося створити токен.");
 

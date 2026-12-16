@@ -31,7 +31,7 @@ public sealed class StaffAccountService(
                 join role in dbContext.Roles on userRole.RoleId equals role.Id
                 where StaffRoles.All.Contains(role.Name!) || role.Scope == AppRole.CustomScope
                 orderby user.Email
-                select new { user.Id, user.Email, user.FullName, user.AvatarPath, user.PhoneNumber, Role = role.Name!, user.LockoutEnd })
+                select new { user.Id, user.Email, user.FullName, user.AvatarPath, user.PhoneNumber, Role = role.Name!, user.LockoutEnd, user.CliAccessAllowed })
             .ToListAsync(cancellationToken);
 
         // A user with several staff roles (the director also holds Admin) is listed once, with the strongest role.
@@ -39,7 +39,8 @@ public sealed class StaffAccountService(
             .GroupBy(x => x.Id)
             .Select(group => group.OrderBy(x => IndexOfRole(x.Role)).First())
             .Select(x => new StaffAccountDto(
-                x.Id, x.Email ?? string.Empty, x.FullName, x.Role, x.LockoutEnd > now, avatarStorage.BuildUrl(x.AvatarPath), x.PhoneNumber))
+                x.Id, x.Email ?? string.Empty, x.FullName, x.Role, x.LockoutEnd > now, avatarStorage.BuildUrl(x.AvatarPath), x.PhoneNumber,
+                x.CliAccessAllowed))
             .ToList();
     }
 
@@ -203,6 +204,39 @@ public sealed class StaffAccountService(
         }
 
         logger.LogInformation("AUDIT: Staff account {UserId} details changed by {ActorId}", userId, CurrentUserId());
+        return Result.Success();
+    }
+
+    public async Task<Result> SetCliAccessAsync(int userId, bool allowed, CancellationToken cancellationToken = default)
+    {
+        if (!ActorIsDirector())
+        {
+            return Result.Forbidden("Доступ через CLI вмикає лише директор.");
+        }
+
+        var target = await FindStaffForChangeAsync(userId);
+        if (!target.IsSuccess)
+        {
+            return Failure(target);
+        }
+
+        // A target value: a repeat changes nothing. The token scheme reads the flag on every call, so turning it off
+        // stops the person's tokens at once (CLI-001 SC-10); browser sessions are not touched.
+        var user = target.Value;
+        if (user.CliAccessAllowed == allowed)
+        {
+            return Result.Success();
+        }
+
+        user.CliAccessAllowed = allowed;
+        var updated = await userManager.UpdateAsync(user);
+        if (!updated.Succeeded)
+        {
+            return Invalid(updated);
+        }
+
+        logger.LogInformation("AUDIT: Staff account {UserId} CLI access set to {Allowed} by {ActorId}", userId, allowed,
+            CurrentUserId());
         return Result.Success();
     }
 

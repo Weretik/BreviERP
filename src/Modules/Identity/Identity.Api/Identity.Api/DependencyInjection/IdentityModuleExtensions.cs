@@ -1,3 +1,4 @@
+using Identity.Api.Endpoints.AccessTokens;
 using Identity.Api.Endpoints.AccessRights;
 using Identity.Api.Endpoints.CookieAuth;
 using Identity.Api.Endpoints.Profile;
@@ -27,6 +28,6 @@ public static class IdentityModuleExtensions
 
     /// <summary>Maps the Identity module's HTTP endpoints.</summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapCookieAuthEndpoints().MapSessionEndpoints().MapProfileEndpoints().MapAccessRightsEndpoints()
+        app.MapCookieAuthEndpoints().MapSessionEndpoints().MapProfileEndpoints().MapAccessTokenEndpoints().MapAccessRightsEndpoints()
             .MapUsersEndpoints();
 }

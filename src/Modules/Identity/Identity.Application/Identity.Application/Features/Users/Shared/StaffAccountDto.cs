@@ -7,4 +7,5 @@ public sealed record StaffAccountDto(
     string Role,
     bool IsBlocked,
     string? AvatarUrl = null,
-    string? PhoneNumber = null);
+    string? PhoneNumber = null,
+    bool CliAccessAllowed = false);
