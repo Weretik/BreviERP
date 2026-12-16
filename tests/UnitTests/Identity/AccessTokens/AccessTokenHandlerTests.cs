@@ -10,7 +10,7 @@ using Identity.Domain.AccessTokens;
 using Microsoft.Extensions.Time.Testing;
 using UnitTests.Platform.DomainEvents;
 
-namespace UnitTests.Identity;
+namespace UnitTests.Identity.AccessTokens;
 
 /// <summary>Creating, revoking and listing own tokens (CLI-001 SC-01, SC-02, SC-08, SC-09, SC-11).</summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]

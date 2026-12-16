@@ -1,3 +1,6 @@
+using Identity.Application.Abstractions.AccessTokens;
+using Identity.Infrastructure.Integrations.AspNetIdentity.AccessTokens;
+using Identity.Infrastructure.Persistence.Repositories;
 using BuildingBlocks.Infrastructure.Caching;
 using ActivityLog.Contracts.Actors;
 using Identity.Infrastructure.Adapters.ActivityLog;
@@ -31,6 +34,11 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<ICookieSessionService, CookieSessionService>();
         services.AddScoped<IStaffAccountService, StaffAccountService>();
         services.AddScoped<IProfileService, ProfileService>();
+        // Personal access tokens of the admin CLI (CLI-001).
+        services.AddScoped<IAccessTokenRepository, AccessTokenRepository>();
+        services.AddScoped<IAccessTokenReadRepository, AccessTokenReadRepository>();
+        services.AddSingleton<IAccessTokenGenerator, AccessTokenGenerator>();
+        services.AddScoped<ICliAccess, CliAccess>();
         // «Права доступу»: replaces the defaults-only source Host.Api registers for its authorization handler.
         services.AddReadCache();
         services.AddScoped<IAccessGrantSource, AccessGrantSource>();

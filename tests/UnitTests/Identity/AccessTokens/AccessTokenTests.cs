@@ -2,7 +2,7 @@ using BuildingBlocks.Domain.Identifiers.People;
 using BuildingBlocks.Domain.Results;
 using Identity.Domain.AccessTokens;
 
-namespace UnitTests.Identity;
+namespace UnitTests.Identity.AccessTokens;
 
 /// <summary>The rules of a personal access token itself (CLI-001 D4, D5; SC-01, SC-09, SC-11).</summary>
 public sealed class AccessTokenTests

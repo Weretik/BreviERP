@@ -61,6 +61,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
             ["ADMIN_DEFAULT_PASSWORD"] = AdminPassword
         });
         builder.Services.AddIdentityConfiguration(builder.Configuration);
+        builder.Services.AddSingleton(TimeProvider.System);
         var avatars = new InMemoryAvatarStorage();
         builder.Services.AddSingleton<global::Identity.Application.Abstractions.Profile.IAvatarStorage>(avatars);
         builder.Services.AddIdentityInfrastructure(builder.Configuration);
@@ -91,6 +92,15 @@ internal sealed class IdentityApiHost : IAsyncDisposable
 
     /// <summary>A new browser: its own cookie jar, HTTPS so Secure and __Host- cookies are kept.</summary>
     public BrowserClient CreateBrowser() => new(App.GetTestServer());
+
+    /// <summary>A program such as the CLI: no cookies, only <c>Authorization: Bearer</c> (CLI-001).</summary>
+    public HttpClient CreateTokenClient(string token)
+    {
+        var http = App.GetTestServer().CreateClient();
+        http.BaseAddress = new Uri("https://api.brevi.test");
+        http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return http;
+    }
 
     public async ValueTask DisposeAsync()
     {
