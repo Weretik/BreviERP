@@ -15,6 +15,12 @@ public static class AccessTokenErrors
     public static Error TooMany { get; } = Error.Conflict("Identity.AccessToken.TooMany",
         $"Можна мати до {AccessToken.MaxActivePerOwner} активних токенів. Відкличте зайвий.");
 
+    public static Error NotFound { get; } =
+        Error.NotFound("Identity.AccessToken.NotFound", "Токен не знайдено.");
+
+    public static Error CliAccessDenied { get; } = Error.Forbidden("Identity.AccessToken.CliAccessDenied",
+        "У вас немає доступу через CLI. Його вмикає директор у «Користувачі».");
+
     public static Error HashInvalid { get; } =
         Error.Unexpected("Identity.AccessToken.Hash.Invalid", "Не вдалося створити токен.");
 
