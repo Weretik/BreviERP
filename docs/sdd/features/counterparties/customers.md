@@ -4,7 +4,7 @@
 
 Customer/contact master with clients from KeepinCRM. Staff with the `Counterparties` page right («Контрагенти», group «Менеджер сервісу») create, read, search/page, revise and deactivate customers and contacts. Admin-only merge keeps victim roots and audit while moving contacts and external identities to the survivor. Exact external identities are unique; similar names or shared emails never auto-merge. A Manager reads and writes owned clients. Every mutation has requestId replay and a root revision; the successful intent/result audit is stored in the same transaction (`counterparties."MutationRequests"`). There is no destructive customer/contact delete API. Clients come from KeepinCRM: the daily `keepin-clients` step and `POST /api/counterparties/customers/keepin-sync` refresh them by KeepinCRM ID ([CRM-002](../../specs/crm/002-keepincrm-clients/README.md), [runbook](../../operations/jobs/sync-job.md#keepin-clients)). Domain events reach «Журнал дій» through the module outbox. Since [CP-002](../../specs/counterparties/002-keepincrm-full-client-cards/README.md) the sync brings the whole KeepinCRM card (each contact person with their phones, notes, the KeepinCRM creation date) and keeps what was changed in Brevi; every change of a card, by staff or by the sync, writes a history line (when, who, field before and after) that the card reads from `GET …/{customerId}/history`; notes come from `GET …/{customerId}/notes`.
 
-Routes: `/api/counterparties/customers...` and `/api/counterparties/customers/{customerId}/contacts...`. The old `/api/crm/customers...` paths stay as hidden aliases until release 2 of CP-001.
+Routes: `/api/counterparties/customers...` and `/api/counterparties/customers/{customerId}/contacts...`. The old `/api/crm/customers...` aliases were removed in CP-001 release 2 (2026-12-16).
 
 ## Code structure
 
@@ -38,8 +38,8 @@ src/Modules/Counterparties/
   Counterparties.Api/Counterparties.Api/
     Access/                           CounterpartiesAccess policy, CustomerActorClaims
     Endpoints/Customers/
-      CustomersEndpoints.cs           group /api/counterparties/customers (+ alias /api/crm/customers)
-      CustomerContactsEndpoints.cs    group …/{customerId}/contacts (+ alias)
+      CustomersEndpoints.cs           group /api/counterparties/customers
+      CustomerContactsEndpoints.cs    group …/{customerId}/contacts
       {CreateCustomer,CreateCustomerContact,GetCustomer,GetCustomerHistory,GetCustomerNotes,GetCustomers,MergeCustomers,ReviseCustomer,ReviseCustomerContact,Shared,SyncCustomersFromKeepinCrm}/
 ```
 
@@ -63,5 +63,5 @@ flowchart LR
 ## Tests
 
 - Rules, validation, activity, history, KeepinCRM card sync and parser: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Counterparties.Customers` (`History/`, `KeepinCrm/`).
-- PostgreSQL (persistence, API with alias, KeepinCRM and tax-id lookups) and the data copy from `crm`: `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Counterparties` with `BREVIERP_CRM_TEST_CONNECTION` pointing at a local PostgreSQL.
+- PostgreSQL (persistence, API, KeepinCRM and tax-id lookups), the data copy from `crm` and the drop of the old tables: `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Counterparties` with `BREVIERP_CRM_TEST_CONNECTION` pointing at a local PostgreSQL.
 - Module boundaries: `tests/ArchitectureTests/Modules/Office/CounterpartiesDependencyTests.cs`.

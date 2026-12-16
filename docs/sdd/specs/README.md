@@ -37,7 +37,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Catalog  | [Admin product category list](catalog/admin-product-list/README.md)                                      | verified 2026-07-27                                                                                                |
 | Catalog  | [Media files](catalog/media-files/README.md)                                                             | history; moved to Media MED-001                                                                                    |
 | Catalog  | [Early product snapshot](catalog/product-page/README.md)                                                 | history; superseded by 001                                                                                         |
-| Counterparties | [001 «Контрагенти»: clients and suppliers in one module (CP-001)](counterparties/001-counterparties-module/README.md) | release 1 implemented 2026-12-09; release 2 planned |
+| Counterparties | [001 «Контрагенти»: clients and suppliers in one module (CP-001)](counterparties/001-counterparties-module/README.md) | release 1 implemented 2026-12-09; release 2 done 2026-12-16 |
 | Counterparties | [002 Full client cards from KeepinCRM and the card's change history (CP-002)](counterparties/002-keepincrm-full-client-cards/README.md) | backend implemented 2026-12-13; Admin card tabs in brevi-web |
 | Crm      | [Clients, quotes and custom sewing](crm/001-clients-quotes-custom-sewing/README.md) | history only: the quote, custom sewing, PDF, delivery and archive code was removed 2026-11-04 (replaced by 003); clients stay |
 | Crm      | [002 Clients from KeepinCRM](crm/002-keepincrm-clients/README.md) | backend implemented 2026-11-02 |

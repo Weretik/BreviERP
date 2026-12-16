@@ -11,15 +11,18 @@ using Reference.Infrastructure.Persistence;
 namespace IntegrationTests.Counterparties;
 
 /// <summary>
-/// CP-001 release 1: the first Counterparties migration copies clients (crm) and suppliers (reference) with the same ids,
-/// the identities start past the old crm sequences with a gap, a second run changes nothing, the old tables stay for a
-/// rollback, and the operator's catch-up script copies what the previous API wrote after the copy.
+/// CP-001: in release 1 the first Counterparties migration copies clients (crm) and suppliers (reference) with the same
+/// ids, the identities start past the old crm sequences with a gap, a second run changes nothing, the old tables stay for
+/// a rollback, and the operator's catch-up script copies what the previous API wrote after the copy. Release 2 drops the
+/// old tables, keeps the copy, and refuses to drop rows that release 1 never copied.
 /// </summary>
 [NonParallelizable]
 public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
 {
     private const string CrmBeforeMove = "20261127124936_LinkQuotesToCustomerPublicId";
     private const string ReferenceBeforeMove = "20261115192314_IndexUnsentOutbox";
+    private const string CrmRelease1 = "20261209140143_MoveCustomersToCounterparties";
+    private const string ReferenceRelease1 = "20261209140241_MoveSuppliersToCounterparties";
     private static readonly Guid Agro = Guid.Parse("8d1f0f43-3d4c-4c7e-9a43-0b6b0b8c1a41");
     private static readonly Guid Merged = Guid.Parse("1c8f5a8e-55f0-4d0e-8a77-2f3e0c7d5b57");
     private static readonly DateTimeOffset Created = new(2026, 9, 1, 8, 30, 0, TimeSpan.Zero);
@@ -34,7 +37,7 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
     [Test]
     public async Task Copies_with_the_same_ids_starts_past_the_old_sequences_and_a_second_run_is_a_no_op()
     {
-        await MigrateFromThePreviousReleaseAsync();
+        await MigrateToRelease1Async();
 
         await using (var db = Context())
         {
@@ -84,7 +87,7 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
     [Test]
     public async Task Catch_up_copies_late_rows_of_the_previous_api_under_the_right_parent_and_is_idempotent()
     {
-        await MigrateFromThePreviousReleaseAsync();
+        await MigrateToRelease1Async();
         var newCustomer = await NewCustomerIdAsync(); // the new API is live: it takes 1060
 
         // The previous API, still serving until traffic moves, writes after the copy through the old sequences.
@@ -115,10 +118,68 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
             "(SELECT 1 FROM counterparties.\"CustomerContacts\" n WHERE n.\"Id\" = o.\"Id\")"), Is.Zero);
     }
 
+    [Test]
+    public async Task Release_2_drops_the_old_tables_and_keeps_the_copy()
+    {
+        await MigrateToRelease1Async();
+        var before = await Counts();
+
+        await using (var crm = Crm()) await crm.Database.MigrateAsync();
+        await using (var reference = Reference()) await reference.Database.MigrateAsync();
+        // The idempotent script applied twice: the drops run again on a database without the tables.
+        await using (var crm = Crm()) await crm.Database.ExecuteSqlRawAsync(DropLegacyTables);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await Scalar<long>("SELECT count(*) FROM pg_class WHERE relnamespace IN ('crm'::regnamespace, " +
+                "'reference'::regnamespace) AND relname IN ('Customers', 'CustomerContacts', 'ContactChannels', " +
+                "'CustomerExternalIdentities', 'MutationRequests', 'Suppliers', 'Customers_Id_seq', 'CustomerContacts_Id_seq', " +
+                "'ContactChannels_Id_seq', 'CustomerExternalIdentities_Id_seq', 'MutationRequests_Id_seq')"), Is.Zero);
+            Assert.That(await Counts(), Is.EqualTo(before));
+            Assert.That(await Scalar<long>("SELECT count(*) FROM pg_indexes WHERE indexname IN " +
+                "('IX_FabricsReference_ProviderId', 'IX_GarmentAccessoriesReference_SupplierId')"), Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task Release_2_stops_when_release_1_never_copied_the_clients()
+    {
+        await using (var crm = Crm())
+            await crm.GetService<IMigrator>().MigrateAsync(CrmBeforeMove);
+        await using (var reference = Reference())
+            await reference.GetService<IMigrator>().MigrateAsync(ReferenceBeforeMove);
+        await Execute(OldRows);
+
+        await using (var crm = Crm())
+        {
+            var error = await Assert.ThrowsAsync<PostgresException>(() => crm.Database.MigrateAsync());
+            Assert.That(error!.MessageText, Does.Contain("deploy release 1 first"));
+        }
+        await using (var reference = Reference())
+        {
+            var error = await Assert.ThrowsAsync<PostgresException>(() => reference.Database.MigrateAsync());
+            Assert.That(error!.MessageText, Does.Contain("deploy release 1 first"));
+        }
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await Scalar<long>("SELECT count(*) FROM crm.\"Customers\""), Is.EqualTo(2));
+            Assert.That(await Scalar<long>("SELECT count(*) FROM reference.\"Suppliers\""), Is.EqualTo(2));
+        });
+    }
+
     private const int OldCustomerSequence = 60;
 
-    /// <summary>Crm and Reference at the release before CP-001 with its rows, then every migration of this release.</summary>
-    private async Task MigrateFromThePreviousReleaseAsync()
+    private const string DropLegacyTables = """
+        DROP TABLE IF EXISTS crm."ContactChannels"; DROP TABLE IF EXISTS crm."CustomerExternalIdentities";
+        DROP TABLE IF EXISTS crm."CustomerContacts"; DROP TABLE IF EXISTS crm."MutationRequests";
+        DROP TABLE IF EXISTS crm."Customers"; DROP TABLE IF EXISTS reference."Suppliers";
+        """;
+
+    /// <summary>
+    /// Crm and Reference at the release before CP-001 with its rows, then every migration of release 1 (the old tables
+    /// still there) and the Counterparties ones.
+    /// </summary>
+    private async Task MigrateToRelease1Async()
     {
         await using (var crm = Crm())
             await crm.GetService<IMigrator>().MigrateAsync(CrmBeforeMove);
@@ -128,8 +189,8 @@ public sealed class CounterpartiesDataCopyTests : CounterpartiesDatabaseFixture
         // The previous API had already handed out client ids up to 60 (rows 58–60 were deleted or never saved).
         await Execute($"SELECT setval(pg_get_serial_sequence('crm.\"Customers\"', 'Id'), {OldCustomerSequence})");
 
-        await using (var crm = Crm()) await crm.Database.MigrateAsync();
-        await using (var reference = Reference()) await reference.Database.MigrateAsync();
+        await using (var crm = Crm()) await crm.GetService<IMigrator>().MigrateAsync(CrmRelease1);
+        await using (var reference = Reference()) await reference.GetService<IMigrator>().MigrateAsync(ReferenceRelease1);
         await using (var db = Context()) await db.Database.MigrateAsync();
     }
 

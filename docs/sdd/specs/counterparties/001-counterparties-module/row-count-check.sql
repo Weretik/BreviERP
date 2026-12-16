@@ -1,4 +1,5 @@
 -- CP-001 release 1 row-count check: run after the deploy, again after catch-up.sql. Read-only.
+-- History only: release 2 (2026-12-16) dropped the old tables, so it no longer runs on production.
 
 -- 1. Rows per table. Right after the deploy old = new; later new >= old (new rows go only to counterparties).
 SELECT 'customers' AS t, (SELECT count(*) FROM crm."Customers") AS old, (SELECT count(*) FROM counterparties."Customers") AS new

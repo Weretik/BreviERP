@@ -49,7 +49,7 @@ A run calls `GET /suppliers?page=N` with header `X-Auth-Token`, 25 per page, unt
 
 Step log: `Received N, created N, linked N, updated N, missing in KeepinCRM: ...`.
 
-On demand: admin page «Постачальники» → «Оновити з KeepinCRM» calls `POST /api/counterparties/suppliers/keepin-sync` (old alias `/api/reference/suppliers/keepin-sync` until CP-001 release 2) (same use case, runs in the API, not the job). 503 means the key is missing, KeepinCRM did not answer, or it returned no suppliers.
+On demand: admin page «Постачальники» → «Оновити з KeepinCRM» calls `POST /api/counterparties/suppliers/keepin-sync` (same use case, runs in the API, not the job). 503 means the key is missing, KeepinCRM did not answer, or it returned no suppliers.
 
 ## keepin-clients
 
@@ -59,7 +59,7 @@ A run calls `GET /clients?page=N&q[lead_false]=true` until `pagination.total_pag
 
 Step log: `Received N, created N, updated N, unchanged N, marked not used: ...`; the API result also has `keptBreviEdits` and `withoutCreatedAt` (when it equals `received`, KeepinCRM sends no creation date under the names the parser knows).
 
-On demand: `POST /api/counterparties/customers/keepin-sync` (old alias `/api/crm/customers/keepin-sync`) with `{"dryRun": true}` previews and `{"dryRun": false}` applies. The one-time transfer adds `"removeUnlinked": true` (Admin only): Brevi clients without a KeepinCRM link are deleted, those used by quotes are hidden. Always run the preview first.
+On demand: `POST /api/counterparties/customers/keepin-sync` with `{"dryRun": true}` previews and `{"dryRun": false}` applies. The one-time transfer adds `"removeUnlinked": true` (Admin only): Brevi clients without a KeepinCRM link are deleted, those used by quotes are hidden. Always run the preview first.
 
 ## sewing-prices
 

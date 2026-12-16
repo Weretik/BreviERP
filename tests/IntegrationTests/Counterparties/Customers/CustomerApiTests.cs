@@ -18,16 +18,16 @@ public sealed class CustomerApiTests
 {
     private static Task<CrmApiTestHost> Host() => CrmApiTestHost.CreateAsync(map: app => app.MapCounterpartiesEndpoints());
 
-    [TestCase("/api/counterparties/customers")]
-    [TestCase("/api/crm/customers")]
-    public async Task New_path_and_release_1_alias_reach_the_same_list(string path)
+    [TestCase("/api/counterparties/customers", HttpStatusCode.OK)]
+    [TestCase("/api/crm/customers", HttpStatusCode.NotFound)]
+    public async Task New_path_answers_and_the_release_1_alias_is_gone(string path, HttpStatusCode expected)
     {
         await using var host = await Host();
         host.Sender.Setup(x => x.Send(It.IsAny<GetCustomersQuery>(), It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<PagedResult<IReadOnlyList<CustomerSummary>>>(new PagedResult<IReadOnlyList<CustomerSummary>>(new PagedInfo(1, 25, 0, 0), [])));
         using var actor = CrmApiTestHost.AsRole(host.Client, "Manager", "22");
 
-        Assert.That((await host.Client.GetAsync(path)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await host.Client.GetAsync(path)).StatusCode, Is.EqualTo(expected));
     }
 
     [Test]

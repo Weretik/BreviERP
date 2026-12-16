@@ -52,8 +52,8 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Counterparties
 
-- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history; `/api/counterparties/customers` (old `/api/crm/customers` aliases until CP-001 release 2).
-- [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers` (old `/api/reference/suppliers` aliases until CP-001 release 2).
+- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history; `/api/counterparties/customers`.
+- [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers`.
 
 ## Crm
 
