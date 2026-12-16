@@ -19,8 +19,9 @@ public sealed class ReferencePricingRevisionTests : SewingPricingDatabaseFixture
     public async Task Reference_edits_append_atomically_and_reject_stale_and_future_revisions()
     {
         await using var reference = Reference();
-        // Going back past MoveSuppliersToCounterparties puts the supplier foreign keys back, so first the CP-001 rollback
-        // runbook copies the suppliers back into reference."Suppliers".
+        // Going back past DropLegacySuppliersTable recreates an empty reference."Suppliers"; going back past
+        // MoveSuppliersToCounterparties puts the supplier foreign keys back, so the suppliers are copied back in between.
+        await reference.GetService<IMigrator>().MigrateAsync("20261209140241_MoveSuppliersToCounterparties");
         await reference.Database.ExecuteSqlRawAsync("""
             INSERT INTO reference."Suppliers" ("Id", "Name", "Link", "ContactPerson", "PhoneNumber", "Email", "PurchaseCategories", "Tags", "IsActive", "Notes", "KeepinCrmId", "KeepinSyncedAt")
             SELECT "Id", "Name", "Link", "ContactPerson", "PhoneNumber", "Email", "PurchaseCategories", "Tags", "IsActive", "Notes", "KeepinCrmId", "KeepinSyncedAt"
