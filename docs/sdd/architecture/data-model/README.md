@@ -26,7 +26,6 @@ BreviERP PostgreSQL
 │   ├── SewingProductAccessories       # product accessories
 │   └── SewingProductOperations        # sewing operations
 ├── reference / ReferenceDbContext — 7 tables
-│   ├── Suppliers                      # old copy, not mapped since CP-001; dropped in release 2
 │   ├── PricingInputVersions           # effective material/OtherCost costs and operation norms
 │   ├── FabricsReference               # fabrics
 │   ├── GarmentAccessoriesReference    # garment accessories
@@ -151,4 +150,4 @@ BreviERP PostgreSQL
 | `deals` / Deals | [«Угоди» and their lines](deals.md) |
 | `telephony` / Telephony | [Binotel calls, internal numbers, sync state](telephony.md) |
 
-The module documents cover 28 business and Identity model tables; the [module schema decision](../../specs/platform/001-module-schemas/README.md) describes the operational migration history. Schema `counterparties` holds the client and supplier tables ([Counterparties](counterparties.md)); schema `crm` holds the КП, task, lead and site-request tables and, until CP-001 release 2, the old unused client tables ([Crm](crm.md)). The earlier counts/tree above are the historical 2026-10-21 snapshot, not a current total. Module documents explain cross-module IDs without physical FKs. After a schema change, update only the affected module and this tree if the table list or placement changed.
+The module documents cover 28 business and Identity model tables; the [module schema decision](../../specs/platform/001-module-schemas/README.md) describes the operational migration history. Schema `counterparties` holds the client and supplier tables ([Counterparties](counterparties.md)); schema `crm` holds the КП, task, lead and site-request tables ([Crm](crm.md)); CP-001 release 2 dropped the old client tables of `crm` and `reference."Suppliers"`. The earlier counts/tree above are the historical 2026-10-21 snapshot, not a current total. Module documents explain cross-module IDs without physical FKs. After a schema change, update only the affected module and this tree if the table list or placement changed.

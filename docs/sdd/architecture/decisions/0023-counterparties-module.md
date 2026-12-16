@@ -1,6 +1,6 @@
 # ADR-0023: Clients and suppliers live in one module, Counterparties
 
-**Status:** accepted · **Date:** 2026-12-09 · **Owner:** Виталий (project owner) · **Extends:** [ADR-0001](0001-modular-monolith.md), [ADR-0006](0006-module-contracts.md), [ADR-0019](0019-module-graph-without-cycles.md), [ADR-0020](0020-shared-kernel-ids-across-modules.md)
+**Status:** accepted; release 2 (contract) done 2026-12-16 · **Date:** 2026-12-09 · **Owner:** Виталий (project owner) · **Extends:** [ADR-0001](0001-modular-monolith.md), [ADR-0006](0006-module-contracts.md), [ADR-0019](0019-module-graph-without-cycles.md), [ADR-0020](0020-shared-kernel-ids-across-modules.md)
 
 ## Context
 
@@ -20,7 +20,7 @@ Clients (`Customer` with contacts, channels, external identities and the mutatio
 - One KeepinCRM integration folder (`Integrations/KeepinCrm/{Clients,Suppliers}`) and one `KeepinCrm` option section.
 - No foreign key crosses schemas: the fabric and accessory supplier columns keep their indexes, and the delete of a supplier in use is refused by the usage port instead of the old cascade.
 - The API moves to `/api/counterparties/customers` and `/api/counterparties/suppliers`; the page «Контрагенти» moves to the access group «Менеджер сервісу» with the same key.
-- The move is expand and contract: release 1 copies the data with the same ids and keeps the old tables and paths (hidden aliases); release 2 removes them ([CP-001](../../specs/counterparties/001-counterparties-module/README.md)).
+- The move is expand and contract: release 1 copies the data with the same ids and keeps the old tables and paths (hidden aliases); release 2 (2026-12-16) removed them ([CP-001](../../specs/counterparties/001-counterparties-module/README.md)).
 
 ## Consequences
 
@@ -28,4 +28,4 @@ Clients (`Customer` with contacts, channels, external identities and the mutatio
 - Crm keeps `QuoteCustomer` on КП, tasks and calculations and checks a client through its own port `ICrmCustomerReader`.
 - «Журнал дій» lists client and supplier changes with source module Counterparties.
 - Responses, inputs, validation messages and error codes do not change, so brevi-web only changes paths and the menu group.
-- Until release 2 the old tables are a stale copy from the deploy on; the [rollback runbook](../../specs/counterparties/001-counterparties-module/README.md#rollback-runbook) copies the current rows back if release 1 must be undone.
+- Since release 2 `counterparties` holds the only copy of clients and suppliers: the old `crm` client tables and `reference."Suppliers"` are dropped, and going back past release 2 means restoring a backup ([rollback runbook](../../specs/counterparties/001-counterparties-module/README.md#rollback-runbook)).

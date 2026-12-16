@@ -1,6 +1,6 @@
 # Crm client migration job
 
-> **CP-001 (2026-12-09):** clients moved to the Counterparties module and schema `counterparties`; this page describes the original Crm migration of the client tables, which stay unused until release 2 of [CP-001](../../specs/counterparties/001-counterparties-module/README.md). New client migrations live in `Counterparties.Infrastructure`.
+> **CP-001 (2026-12-09):** clients moved to the Counterparties module and schema `counterparties`; this page describes the original Crm migration of the client tables, which release 2 of [CP-001](../../specs/counterparties/001-counterparties-module/README.md) dropped on 2026-12-16 (Crm migration `DropLegacyCustomerTables`). Client migrations live in `Counterparties.Infrastructure`.
 
 CRM uses the existing Host.Seed deployment mechanism. Host.Api does not apply migrations. Normal Host.Seed now includes Crm's registered migrator; a local CRM-only mode avoids running unrelated seeders/imports.
 
