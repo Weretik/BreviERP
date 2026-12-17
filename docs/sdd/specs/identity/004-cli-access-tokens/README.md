@@ -1,6 +1,6 @@
 # CLI-001 Personal access tokens for the admin CLI
 
-**Status:** accepted 2026-12-15 (D3 chosen by the owner); backend implemented 2026-12-17 (TS-01…TS-06, TS-08, TS-09), feature card [CLI access tokens](../../../features/identity/cli-access-tokens.md). **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
+**Status:** accepted 2026-12-15 (D3 chosen by the owner); backend implemented 2026-12-17 (TS-01…TS-09), feature card [CLI access tokens](../../../features/identity/cli-access-tokens.md). **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
 
 ## Goal
 
@@ -27,7 +27,7 @@ Out: scopes narrower than the person's rights (revisit per ADR-0026); device sig
 | D6 | A token is accepted only while it is not revoked, not expired, its owner exists, is not blocked or locked out, and still has CLI access (D3). Removing CLI access or blocking the person stops all their tokens at once, without revoking each. |
 | D7 | Token management (create, list, revoke own; the director's list and revoke of anyone's; the CLI access switch) accepts only the cookie session: a token cannot make or extend tokens. |
 | D8 | `last used` is written at most once per hour per token, by one conditional `UPDATE … WHERE last_used_at IS NULL OR last_used_at < now - 1h`, so a busy CLI does not write on every call and two parallel calls do not conflict. |
-| D9 | Creating and revoking a token and changing CLI access go to «Журнал дій» (ADR-0016) without the token value. |
+| D9 | Creating and revoking a token and changing CLI access go to «Журнал дій» (ADR-0016) without the token value. Owner 2026-12-17: every change made through the CLI, in any module, is marked in «Журнал дій» as the person's agent («Ім'я (агент)»): the token sign-in adds `auth_method=token`, the actor carries `ViaAgent`, the entry stores it. |
 
 ## Scenarios
 

@@ -1,3 +1,6 @@
+using BuildingBlocks.Domain.Events;
+using Identity.Domain.AccessTokens.Events;
+
 namespace Identity.Domain.AccessTokens;
 
 /// <summary>
@@ -5,7 +8,7 @@ namespace Identity.Domain.AccessTokens;
 /// revoked. It knows only the hash of the token. Whether the owner may still use the CLI (blocked, CLI access taken
 /// away) is checked at sign-in, outside this aggregate (D6).
 /// </summary>
-public sealed class AccessToken : IAggregateRoot
+public sealed class AccessToken : DomainEventSource, IAggregateRoot
 {
     public const int NameMaxLength = 60;
     public const int MaxActivePerOwner = 5;
@@ -51,11 +54,18 @@ public sealed class AccessToken : IAggregateRoot
         if (clean.Length > NameMaxLength) return AccessTokenErrors.NameTooLong;
         if (activeTokens >= MaxActivePerOwner) return AccessTokenErrors.TooMany;
 
-        return new AccessToken(AccessTokenId.New(now), owner, clean, hash, prefix, now, lifetime.ExpiryFrom(now));
+        var token = new AccessToken(AccessTokenId.New(now), owner, clean, hash, prefix, now, lifetime.ExpiryFrom(now));
+        token.Raise(new AccessTokenRecorded(token, AccessTokenAction.Created));
+        return token;
     }
 
     /// <summary>Stops the token; revoking it again keeps the first time and changes nothing.</summary>
-    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+    public void Revoke(DateTimeOffset now)
+    {
+        if (RevokedAt is not null) return;
+        RevokedAt = now;
+        Raise(new AccessTokenRecorded(this, AccessTokenAction.Revoked));
+    }
 
     /// <summary>Whether the token itself still works at <paramref name="now"/>.</summary>
     public bool IsActiveAt(DateTimeOffset now) => RevokedAt is null && now < ExpiresAt;

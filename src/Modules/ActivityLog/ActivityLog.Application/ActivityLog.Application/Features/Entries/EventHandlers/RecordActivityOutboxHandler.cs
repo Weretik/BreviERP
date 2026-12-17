@@ -27,7 +27,7 @@ public sealed class RecordActivityOutboxHandler(IActivityLogDbContext db, IActor
             string.IsNullOrWhiteSpace(name) ? activity.ActorLogin : name, activity.ActorRoles, activity.Action,
             activity.SubjectType, activity.SubjectTypeTitle, activity.SubjectId, activity.SubjectTitle, activity.Summary,
             activity.Changes.Select(x => ActivityChange.Of(x.Field, x.From, x.To)), activity.SourceModule,
-            clock.GetUtcNow());
+            clock.GetUtcNow(), activity.ViaAgent);
         db.Entries.Add(entry);
         await NoteFiltersAsync(entry, cancellationToken);
         try

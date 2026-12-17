@@ -22,7 +22,7 @@ public sealed class ActivityDomainEventOutbox(IEnumerable<IActivityDescriber> de
             .Select(description => OutboxMessage.Create(ActivityMessage.Type, new ActivityRecorded(
                 Guid.CreateVersion7(now), now, actor.UserId, actor.Login, actor.Roles, description.Action,
                 description.SubjectType, description.SubjectTypeTitle, description.SubjectId, description.SubjectTitle,
-                description.Summary, description.Changes, description.SourceModule), now))
+                description.Summary, description.Changes, description.SourceModule, actor.ViaAgent), now))
             .ToArray();
     }
 }

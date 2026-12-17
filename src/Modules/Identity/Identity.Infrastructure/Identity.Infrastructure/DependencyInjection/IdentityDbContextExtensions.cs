@@ -4,6 +4,8 @@ using Identity.Infrastructure.Persistence;
 using Identity.Infrastructure.Persistence.Seeding;
 using Identity.Infrastructure.Persistence.Configurations.Users;
 using BuildingBlocks.Infrastructure.Database;
+using BuildingBlocks.Infrastructure.DomainEvents;
+using BuildingBlocks.Infrastructure.Outbox;
 
 namespace Identity.Infrastructure.DependencyInjection;
 
@@ -13,9 +15,12 @@ internal static class IdentityDbContextExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<AppIdentityDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("Default"),
-                x => x.MigrationsHistoryTable("__EFMigrationsHistory", AppIdentityDbContext.Schema)));
+        services.AddDomainEvents();
+        services.AddDbContext<AppIdentityDbContext>((provider, options) => options
+            .UseNpgsql(configuration.GetConnectionString("Default"),
+                x => x.MigrationsHistoryTable("__EFMigrationsHistory", AppIdentityDbContext.Schema))
+            .AddDomainEvents(provider));
+        services.AddOutbox<AppIdentityDbContext>();
         services.AddScoped<DbContext>(sp => sp.GetRequiredService<AppIdentityDbContext>());
 
         // Keys live in PostgreSQL so session cookies survive deploys and work on every Cloud Run instance.

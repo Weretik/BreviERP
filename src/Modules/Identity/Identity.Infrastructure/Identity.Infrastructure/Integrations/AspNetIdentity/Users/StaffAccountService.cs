@@ -228,7 +228,7 @@ public sealed class StaffAccountService(
             return Result.Success();
         }
 
-        user.CliAccessAllowed = allowed;
+        user.SetCliAccess(allowed);
         var updated = await userManager.UpdateAsync(user);
         if (!updated.Succeeded)
         {

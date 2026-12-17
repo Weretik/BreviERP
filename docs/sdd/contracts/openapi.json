@@ -18524,7 +18524,8 @@
           "subjectId",
           "subjectTitle",
           "summary",
-          "changes"
+          "changes",
+          "viaAgent"
         ],
         "type": "object",
         "properties": {
@@ -18575,6 +18576,9 @@
             "items": {
               "$ref": "#/components/schemas/ActivityChangeDto"
             }
+          },
+          "viaAgent": {
+            "type": "boolean"
           }
         }
       },

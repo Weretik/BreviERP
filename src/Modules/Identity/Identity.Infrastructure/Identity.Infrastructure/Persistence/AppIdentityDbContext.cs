@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Outbox;
 using Identity.Domain.AccessTokens;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Identity.Infrastructure.Persistence.Configurations;
@@ -27,6 +28,8 @@ public class AppIdentityDbContext(DbContextOptions<AppIdentityDbContext> options
     {
         builder.HasDefaultSchema(Schema);
         base.OnModelCreating(builder);
+        // Token and CLI-switch events go to «Журнал дій» through this outbox (CLI-001 D9, ADR-0016).
+        builder.AddOutbox();
         builder.ApplyConfigurationsFromAssembly(
             typeof(AppIdentityDbContext).Assembly,
             type => type.Namespace?.StartsWith("Identity.Infrastructure.Persistence") ?? false);

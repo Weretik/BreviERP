@@ -11,24 +11,28 @@ The admin CLI (brevi-web `apps/brevi-cli`) and an agent in a terminal (Claude Co
 - A request signed in with a token never reaches token management or the CLI-access switch: those endpoints carry `CookieSessionOnly` (401 to a token).
 - Own tokens: `GET|POST /api/profile/access-tokens`, `DELETE /api/profile/access-tokens/{id}` (`getMyAccessTokens`, `createMyAccessToken`, `revokeMyAccessToken`; policies `OwnProfile` + `CookieSessionOnly`; create is rate-limited by `AuthLogin` and answers 403 without «Доступ через CLI»). Revoking twice changes nothing.
 - Director: `PUT /api/admin/users/{userId}/cli-access` (`setStaffCliAccess`), `GET /api/admin/users/{userId}/access-tokens`, `DELETE /api/admin/users/{userId}/access-tokens/{tokenId}` (policies `Director` + `CookieSessionOnly`); the staff list carries `cliAccessAllowed`. Turning access off stops every token of that person at the next request; the tokens stay listed.
-- Audit: the switch writes the log line `AUDIT: Staff account {UserId} CLI access set to …`.
+- «Журнал дій» (D9): a made token («Токен CLI», its name and lifetime), a revoked one, and the «Доступ через CLI» switch of a staff member (field «Доступ через CLI»: вимкнено → увімкнено) are entries; the token value and prefix never are. Identity writes them through its own outbox (`identity.OutboxMessages`, ADR-0016); `AppUser` keeps its events like `DomainEventSource` because ASP.NET Identity owns its base class. The switch also writes the log line `AUDIT: Staff account {UserId} CLI access set to …`.
+- Agent mark (D9, owner 2026-12-17): the token scheme adds the claim `auth_method=token` (`SignInClaims` in BuildingBlocks), `HttpCurrentActor` turns it into `Actor.ViaAgent`, and every «Журнал дій» entry of any module made through the CLI carries `viaAgent: true`; the admin shows the person as «Ім'я (агент)».
 
 ## Code structure
 
 ```text
 src/Modules/Identity/
 ├── Identity.Domain/Identity.Domain/AccessTokens/       # AccessToken (aggregate root), AccessTokenId, Hash, Prefix, Lifetime, errors
+│   └── Events/                                         # AccessTokenRecorded + AccessTokenAction, CliAccessChanged
 ├── Identity.Application/Identity.Application/
 │   ├── Abstractions/AccessTokens/                      # IAccessTokenRepository, IAccessTokenReadRepository, IAccessTokenGenerator, ICliAccess
 │   ├── Features/AccessTokens/Commands/                 # CreateAccessToken, RevokeAccessToken, RevokeStaffAccessToken
 │   ├── Features/AccessTokens/Queries/                  # GetMyAccessTokens, GetStaffAccessTokens
-│   └── Features/Users/Commands/SetStaffCliAccess/
+│   ├── Features/Users/Commands/SetStaffCliAccess/
+│   └── Features/Activity/EventHandlers/AccessTokenActivity.cs  # how tokens and the switch read in «Журнал дій»
 ├── Identity.Infrastructure/Identity.Infrastructure/
 │   ├── Integrations/AspNetIdentity/AccessTokens/       # AccessTokenAuthenticationHandler, AccessTokenSignIn, AccessTokenFormat,
 │   │                                                   # AccessTokenGenerator, CliAccess, AccessTokenDefaults
 │   ├── Persistence/Configurations/AccessTokens/        # EF mapping of identity.access_tokens
 │   ├── Persistence/Repositories/AccessToken*Repository.cs
-│   └── Persistence/Migrations/…_AddAccessTokens.cs
+│   ├── Persistence/Configurations/Users/AppUser.cs     # SetCliAccess raises CliAccessChanged
+│   └── Persistence/Migrations/…_AddAccessTokens.cs, …_AddIdentityOutbox.cs
 └── Identity.Api/Identity.Api/
     ├── Endpoints/AccessTokens/                         # /api/profile/access-tokens: GetMy, CreateMy, RevokeMy
     └── Endpoints/Users/{SetStaffCliAccess,GetStaffAccessTokens,RevokeStaffAccessToken}/
@@ -36,12 +40,12 @@ src/Modules/Identity/
 
 ## Tests
 
-- Unit: `tests/UnitTests/Identity/AccessTokens/` (aggregate, token format, create/revoke/list handlers, director-only staff handlers). Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Identity.AccessTokens`.
+- Unit: `tests/UnitTests/Identity/AccessTokens/` (aggregate, token format, create/revoke/list handlers, director-only staff handlers, `AccessTokenActivityTests` for the journal entries); the agent mark in `tests/UnitTests/ActivityLog/Recording/`. Focused run: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Identity.AccessTokens`.
 - Integration: `tests/IntegrationTests/Identity/AccessTokens/` (`AccessTokenSignInApiTests`: every 401 case, same rights as the cookie; `AccessTokenManagementApiTests`: make, list, revoke, a token cannot manage tokens, 403 without CLI access, 409 on the sixth, director-only switch). Needs `BREVIERP_CATALOG_TEST_CONNECTION`.
 
 ## Data
 
-`identity.access_tokens` and `identity."AspNetUsers".cli_access_allowed`, migration `AddAccessTokens` ([data model](../../architecture/data-model/identity.md)).
+`identity.access_tokens` and `identity."AspNetUsers".cli_access_allowed`, migrations `AddAccessTokens`, `AddIdentityOutbox`; the agent mark is `activity_log.ActivityEntries.ViaAgent` ([data model](../../architecture/data-model/identity.md)).
 
 ## Related sources
 

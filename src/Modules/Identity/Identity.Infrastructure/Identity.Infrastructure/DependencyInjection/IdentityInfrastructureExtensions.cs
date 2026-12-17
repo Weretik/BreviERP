@@ -2,7 +2,9 @@ using Identity.Application.Abstractions.AccessTokens;
 using Identity.Infrastructure.Integrations.AspNetIdentity.AccessTokens;
 using Identity.Infrastructure.Persistence.Repositories;
 using BuildingBlocks.Infrastructure.Caching;
+using ActivityLog.Contracts.Activity;
 using ActivityLog.Contracts.Actors;
+using Identity.Application.Features.Activity.EventHandlers;
 using Identity.Infrastructure.Adapters.ActivityLog;
 using Identity.Application.Security.Access;
 using Identity.Contracts.Staff;
@@ -39,6 +41,7 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<IAccessTokenReadRepository, AccessTokenReadRepository>();
         services.AddSingleton<IAccessTokenGenerator, AccessTokenGenerator>();
         services.AddScoped<ICliAccess, CliAccess>();
+        services.AddScoped<IActivityDescriber, AccessTokenActivity>();
         // «Права доступу»: replaces the defaults-only source Host.Api registers for its authorization handler.
         services.AddReadCache();
         services.AddScoped<IAccessGrantSource, AccessGrantSource>();

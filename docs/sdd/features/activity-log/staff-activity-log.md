@@ -8,7 +8,8 @@
 2. On `SaveChanges` the shared `DomainEventOutboxInterceptor` takes the events and opens a transaction if the caller has none; after the insert (ids known) it asks every `IDomainEventOutbox` to translate them: ActivityLog's `ActivityDomainEventOutbox` asks the module's `IActivityDescriber` what happened (subject, action, changed fields) and returns an `activity.recorded` outbox message with `ActivityRecorded` and the actor from `ICurrentActor`. A second save writes the messages and the transaction commits; a failure rolls both back. Without a signed-in person nothing is written.
 3. `OutboxAfterCommandBehavior` tries the message right after the command; the outbox task of the scheduler tick retries failures.
 4. `RecordActivityOutboxHandler` stores the entry under the event id (a repeat does nothing) with the staff member's full name from `Identity.Contracts`.
-5. Entries are kept one year: the «Фонові задачі» task `activity-log-cleanup` (every day 03:00) deletes older ones.
+5. A change made through the admin CLI (a personal access token, CLI-001) carries `ViaAgent` from the actor to the entry; the page shows the person as «Ім'я (агент)».
+6. Entries are kept one year: the «Фонові задачі» task `activity-log-cleanup` (every day 03:00) deletes older ones.
 
 ## Code structure
 
@@ -60,6 +61,7 @@ Filled in as each source module is wired (ACT-001 «Coverage»). Actions of the 
 | Warehouse | Рух тканини (`fabric-movement`) | opening, receipt, issue (to an order item or elsewhere), adjustment, «Сторно» with the line and metres; edit with changed fields, void and restore with the reason | `Warehouse.Application/Features/Activity/EventHandlers/FabricMovementActivity.cs`, `FabricRevisionActivity.cs` |
 | Reference | Тканина, Фурнітура, Колір, Деталь виробу, Операція, Правило націнки ЗІЗ, Параметр ціни, Розділ товарів, Постачальник | created, changed (name and price as fields), deleted | `Reference.Application/Features/Activity/EventHandlers/ReferenceActivity.cs` (keys in `ReferenceSubject.cs`) |
 | Catalog | Товар (`product`), Категорія товарів (`product-category`) | product created, deleted, or changed: one entry per command with the name and «Активний» as fields and the parts touched («опис», «фото», «склад», «артикули», «категорії», «огляд», …) in the summary; category created, changed, moved, deleted | `Catalog.Application/Features/Activity/EventHandlers/ProductActivity.cs`, `ProductCategoryActivity.cs` |
+| Identity | Токен CLI (`access-token`), Доступ через CLI (`cli-access`) | token made (name, lifetime) or revoked; CLI access turned on or off for a staff member | `Identity.Application/Features/Activity/EventHandlers/AccessTokenActivity.cs` |
 | Media | Фото (`media-file`), Папка фото (`media-folder`) | photo uploaded, renamed or alt text changed, moved, deleted; folder created, renamed, moved, deleted | `Media.Application/Features/Activity/EventHandlers/MediaFileActivity.cs`, `MediaFolderActivity.cs` |
 
 ## Tests

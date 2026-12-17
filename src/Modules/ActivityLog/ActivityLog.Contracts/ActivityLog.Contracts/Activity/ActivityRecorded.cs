@@ -17,6 +17,8 @@ namespace ActivityLog.Contracts.Activity;
 /// <param name="Summary">A short note such as «Статус: В роботі»; null when the changes say it all.</param>
 /// <param name="Changes">The fields the person changed, with display values.</param>
 /// <param name="SourceModule">The module that raised it, such as <c>Crm</c>.</param>
+/// <param name="ViaAgent">The person acted through the admin CLI an agent drives (CLI-001 D9); false in messages
+/// written before the mark existed.</param>
 public sealed record ActivityRecorded(
     Guid EventId,
     DateTimeOffset OccurredAt,
@@ -30,7 +32,8 @@ public sealed record ActivityRecorded(
     string SubjectTitle,
     string? Summary,
     IReadOnlyList<ActivityChangeItem> Changes,
-    string SourceModule);
+    string SourceModule,
+    bool ViaAgent = false);
 
 /// <summary>One changed field: its Ukrainian label and the old and new values as the admin shows them.</summary>
 public sealed record ActivityChangeItem(string Field, string? From, string? To);
