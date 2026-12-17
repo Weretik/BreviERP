@@ -31,6 +31,20 @@ public sealed class RecordActivityOutboxHandlerTests
     }
 
     [Test]
+    public async Task A_change_by_the_agent_is_stored_with_the_agent_mark()
+    {
+        using var harness = new ActivityLogTestHarness();
+        var activity = ActivityLogTestHarness.Activity() with { ViaAgent = true };
+
+        await using (var db = harness.Open())
+            await new RecordActivityOutboxHandler(db, harness.Names, harness.Clock)
+                .HandleAsync(ActivityLogTestHarness.Payload(activity), CancellationToken.None);
+
+        await using var check = harness.Open();
+        Assert.That((await check.Entries.SingleAsync()).ViaAgent, Is.True);
+    }
+
+    [Test]
     public async Task The_same_message_twice_stores_one_entry()
     {
         using var harness = new ActivityLogTestHarness();

@@ -9,8 +9,10 @@ public sealed record StaffAccountResponse(
     string Role,
     bool IsBlocked,
     string? AvatarUrl,
-    string? PhoneNumber)
+    string? PhoneNumber,
+    bool CliAccessAllowed)
 {
     public static StaffAccountResponse From(StaffAccountDto dto) =>
-        new(dto.Id, dto.Email, dto.FullName, dto.Role, dto.IsBlocked, dto.AvatarUrl, dto.PhoneNumber);
+        new(dto.Id, dto.Email, dto.FullName, dto.Role, dto.IsBlocked, dto.AvatarUrl, dto.PhoneNumber,
+            dto.CliAccessAllowed);
 }

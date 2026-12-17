@@ -11,6 +11,7 @@ The Admin «Користувачі» page: an administrator or the director list
 - At most one director: creating or promoting a second one returns `409`.
 - Only the director changes the director account (role, block, password, delete); an administrator gets `403`.
 - Nobody blocks or deletes their own account (`400`). Only the director may change their own role (`400` for an administrator).
+- «Доступ через CLI» (director only, `setStaffCliAccess`) and the person's CLI tokens: see [CLI access tokens](cli-access-tokens.md).
 - Password: 8 to 128 characters. Email unique (`409` on a duplicate). A new email ends the account's sessions.
 - Blocking sets the lockout end to the far future; changing a role, blocking or a new password changes the security stamp, so the user's sessions end within 5 minutes. Delete removes the account.
 

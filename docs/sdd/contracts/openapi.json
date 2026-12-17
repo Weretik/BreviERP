@@ -3235,6 +3235,87 @@
         }
       }
     },
+    "/api/profile/access-tokens": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "List own CLI access tokens",
+        "description": "«Мій кабінет → Токени CLI». Session cookie only (a token gets 401). Newest first; revoked and expired tokens are listed too. Never returns the token or its hash.",
+        "operationId": "getMyAccessTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessTokenResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Create a CLI access token",
+        "description": "Session cookie only (a token gets 401). Needs CLI access, which the director turns on in «Користувачі» (403 otherwise). Lifetime 7, 30 or 90 days (30 when empty); at most 5 active tokens (409). The token is returned once and never again. Rate-limited by the AuthLogin policy.",
+        "operationId": "createMyAccessToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAccessTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/access-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Revoke an own CLI access token",
+        "description": "Session cookie only (a token gets 401). The token stops working at once. Someone else's or a missing token answers 404; revoking again answers 204.",
+        "operationId": "revokeMyAccessToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/admin/access": {
       "get": {
         "tags": [
@@ -3615,6 +3696,116 @@
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/cli-access": {
+      "put": {
+        "tags": [
+          "AdminUsers"
+        ],
+        "summary": "Allow or deny CLI access of a staff account",
+        "description": "«Доступ через CLI» on «Користувачі». Director only, session cookie only. A target value: a repeat changes nothing. Turning it off stops the person's tokens at the next call; the director always has CLI access.",
+        "operationId": "setStaffCliAccess",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStaffCliAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/access-tokens": {
+      "get": {
+        "tags": [
+          "AdminUsers"
+        ],
+        "summary": "List CLI access tokens of a staff account",
+        "description": "Director only, session cookie only. Never returns the token or its hash.",
+        "operationId": "getStaffAccessTokens",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessTokenResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/access-tokens/{tokenId}": {
+      "delete": {
+        "tags": [
+          "AdminUsers"
+        ],
+        "summary": "Revoke a CLI access token of a staff account",
+        "description": "Director only, session cookie only. The token stops working at once; revoking again answers 204. A token of another account answers 404.",
+        "operationId": "revokeStaffAccessToken",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -18183,6 +18374,52 @@
           }
         }
       },
+      "AccessTokenResponse": {
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "revokedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "AccountingSettingsResponse": {
         "required": [
           "cutoverDate",
@@ -18287,7 +18524,8 @@
           "subjectId",
           "subjectTitle",
           "summary",
-          "changes"
+          "changes",
+          "viaAgent"
         ],
         "type": "object",
         "properties": {
@@ -18338,6 +18576,9 @@
             "items": {
               "$ref": "#/components/schemas/ActivityChangeDto"
             }
+          },
+          "viaAgent": {
+            "type": "boolean"
           }
         }
       },
@@ -20712,6 +20953,25 @@
           "Supplier"
         ]
       },
+      "CreateAccessTokenRequest": {
+        "required": [
+          "name",
+          "lifetimeDays"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lifetimeDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CreateCatalogProductRequest": {
         "required": [
           "type",
@@ -20788,6 +21048,35 @@
           },
           "input": {
             "$ref": "#/components/schemas/CustomerInput"
+          }
+        }
+      },
+      "CreatedAccessTokenResponse": {
+        "required": [
+          "id",
+          "name",
+          "token",
+          "prefix",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -46328,6 +46617,17 @@
           }
         }
       },
+      "SetStaffCliAccessRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetStaffPasswordRequest": {
         "required": [
           "password"
@@ -49124,7 +49424,8 @@
           "role",
           "isBlocked",
           "avatarUrl",
-          "phoneNumber"
+          "phoneNumber",
+          "cliAccessAllowed"
         ],
         "type": "object",
         "properties": {
@@ -49155,6 +49456,9 @@
               "null",
               "string"
             ]
+          },
+          "cliAccessAllowed": {
+            "type": "boolean"
           }
         }
       },

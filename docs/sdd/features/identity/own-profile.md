@@ -6,6 +6,7 @@
 
 ## Rules
 
+- «Токени CLI» (people with «Доступ через CLI»): make, list and revoke own tokens of the admin CLI; see [CLI access tokens](cli-access-tokens.md).
 - Policy `OwnProfile` (Accountant, Manager, WorkshopChief, Seo, Admin) on `/api/profile`; phone, email and password also need `RequireAdminRole` (`403` for others).
 - Phone: optional, 7 to 15 digits with an optional leading `+`, spaces, dashes or brackets (`AspNetUsers.PhoneNumber`, no new column). It also shows on «Користувачі».
 - Email and password changes need the current password; a wrong one returns `400` on `currentPassword` and counts towards lockout. A taken email returns `409`. Other sessions end; this browser gets a fresh cookie.

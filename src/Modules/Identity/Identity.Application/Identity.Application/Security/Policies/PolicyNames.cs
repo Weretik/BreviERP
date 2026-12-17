@@ -10,4 +10,10 @@ public static class PolicyNames
     public const string CatalogRead = "CatalogRead";
     public const string OwnProfile = "OwnProfile";
     public const string OrderCreate = "OrderCreate";
+
+    /// <summary>Only the browser session cookie signs in, never an access token (CLI-001 D7: a token cannot manage tokens).</summary>
+    public const string CookieSessionOnly = "CookieSessionOnly";
+
+    /// <summary>Only the director (CLI-001 D3, D7).</summary>
+    public const string Director = "Director";
 }

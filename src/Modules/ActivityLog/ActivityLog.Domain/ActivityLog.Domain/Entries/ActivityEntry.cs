@@ -39,12 +39,15 @@ public sealed class ActivityEntry : IAggregateRoot
     public string SourceModule { get; private set; } = null!;
     public DateTimeOffset RecordedAt { get; private set; }
 
+    /// <summary>The person acted through the admin CLI an agent drives (CLI-001 D9): shown as «… (агент)».</summary>
+    public bool ViaAgent { get; private set; }
+
     public IReadOnlyList<string> RoleNames => RolesOf(ActorRoles);
 
     public static ActivityEntry Create(Guid id, DateTimeOffset occurredAt, int actorId, string actorName,
         IEnumerable<string> roles, string action, string subjectType, string subjectTypeTitle, string subjectId,
         string subjectTitle, string? summary, IEnumerable<ActivityChange> changes, string sourceModule,
-        DateTimeOffset recordedAt)
+        DateTimeOffset recordedAt, bool viaAgent = false)
     {
         if (id == Guid.Empty) throw new ArgumentException("An entry needs the event id.", nameof(id));
         return new ActivityEntry
@@ -63,6 +66,7 @@ public sealed class ActivityEntry : IAggregateRoot
             Changes = changes.Take(MaxChanges).ToArray(),
             SourceModule = ActivityText.Cut(sourceModule, SourceModuleMaxLength),
             RecordedAt = recordedAt,
+            ViaAgent = viaAgent,
         };
     }
 

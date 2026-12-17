@@ -9,3 +9,6 @@ global using Ardalis.Result;
 global using Ardalis.Specification;
 global using BuildingBlocks.Application;
 global using BuildingBlocks.Domain.Results;
+global using BuildingBlocks.Domain.Identifiers.People;
+global using BuildingBlocks.Application.Actors;
+global using FluentValidation;

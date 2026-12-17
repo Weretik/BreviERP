@@ -26,6 +26,10 @@ At startup, `RoleSeeder` creates every missing role except `Guest`, so existing 
 
 Staff account rules (`StaffAccountService`): there is at most one director (409); only the director may block, delete, reset the password of, or change the role of the director account (403); nobody blocks or deletes their own account, and only the director may change their own role (400).
 
+## Sign-in schemes
+
+A request is signed in by the policy scheme `CookieOrAccessToken`: a request with `Authorization: Bearer brv_…` goes to the `AccessToken` scheme, every other one to the session cookie ([ADR-0026](../../decisions/0026-personal-access-tokens-for-the-cli.md), [CLI-001](../../../specs/identity/004-cli-access-tokens/README.md)). A token signs in only while it is not revoked or expired, its owner is not blocked and has «Доступ через CLI»; it gets the same claims and roles as the owner's cookie session, so every `access:<page>` policy applies unchanged. Any failure is one plain 401.
+
 ## Policies
 
 Policy names are in `Identity.Application/Security/Policies/PolicyNames.cs`; their role requirements are composed in `Identity.Api/DependencyInjection/IdentityAuthorizationExtensions.cs`.
@@ -38,6 +42,8 @@ Policy names are in `Identity.Application/Security/Policies/PolicyNames.cs`; the
 | `OwnProfile` | Accountant, Manager, WorkshopChief, Seo, Admin and every role made on «Права доступу» (`/api/profile`) |
 | `OrderCreate` | User, Manager, Admin |
 | `RequireTenantAccess` | Constant is defined; policy is not currently registered |
+| `Director` | Director only: «Доступ через CLI» of a person and the tokens of other people (`/api/admin/users/{id}/cli-access`, `…/access-tokens`; CLI-001) |
+| `CookieSessionOnly` | Any signed-in person, but only through the browser session cookie: a personal access token gets 401. Token management (`/api/profile/access-tokens`, the director's token and CLI-access operations) carries it, so a token can never make, revoke or widen tokens (CLI-001 D7). |
 | `access:<page>[:<action>]` | «Права доступу» ([ACC-001](../../../specs/identity/002-access-rights/README.md)): the role's saved rights on the page, or the built-in defaults; the director always. |
 | `access:<page>\|<page>[:<action>]` | Any one of the pages lets the request through (`AccessPolicies.ForAny`), for a read two pages share. A page in the list that lacks the request's action refuses instead of falling back to edit or view, so a view-only page never lets a write through. |
 

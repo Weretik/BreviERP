@@ -2,6 +2,7 @@ using Identity.Api.Access;
 using Identity.Application.Security.Access;
 using Identity.Application.Security.Policies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -43,6 +44,15 @@ public static class IdentityAuthorizationExtensions
 
             options.AddPolicy(PolicyNames.OrderCreate, policy =>
                 policy.RequireRole(AccessRoles.User, AccessRoles.Manager, AccessRoles.Admin));
+
+            // Token management signs in with the session cookie only, so a request with an access token gets 401
+            // (CLI-001 D7): a leaked token cannot make, extend or hide tokens.
+            options.AddPolicy(PolicyNames.CookieSessionOnly, policy => policy
+                .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+                .RequireAuthenticatedUser());
+
+            options.AddPolicy(PolicyNames.Director, policy =>
+                policy.RequireRole(AccessRoles.Director));
         });
 
         return services;

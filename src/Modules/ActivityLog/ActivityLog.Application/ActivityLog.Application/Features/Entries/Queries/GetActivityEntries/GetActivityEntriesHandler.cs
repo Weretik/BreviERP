@@ -43,7 +43,7 @@ public sealed class GetActivityEntriesHandler(IActivityLogDbContext db)
             .ToListAsync(cancellationToken);
         var items = page.Select(x => new ActivityEntryDto(x.Id.Value, x.OccurredAt, x.ActorId.Value, x.ActorName, x.RoleNames,
                 x.Action, x.SubjectType, x.SubjectTypeTitle, x.SubjectId, x.SubjectTitle, x.Summary,
-                x.Changes.Select(c => new ActivityChangeDto(c.Field, c.From, c.To)).ToArray()))
+                x.Changes.Select(c => new ActivityChangeDto(c.Field, c.From, c.To)).ToArray(), x.ViaAgent))
             .ToArray();
         return Result.Success(new ActivityEntriesPageDto(items, query.Page, query.PageSize, total));
     }

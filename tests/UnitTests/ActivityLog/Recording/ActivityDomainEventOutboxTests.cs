@@ -39,6 +39,26 @@ public sealed class ActivityDomainEventOutboxTests
     }
 
     [Test]
+    public void A_change_made_through_the_cli_carries_the_agent_mark()
+    {
+        var outbox = new ActivityDomainEventOutbox([new Describer()]);
+
+        var byAgent = outbox.Write(new Renamed(5, "A", "B"), new Actor(7, "m", ["Director"], ViaAgent: true), Now).Single();
+        var byHand = outbox.Write(new Renamed(5, "A", "B"), new Actor(7, "m", ["Director"]), Now).Single();
+
+        Assert.That(OutboxMessage.Read<ActivityRecorded>(byAgent.Payload).ViaAgent, Is.True);
+        Assert.That(OutboxMessage.Read<ActivityRecorded>(byHand.Payload).ViaAgent, Is.False);
+    }
+
+    [Test]
+    public void A_message_written_before_the_agent_mark_reads_as_a_change_by_hand()
+    {
+        var old = OutboxMessage.Read<ActivityRecorded>("""{"eventId":"0193f3a1-0000-7000-8000-000000000001","occurredAt":"2026-11-16T10:00:00+00:00","actorId":7,"actorLogin":"m","actorRoles":[],"action":"Changed","subjectType":"quote","subjectTypeTitle":"КП","subjectId":"5","subjectTitle":"№5","summary":null,"changes":[],"sourceModule":"Crm"}""");
+
+        Assert.That(old.ViaAgent, Is.False);
+    }
+
+    [Test]
     public void Without_a_person_or_a_description_nothing_is_written()
     {
         var outbox = new ActivityDomainEventOutbox([new Describer()]);
