@@ -29,7 +29,7 @@ Keep accepted decisions that change long-term boundaries, contracts, or approach
 | [0023](0023-counterparties-module.md) | Clients and suppliers live in one module, Counterparties, with its own schema | Accepted |
 | [0025](0025-telephony-module.md) | Telephony «Дзвінки» is a module of its own; Binotel through a token webhook and a background task, no message broker | Accepted |
 | [0024](0024-ai-adapters-mcp-project-and-model-clients.md) | AI adapters have fixed places: MCP tools in an optional `<Module>.Mcp` project, model clients in Infrastructure behind a port; remote MCP clients sign in through OAuth 2.1 over ordinary sessions | Accepted |
-| [0026](0026-personal-access-tokens-for-the-cli.md) | Personal access tokens are a second sign-in scheme, for the admin CLI only | Proposed |
+| [0026](0026-personal-access-tokens-for-the-cli.md) | Personal access tokens are a second sign-in scheme, for the admin CLI only | Accepted |
 
 For a new decision, create `NNNN-short-name.md` and record:
 
@@ -51,7 +51,7 @@ Every backend keeps an accepted ADR for each area below. A full architecture aud
 | Communication between modules | 0006 (supersedes 0002), 0019, 0020 (ids referenced across modules) |
 | Use-case shape (CQRS, mediator, endpoints) | 0007 |
 | Errors and validation | 0008 |
-| Authentication and authorization | 0003, 0011, 0026 (CLI tokens, proposed) |
+| Authentication and authorization | 0003, 0011, 0026 (CLI tokens) |
 | Side effects and integration messages | 0009, 0016 |
 | Domain events and the activity history | 0016 |
 | Background work and scheduling | 0010 |

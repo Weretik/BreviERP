@@ -1,6 +1,6 @@
 # ADR-0026: Personal access tokens are a second sign-in scheme, for the admin CLI only
 
-**Status:** proposed · **Date:** 2026-12-15 · **Owner:** Виталий (project owner) · **Amends:** [ADR-0003](0003-cookie-session-behind-proxy.md) (cookie session is no longer the only scheme) · **Feature:** [CLI-001](../../specs/identity/004-cli-access-tokens/README.md)
+**Status:** accepted 2026-12-15, implemented 2026-12-17 · **Date:** 2026-12-15 · **Owner:** Виталий (project owner) · **Amends:** [ADR-0003](0003-cookie-session-behind-proxy.md) (cookie session is no longer the only scheme) · **Feature:** [CLI-001](../../specs/identity/004-cli-access-tokens/README.md)
 
 ## Context
 

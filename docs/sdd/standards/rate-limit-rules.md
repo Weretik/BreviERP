@@ -27,7 +27,7 @@ A request must pass the global limit **and** its named policy. All limits are pe
 | Policy | Default | Used by |
 | --- | --- | --- |
 | global (no name) | 1200 per minute | every request except `/health*` and `/internal/*` |
-| `AuthLogin` | 10 per minute | cookie login |
+| `AuthLogin` | 10 per minute | cookie login; creating a personal access token (`createMyAccessToken`, CLI-001) |
 | `SiteRequest` | 20 per 10 minutes | the public site «Заявка» (`POST /api/public/site-requests`) |
 | `PublicRead` | 600 per minute | anonymous reads of the public site (`api/public/*` groups, the store product categories, the Google mailbox callback) |
 | `PublicSearch` | 300 per minute | the public product list with search and filters (`getPublicCatalogProducts`) |

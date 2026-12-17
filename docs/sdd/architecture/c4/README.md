@@ -1,6 +1,6 @@
 # C4 diagrams
 
-**Checked against code:** 2026-12-09 (`src/`, `.github/workflows/deploy-cloudrun.yml`, `Host.Api/appsettings.json`, project references, brevi-web `apps/`).
+**Checked against code:** 2026-12-17 (`src/`, `.github/workflows/deploy-cloudrun.yml`, `Host.Api/appsettings.json`, project references, brevi-web `apps/`).
 
 Three levels of the [C4 model](https://c4model.com): who uses Brevi and what it talks to (context), which deployable parts it has (containers), and which modules are inside the API (components). The diagrams are Mermaid and render on GitHub. Why each part looks the way it does is in the [ADRs](../decisions/README.md).
 
@@ -12,6 +12,7 @@ Update a diagram in the same change that adds or removes a module, a host, a dep
 flowchart TB
     client["<b>Client</b><br/>[Person]<br/>Company that orders workwear or PPE"]
     staff["<b>Staff</b><br/>[Person]<br/>Director, managers, accountant,<br/>workshop chief, SEO"]
+    agent["<b>Terminal agent</b><br/>[Software, on the owner's computer]<br/>Claude Code or Codex with the brevi CLI"]
 
     brevi["<b>Brevi ERP</b><br/>[Software system]<br/>Pricing, КП, CRM, production, warehouse,<br/>accounting, public site"]
 
@@ -26,6 +27,8 @@ flowchart TB
 
     client -->|"Reads the site, sends a request, phones"| brevi
     staff -->|"Works in the admin"| brevi
+    staff -->|"Asks in plain words"| agent
+    agent -->|"Calls the API with the person's access token (ADR-0026)"| brevi
     brevi -->|"Imports clients, suppliers, deals, leads and tasks (one run at a time, until switched off)"| keepin
     brevi -->|"Imports invoices and leads"| sheets
     brevi -->|"Imports prices"| suppliers
@@ -43,6 +46,7 @@ flowchart TB
 flowchart TB
     client["<b>Client</b><br/>[Person]"]
     staff["<b>Staff</b><br/>[Person]"]
+    cli["<b>brevi CLI + agent</b><br/>[Node TypeScript, brevi-web apps/brevi-cli]<br/>Claude Code or Codex in a terminal"]
 
     subgraph cf["Cloudflare"]
         site["<b>Public site «Строчка»</b><br/>[Next.js on Workers]<br/>brevi.com.ua, server-rendered, SEO"]
@@ -66,6 +70,8 @@ flowchart TB
     staff --> admin
     site -->|"Reads products, pages; sends requests (HTTPS, OpenAPI)"| proxy
     admin -->|"JSON + cookie + CSRF"| proxy
+    staff --> cli
+    cli -->|"JSON + Bearer brv_ access token"| proxy
     proxy --> api
     tick -->|"POST /internal/scheduler/tick"| api
     api -->|"Starts brevierp-tasks execution"| seed
@@ -108,7 +114,7 @@ flowchart LR
     end
 
     subgraph platform["Platform"]
-        identity["<b>Identity</b><br/>staff, roles, «Права доступу»"]
+        identity["<b>Identity</b><br/>staff, roles, «Права доступу»,<br/>CLI access tokens"]
         media["<b>Media</b><br/>photo library on the CDN"]
         ai["<b>Ai</b><br/>OpenAI settings and extraction"]
         reminders["<b>Reminders</b><br/>Telegram reminders"]

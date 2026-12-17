@@ -1,6 +1,6 @@
 # CLI-001 Personal access tokens for the admin CLI
 
-**Status:** accepted 2026-12-15 (D3 chosen by the owner); stage 1 not started. **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
+**Status:** accepted 2026-12-15 (D3 chosen by the owner); backend implemented 2026-12-17 (TS-01…TS-06, TS-08, TS-09), feature card [CLI access tokens](../../../features/identity/cli-access-tokens.md). **Module:** Identity (new table `identity.access_tokens`). **Consumer:** the Brevi admin CLI and its domain skill (stage 3), brevi-web «Мій кабінет → Токени CLI» (stage 2), «Користувачі» (CLI access switch). **Source:** owner request 2026-12-14 (thread «Внедрить управление админкой Brevi через CLI»), method «CLI + domain skill» (obsidian AI decision D61). **Decision record:** [ADR-0026](../../../architecture/decisions/0026-personal-access-tokens-for-the-cli.md).
 
 ## Goal
 

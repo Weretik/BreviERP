@@ -16,11 +16,11 @@ Owns «Журнал дій» in schema `activity_log`: who created, changed or d
 
 Layers: Identity.Api, Identity.Application, Identity.Contracts, Identity.Domain, Identity.Infrastructure.
 
-Aggregates: none of its own; users and roles are ASP.NET Identity tables.
+Aggregates: `AccessToken` (personal access token of the admin CLI, CLI-001); users and roles are ASP.NET Identity tables.
 
 Uses the `Contracts` of: ActivityLog, Media. `Identity.Contracts` offers: `IStaffDirectory`, `StaffRoles`. Implements ActivityLog's `IActivityActorNames`.
 
-Owns users, roles, refresh sessions, authentication, and access policies. The `api/auth/session` routes for login, refresh, logout, and the current user are implemented.
+Owns users, roles, refresh sessions, authentication, and access policies. The `api/auth/session` routes for login, refresh, logout, and the current user are implemented. A request signs in with the session cookie or, from the admin CLI, with a personal access token `Bearer brv_…` (scheme `CookieOrAccessToken`, [ADR-0026](../decisions/0026-personal-access-tokens-for-the-cli.md)); tokens are made and revoked under `/api/profile/access-tokens`, and the director switches «Доступ через CLI» per person ([CLI-001](../../specs/identity/004-cli-access-tokens/README.md)).
 
 ## Catalog
 
