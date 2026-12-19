@@ -38994,7 +38994,8 @@
           "name",
           "modelCode",
           "norm",
-          "options"
+          "options",
+          "season"
         ],
         "type": "object",
         "properties": {
@@ -39026,6 +39027,12 @@
             "items": {
               "$ref": "#/components/schemas/ProductionQuoteDraftOption"
             }
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -39135,7 +39142,8 @@
           "clientName",
           "managerName",
           "items",
-          "embroideries"
+          "embroideries",
+          "seesSewingRate"
         ],
         "type": "object",
         "properties": {
@@ -39163,6 +39171,9 @@
             "items": {
               "$ref": "#/components/schemas/ProductionQuoteDraftEmbroidery"
             }
+          },
+          "seesSewingRate": {
+            "type": "boolean"
           }
         }
       },

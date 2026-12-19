@@ -54,7 +54,7 @@ public sealed class ItemDescriptions(IProductionDbContext db, IProductionModelRe
                 decimal.Round(x.Line.Quantity * item.Quantity, FabricPlanParts.Decimals), x.Line.Unit));
         var rows = TopRows(item, norm).Concat(layers).ToList();
         var confirmed = composition is { Lines.Count: > 0 } && norm is { IsEmpty: false };
-        return new ItemDescriptionResponse(ModelCategory.Of(item.ModelName), model?.Season, fabric?.Composition,
+        return new ItemDescriptionResponse(ModelCategory.Of(item.ModelName), item.Season ?? model?.Season, fabric?.Composition,
             fabric?.Density, confirmed, rows);
     }
 

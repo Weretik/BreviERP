@@ -69,7 +69,7 @@ public sealed class CreateProductionOrderHandler(
             var details = line.Details.ToDetails(numbers.Value);
             var source = new ItemSource(new QuoteItemId(quoteItem.Id), new QuoteOptionId(option.Id), ProductId.FromNullable(quoteItem.ProductId), ArticleId.FromNullable(option.ArticleId),
                 resolved.ModelCode, quoteItem.Name, FabricId.FromNullable(option.FabricId), variant.FabricCode, variant.FabricName,
-                variant.SewingRate, variant.Price(tier));
+                variant.SewingRate, variant.Price(tier), resolved.Season);
             var colors = 1 + details.AdditionalColors.Count(x => !string.IsNullOrWhiteSpace(x));
             var item = ProductionItem.Create(items.Count + 1, source, details,
                 FabricPlan.Meters(resolved.Norm, colors, details.Quantity));
