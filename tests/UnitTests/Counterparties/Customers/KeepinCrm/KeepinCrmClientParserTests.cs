@@ -77,4 +77,31 @@ public sealed class KeepinCrmClientParserTests
             Assert.That(client.Notes!.Single().Text, Is.EqualTo("Розмір: XL"));
         });
     }
+    [Test]
+    public void The_published_KeepinCRM_shape_gives_the_registration_date_contact_names_positions_and_fields()
+    {
+        var client = KeepinCrmClientParser.ParsePage(JsonNode.Parse("""
+            {"items":[{
+              "id":30,"company":"Папір-Мал ТОВ","person":"Олена","email":"o@p.ua","phones":["+380671234567"],
+              "registered_at":"2019-03-04T10:00:00.000+02:00","comment":"Постійний клієнт",
+              "main_responsible":{"id":1,"name":"Юлія"},"tag_names":["VIP","Опт"],"source":{"id":5,"name":"Сайт"},
+              "custom_fields":[{"name":"Регіон","value":"Київ"}],
+              "contacts":[{"fullname":"Марія Коваль","email":"m@p.ua","phones":["0932223344"],
+                "custom_fields":[{"name":"Посада","value":"Бухгалтер"},{"name":"День народження","value":"01.02"}]}]
+            }],"pagination":{"total_count":1,"total_pages":1,"current_page":1}}
+            """)).Clients.Single();
+
+        Assert.Multiple(() =>
+        {
+            var registered = new DateTimeOffset(2019, 3, 4, 8, 0, 0, TimeSpan.Zero);
+            Assert.That(client.CreatedAt, Is.EqualTo(registered));
+            var maria = client.Contacts!.Single();
+            Assert.That((maria.Name, maria.Position), Is.EqualTo(("Марія Коваль", "Бухгалтер")));
+            Assert.That((maria.Phones.Single(), maria.Emails.Single()), Is.EqualTo(("0932223344", "m@p.ua")));
+            var comment = client.Notes!.Single(x => x.Key == "comment");
+            Assert.That((comment.Text, comment.WrittenAt), Is.EqualTo(("Постійний клієнт", (DateTimeOffset?)registered)));
+            Assert.That(client.Notes!.Single(x => x.Key == "fields").Text, Is.EqualTo(
+                "Джерело: Сайт\nВідповідальний у KeepinCRM: Юлія\nТеги: VIP, Опт\nРегіон: Київ\nМарія Коваль — День народження: 01.02"));
+        });
+    }
 }

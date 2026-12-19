@@ -1,7 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using Counterparties.Domain.Customers.History;
 
-namespace Counterparties.Application.Features.Customers.Queries.GetCustomerHistory;
+namespace Counterparties.Application.Features.Customers.Queries.GetCustomerHistory.Specs;
 
 /// <summary>One page of a client's history lines, newest first, on the (CustomerId, OccurredAt, Id) index.</summary>
 internal sealed class CustomerHistoryPageSpec : Specification<CustomerChange>

@@ -7,8 +7,9 @@ using static Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsin
 namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 
 /// <summary>
-/// The notes of a client row (CP-002 R-03): the comment, every entry of <c>comments[]</c> and <c>notes[]</c>, and one
-/// note «Додаткові поля» from <c>source</c> and <c>custom_fields</c>.
+/// The notes of a client row (CP-002 R-03): the comment (dated with the client's creation), every entry of
+/// <c>comments[]</c> and <c>notes[]</c> when a row carries them, and one note «Додаткові поля». KeepinCRM's published
+/// API has no read of a client's journal of notes (only POST /clients/{id}/comments), so the comment is all it gives.
 /// </summary>
 internal static class KeepinCrmNoteParser
 {
@@ -40,12 +41,18 @@ internal static class KeepinCrmNoteParser
         return new KeepinCrmNoteSnapshot(key, text, Date(FirstNode(obj, "created_at", "created", "date")), author);
     }
 
-    /// <summary>«Джерело: …» and one «Назва: значення» line per filled custom field; null when there are none.</summary>
+    /// <summary>
+/// «Джерело», «Відповідальний у KeepinCRM», «Теги», one «Назва: значення» line per filled custom field and one
+/// «Контакт — Назва: значення» per filled contact field other than the position; null when there are none.
+/// </summary>
     private static string? Fields(JsonObject row)
     {
         var lines = new List<string>();
         var source = row["source"] is JsonObject sourceObject ? First(sourceObject, "name", "title") : Optional(row["source"]);
         if (source is not null) lines.Add("Джерело: " + source);
+        if (row["main_responsible"] is JsonObject responsible && First(responsible, "name", "full_name") is { } owner)
+            lines.Add("Відповідальний у KeepinCRM: " + owner);
+        if (Value(row["tag_names"]) is { } tags) lines.Add("Теги: " + tags);
         switch (row["custom_fields"])
         {
             case JsonArray array:
@@ -58,6 +65,8 @@ internal static class KeepinCrmNoteParser
                 break;
         }
 
+        if (FirstNode(row, "contacts", "contacts_attributes") is JsonArray contacts)
+            lines.AddRange(contacts.OfType<JsonObject>().SelectMany(KeepinCrmContactFields.Lines));
         return lines.Count == 0 ? null : string.Join('\n', lines);
     }
 

@@ -4,7 +4,10 @@ using static Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsin
 
 namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 
-/// <summary>The contact persons of a client row: <c>contacts[]</c>, else <c>contacts_attributes[]</c> (CP-002 R-02).</summary>
+/// <summary>
+/// The contact persons of a client row: <c>contacts[]</c>, else <c>contacts_attributes[]</c> (CP-002 R-02). KeepinCRM names a
+/// contact <c>fullname</c> and keeps its position as the custom field «Посада».
+/// </summary>
 internal static class KeepinCrmContactParser
 {
     /// <returns>Null when the row has neither field, so the sync retires no contact.</returns>
@@ -22,8 +25,8 @@ internal static class KeepinCrmContactParser
             AddValues(emails, contact["email"]);
             result.Add(new KeepinCrmContactSnapshot(
                 Optional(contact["id"]),
-                First(contact, "person", "name", "full_name"),
-                First(contact, "position", "post", "job_title"),
+                First(contact, "fullname", "person", "name", "full_name"),
+                First(contact, "position", "post", "job_title") ?? KeepinCrmContactFields.Position(contact),
                 phones.Distinct().ToList(),
                 emails.Distinct(StringComparer.OrdinalIgnoreCase).ToList()));
         }
