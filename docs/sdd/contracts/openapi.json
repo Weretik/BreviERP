@@ -14831,6 +14831,637 @@
         }
       }
     },
+    "/api/shipping/customers/{customerId}/addresses": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "A client's delivery addresses, the default first",
+        "description": "Client card tab «Відправки» (SHP-001 R-02), page access:shipments. An archived client's addresses are shown too; 404 when there is no such client.",
+        "operationId": "getCustomerAddresses",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeliveryAddressDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Add a delivery address to a client",
+        "description": "«Додати адресу» on the client card tab «Відправки» (SHP-001 R-01), page access:shipments, action create. The client's first address becomes the default; at most 20 addresses (409). 404 when there is no such active client. `requestId` is new for every form: a repeat returns the first address (200), the same id with other data answers 409.",
+        "operationId": "createDeliveryAddress",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeliveryAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAddressDto"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAddressDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/addresses/{id}": {
+      "put": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Change a delivery address",
+        "description": "SHP-001 R-01, page access:shipments, action edit. Shipments keep their own copy of the address, so a change does not touch them.",
+        "operationId": "updateDeliveryAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeliveryAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAddressDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Remove a delivery address",
+        "description": "SHP-001 R-02, page access:shipments, action delete. When the default goes, the newest remaining address becomes the default. Shipments keep their copy. A repeat answers 204.",
+        "operationId": "deleteDeliveryAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/addresses/{id}/default": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Make an address the client's default",
+        "description": "«Основна» (SHP-001 R-02), page access:shipments, action edit. The client keeps one default address; a repeat changes nothing.",
+        "operationId": "setDefaultDeliveryAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/customers/{customerId}/shipments": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "A page of a client's shipments, the latest sent first",
+        "description": "Client card tab «Відправки» (SHP-001 R-05), page access:shipments. filter: all (default), active (not received, returned or deleted) or received. connected is false while the Nova Poshta key is not set: statuses are then not refreshed. 404 when there is no such client.",
+        "operationId": "getCustomerShipments",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentsPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Add a Nova Poshta waybill to a client",
+        "description": "«Додати ТТН» on the client card tab «Відправки» (SHP-001 R-03, R-04), page access:shipments, action create. The waybill is in the CRM once (409 when another shipment has it); the address must be one of this client's (400). 404 when there is no such active client. `requestId` is new for every form: a repeat returns the first shipment (200), the same id with other data answers 409. The status comes from Nova Poshta on «Оновити статус» or the hourly task.",
+        "operationId": "createShipment",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShipmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDto"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/shipments/{id}": {
+      "put": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Change a shipment",
+        "description": "SHP-001 R-04, page access:shipments, action edit. A received shipment cannot be changed (409); a new waybill number clears the status until Nova Poshta is asked again.",
+        "operationId": "updateShipment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShipmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Remove a shipment from the client card",
+        "description": "SHP-001 R-04, page access:shipments, action delete. Nothing changes at Nova Poshta. A repeat answers 204; 409 when someone changed it at the same moment.",
+        "operationId": "deleteShipment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/shipments/{id}/refresh": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Ask Nova Poshta for a shipment's status now",
+        "description": "«Оновити статус» (SHP-001 R-06), page access:shipments. Reads the status of the waybill from Nova Poshta with the recipient's phone and saves it; nothing changes at Nova Poshta. 503 when the Nova Poshta key is not set or Nova Poshta fails. Rate limited: it calls an outside service.",
+        "operationId": "refreshShipmentStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shipping/settings/status": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Whether Nova Poshta is connected and the last status run",
+        "description": "«Адміністрування → Нова пошта» (SHP-001 R-09), page access:nova-poshta-settings. Says whether the API key is set (never the key), when «Статуси Нової пошти» last ran, how many waybills it checked and changed, its error, and how many shipments are tracked.",
+        "operationId": "getShippingStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/overview": {
       "get": {
         "tags": [
@@ -21422,6 +22053,70 @@
           }
         }
       },
+      "CreateDeliveryAddressRequest": {
+        "required": [
+          "kind",
+          "city",
+          "point",
+          "recipientName",
+          "recipientPhone",
+          "label",
+          "comment",
+          "requestId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "point": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "CreateFabricIssueInput": {
         "required": [
           "operationId",
@@ -22479,6 +23174,50 @@
           },
           "settings": {
             "$ref": "#/components/schemas/SewingSettingsValuesRequest"
+          }
+        }
+      },
+      "CreateShipmentRequest": {
+        "required": [
+          "waybillNumber",
+          "sentOn",
+          "seats",
+          "comment",
+          "addressId",
+          "requestId"
+        ],
+        "type": "object",
+        "properties": {
+          "waybillNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -23611,6 +24350,65 @@
               "integer"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "DeliveryAddressDto": {
+        "required": [
+          "id",
+          "kind",
+          "city",
+          "point",
+          "recipientName",
+          "recipientPhone",
+          "label",
+          "comment",
+          "isDefault",
+          "title",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "point": {
+            "type": "string"
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "recipientPhone": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -48704,6 +49502,197 @@
           }
         }
       },
+      "ShipmentAddressDto": {
+        "required": [
+          "kind",
+          "city",
+          "point",
+          "recipientName",
+          "recipientPhone",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "point": {
+            "type": "string"
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "recipientPhone": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "ShipmentDto": {
+        "required": [
+          "id",
+          "waybillNumber",
+          "sentOn",
+          "seats",
+          "comment",
+          "address",
+          "state",
+          "statusText",
+          "scheduledOn",
+          "receivedAt",
+          "checkedAt",
+          "canEdit",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "waybillNumber": {
+            "type": "string"
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/ShipmentAddressDto"
+          },
+          "state": {
+            "type": "string"
+          },
+          "statusText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scheduledOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "receivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShipmentsPageDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "connected"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShippingStatusDto": {
+        "required": [
+          "connected",
+          "lastRunAt",
+          "lastChecked",
+          "lastChanged",
+          "lastError",
+          "tracked",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastChecked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastChanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tracked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SiteCategoryList": {
         "required": [
           "items"
@@ -50959,6 +51948,62 @@
           }
         }
       },
+      "UpdateDeliveryAddressRequest": {
+        "required": [
+          "kind",
+          "city",
+          "point",
+          "recipientName",
+          "recipientPhone",
+          "label",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "point": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpdateFabricRequest": {
         "required": [
           "name",
@@ -51507,6 +52552,42 @@
           "expectedVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "UpdateShipmentRequest": {
+        "required": [
+          "waybillNumber",
+          "sentOn",
+          "seats",
+          "comment",
+          "addressId"
+        ],
+        "type": "object",
+        "properties": {
+          "waybillNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -53317,6 +54398,9 @@
     },
     {
       "name": "Telephony"
+    },
+    {
+      "name": "Shipping"
     },
     {
       "name": "ProductOverview"

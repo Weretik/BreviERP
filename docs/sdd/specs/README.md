@@ -83,6 +83,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Reminders | [001 Telegram deadline reminders](reminders/001-telegram-reminders/README.md) | implemented and locally verified 2026-11-01; not deployed |
 | ActivityLog | [001 «Журнал дій»: who created, changed or deleted what (ACT-001)](activity-log/001-staff-activity-log/README.md) | implemented 2026-11-16 ([audit](activity-log/001-staff-activity-log/audit.md)) |
 | Telephony | [001 «Дзвінки Binotel»: call history in the client card](telephony/001-binotel-call-history/README.md) | backend implemented 2026-12-13 |
+| Shipping | [001 «Відправки»: delivery addresses and Nova Poshta waybills in the client card](shipping/001-customer-shipments/README.md) | backend implemented 2026-12-19 |
 | Deals | [001 «Угоди»: deals kept in Brevi, filled from KeepinCRM](deals/001-deals-from-keepincrm/README.md) | backend implemented 2026-12-09 |
 | Deals | [002 «Угоди»: create and edit deals in Brevi](deals/002-deal-create-edit/README.md) | implemented 2026-12-13 |
 | Deals | [003 «Угоди»: retro bonus, stage list, responsible employee, delete](deals/003-deal-retro-bonus-stages-staff-delete/README.md) | implemented 2026-12-14 |

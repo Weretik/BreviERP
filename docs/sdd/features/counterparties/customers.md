@@ -31,7 +31,7 @@ src/Modules/Counterparties/
       Commands/SyncKeepinCrmClients/  KeepinCRM → Brevi client sync: Results/ (run, result, identity and source keys), Source/ (snapshots), Mapping/ (client, contacts, one card)
       Shared/                         Inputs/, Mapping/ (domain to detail), Specs/ (card access for the tabs; ExistingCustomerIdSpec for files)
     Features/Activity/EventHandlers/  CustomerActivity and SupplierActivity for «Журнал дій»
-  Counterparties.Contracts/Counterparties.Contracts/Customers/   ICustomerDirectory (other modules), ICustomerUsageSource (port Crm implements: the KeepinCRM sync hides a client a КП uses instead of deleting it)
+  Counterparties.Contracts/Counterparties.Contracts/Customers/   ICustomerDirectory (other modules), ICustomerUsageSource (port Crm and Shipping implement: the KeepinCRM sync hides a client a КП, an address or a shipment uses instead of deleting it)
   Counterparties.Infrastructure/Counterparties.Infrastructure/
     Contracts/Customers/CustomerDirectory.cs
     Persistence/Repositories/Customers/  read repository, write session and root locks, mutation journal (idempotency), KeepinCRM sync store
@@ -61,7 +61,7 @@ flowchart LR
   Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
   Audit --> PG
   Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
-  Others[Production, Accounting, Deals, Telephony] -->|ICustomerDirectory| CQRS
+  Others[Production, Accounting, Deals, Telephony, Shipping] -->|ICustomerDirectory| CQRS
   CQRS -->|ICustomerFileStorage| CDN[Brevi CDN via Media ICdnStorage]
 ```
 

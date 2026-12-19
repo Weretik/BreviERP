@@ -31,6 +31,7 @@ public static class AccessCatalog
     public const string SiteRequests = "site-requests";
     public const string Deals = "deals";
     public const string Calls = "calls";
+    public const string Shipments = "shipments";
     public const string ProductionOrders = "production-orders";
     public const string FabricStock = "fabric-stock";
     public const string FabricPlanFact = "fabric-plan-fact";
@@ -43,6 +44,7 @@ public static class AccessCatalog
     public const string FabricNorms = "fabric-norms";
     public const string WorkshopSettings = "workshop-settings";
     public const string TelephonySettings = "telephony-settings";
+    public const string NovaPoshtaSettings = "nova-poshta-settings";
     public const string WorkshopArchive = "workshop-archive";
     public const string Payroll = "payroll";
     public const string Timesheet = "timesheet";
@@ -137,6 +139,13 @@ public static class AccessCatalog
         // TEL-001 R-11: calls of Binotel are read-only; a role saved before the page gets the defaults too.
         new(Calls, Service, "Дзвінки", V, Grant((RoleNames.Admin, V), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить дзвінки клієнта і слухає записи")),
+        // SHP-001 R-08: addresses and Nova Poshta waybills on the client card tab «Відправки»; «Оновити статус» needs
+        // View only. A role saved before the page gets the defaults too.
+        new(Shipments, Service, "Відправки", All, Grant((RoleNames.Admin, All), (RoleNames.Manager, All)),
+            DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить адреси і відправки клієнта, оновлює статус ТТН",
+                Create: "Додавати адреси і ТТН", Edit: "Змінювати адреси і ТТН, вибирати основну адресу",
+                Delete: "Видаляти адреси і ТТН")),
 
         new(ProductionOrders, Workshop, "Виробничі завдання", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),
@@ -256,7 +265,10 @@ public static class AccessCatalog
         new(TelephonySettings, Administration, "Телефонія Binotel", VE, Grant((RoleNames.Admin, VE)),
             DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить підключення Binotel і внутрішні номери",
-                Edit: "Прив'язувати внутрішні номери до менеджерів"))
+                Edit: "Прив'язувати внутрішні номери до менеджерів")),
+        // SHP-001 R-09: whether the Nova Poshta key is set and the last run of «Статуси Нової пошти»; nothing to edit.
+        new(NovaPoshtaSettings, Administration, "Нова пошта", V, Grant((RoleNames.Admin, V)), DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить підключення Нової пошти і останнє оновлення статусів"))
     ];
 
     /// <summary>

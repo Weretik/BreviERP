@@ -37,6 +37,8 @@ DELETE api/reference/product-categories/{id:int} | deleteProductCategory | polic
 DELETE api/reference/product-sections/{id:int} | deleteProductSection | policy:access:product-sections
 DELETE api/reminders/non-working-days/{date} | removeReminderNonWorkingDay | policy:access:reminders
 DELETE api/reminders/tasks/{id:long} | archiveReminderTask | policy:access:reminders
+DELETE api/shipping/addresses/{id:guid} | deleteDeliveryAddress | policy:access:shipments,action:delete
+DELETE api/shipping/shipments/{id:guid} | deleteShipment | policy:access:shipments,action:delete
 DELETE api/telephony/lines/{id:guid} | deleteInternalLine | policy:access:telephony-settings,action:edit
 DELETE api/v1/products/{id:int} | deleteProduct | policy:access:products
 DELETE api/v1/products/{id:int}/passport | removeSewingPassport | policy:access:products
@@ -199,6 +201,9 @@ GET api/reminders/occurrences | getReminderOccurrences | policy:access:reminders
 GET api/reminders/tasks | getReminderTasks | policy:access:reminders
 GET api/scheduling/tasks | getScheduledTasks | policy:access:background-tasks
 GET api/scheduling/tasks/{key}/runs | getScheduledTaskRuns | policy:access:background-tasks
+GET api/shipping/customers/{customerId:guid}/addresses | getCustomerAddresses | policy:access:shipments
+GET api/shipping/customers/{customerId:guid}/shipments | getCustomerShipments | policy:access:shipments
+GET api/shipping/settings/status | getShippingStatus | policy:access:nova-poshta-settings
 GET api/telephony/calls/{id:guid}/recording | getCallRecording | policy:access:calls
 GET api/telephony/customers/{customerId:guid}/calls | getCustomerCalls | policy:access:calls
 GET api/telephony/lines | getInternalLines | policy:access:telephony-settings
@@ -368,6 +373,10 @@ POST api/reminders/tasks/preview | previewReminderDueDates | policy:access:remin
 POST api/reminders/telegram/connect | connectTelegramWebhook | policy:access:reminders,action:edit
 POST api/reminders/telegram/webhook | receiveTelegramUpdate | anonymous
 POST api/scheduling/tasks/{key}/run | runScheduledTaskNow | policy:access:background-tasks
+POST api/shipping/addresses/{id:guid}/default | setDefaultDeliveryAddress | policy:access:shipments,action:edit
+POST api/shipping/customers/{customerId:guid}/addresses | createDeliveryAddress | policy:access:shipments,action:create
+POST api/shipping/customers/{customerId:guid}/shipments | createShipment | policy:access:shipments,action:create
+POST api/shipping/shipments/{id:guid}/refresh | refreshShipmentStatus | policy:access:shipments,action:view,rate-limit:HeavyOperation
 POST api/telephony/binotel/webhook/{token} | receiveBinotelWebhook | anonymous
 POST api/telephony/lines | createInternalLine | policy:access:telephony-settings,action:edit
 POST api/v1/pricing/ppe/products/{productId:int}/offer/versions | createPpeOfferVersion | policy:access:products,action:edit
@@ -476,6 +485,8 @@ PUT api/reference/product-sections/{id:int} | updateProductSection | policy:acce
 PUT api/reminders/chats/{id:long} | updateReminderChat | policy:access:reminders
 PUT api/reminders/tasks/{id:long} | updateReminderTask | policy:access:reminders
 PUT api/scheduling/tasks/{key}/schedule | updateScheduledTaskSchedule | policy:access:background-tasks
+PUT api/shipping/addresses/{id:guid} | updateDeliveryAddress | policy:access:shipments,action:edit
+PUT api/shipping/shipments/{id:guid} | updateShipment | policy:access:shipments,action:edit
 PUT api/telephony/lines/{id:guid} | updateInternalLine | policy:access:telephony-settings,action:edit
 PUT api/v1/pricing/ppe/supplier-prices/{key} | updatePpePriceSource | policy:access:price-import
 PUT api/v1/products/{id:int} | replaceProduct | policy:access:products

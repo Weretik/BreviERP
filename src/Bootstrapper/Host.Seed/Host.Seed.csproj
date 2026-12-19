@@ -70,6 +70,7 @@
       <ProjectReference Include="..\..\Modules\Ai\Ai.Infrastructure\Ai.Infrastructure\Ai.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Deals\Deals.Infrastructure\Deals.Infrastructure\Deals.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Telephony\Telephony.Infrastructure\Telephony.Infrastructure\Telephony.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Shipping\Shipping.Infrastructure\Shipping.Infrastructure\Shipping.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

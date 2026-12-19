@@ -16,4 +16,5 @@ public static class ScheduledTaskKeys
     public const string ActivityLogCleanup = "activity-log-cleanup";
     public const string PurchaseRecognition = "purchase-recognition";
     public const string BinotelCalls = "binotel-calls";
+    public const string NovaPoshtaTracking = "nova-poshta-tracking";
 }

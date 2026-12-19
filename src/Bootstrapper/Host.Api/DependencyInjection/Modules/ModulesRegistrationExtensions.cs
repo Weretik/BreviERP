@@ -15,6 +15,7 @@ using Reference.Api.DependencyInjection;
 using Reminders.Api.DependencyInjection;
 using Scheduling.Api.DependencyInjection;
 using Telephony.Api.DependencyInjection;
+using Shipping.Api.DependencyInjection;
 using Warehouse.Api.DependencyInjection;
 
 
@@ -39,6 +40,7 @@ public static class ModuleRegistrationsExtensions
         services.AddCounterpartiesModule(configuration);
         services.AddDealsModule(configuration);
         services.AddTelephonyModule(configuration);
+        services.AddShippingModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
         services.AddMediaModule(configuration);
@@ -70,6 +72,7 @@ public static class ModuleRegistrationsExtensions
         app.MapCounterpartiesEndpoints();
         app.MapDealsEndpoints();
         app.MapTelephonyEndpoints();
+        app.MapShippingEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();
 
