@@ -3,7 +3,10 @@ using Shipping.Application.Features.Addresses.Shared;
 
 namespace Shipping.Application.Features.Addresses.Queries.GetCustomerAddresses;
 
-/// <summary>Reads the client's addresses without tracking; a client without a book has none.</summary>
+/// <summary>
+/// Reads the client's addresses as a projection (at most 20, ordered here: the default first, then the newest); a client
+/// without a book has none.
+/// </summary>
 public sealed class GetCustomerAddressesHandler(ICustomerLookup customers, IShippingDbContext db)
     : IQueryHandler<GetCustomerAddressesQuery, Result<IReadOnlyList<DeliveryAddressDto>>>
 {
@@ -13,9 +16,8 @@ public sealed class GetCustomerAddressesHandler(ICustomerLookup customers, IShip
         if (await customers.FindIdAsync(query.CustomerId, cancellationToken) is not { } customerId)
             return Result.NotFound(AddressMessages.CustomerNotFound);
         var addresses = await db.AddressBooks.AsNoTracking().Where(x => x.CustomerId == customerId)
-            .SelectMany(x => x.Addresses).ToListAsync(cancellationToken);
+            .SelectMany(x => x.Addresses).Select(DeliveryAddressDto.Projection).ToListAsync(cancellationToken);
         return Result.Success<IReadOnlyList<DeliveryAddressDto>>(addresses
-            .OrderByDescending(x => x.IsDefault).ThenByDescending(x => x.CreatedAt)
-            .Select(DeliveryAddressDto.Of).ToList());
+            .OrderByDescending(x => x.IsDefault).ThenByDescending(x => x.CreatedAt).ToList());
     }
 }
