@@ -1,3 +1,6 @@
+using System.Linq.Expressions;
+using Shipping.Application.Features.Addresses.Shared;
+
 namespace Shipping.Application.Features.Shipments.Shared.Reading;
 
 /// <summary>
@@ -20,6 +23,19 @@ public sealed record ShipmentDto(
     bool CanEdit,
     DateTimeOffset CreatedAt)
 {
+    /// <summary>
+    /// The read projection (module rules, CQRS level 1): SQL selects only these columns, never the aggregate; the
+    /// names and the title are made from them on the client.
+    /// </summary>
+    public static readonly Expression<Func<Shipment, ShipmentDto>> Projection = x => new ShipmentDto(x.Id.Value,
+        x.WaybillNumber, x.Details.SentOn, x.Details.Seats, x.Details.Comment,
+        new ShipmentAddressDto(AddressKinds.Name(x.Address.Kind), x.Address.City, x.Address.Point,
+            x.Address.RecipientName, x.Address.RecipientPhone,
+            AddressContent.TitleOf(x.Address.Kind, x.Address.City, x.Address.Point)),
+        StateName(x.State), x.StatusText, x.ScheduledOn, x.ReceivedAt, x.CheckedAt, x.State != TrackingState.Received,
+        x.CreatedAt);
+
+    /// <summary>The answer of a command that has just changed the shipment.</summary>
     public static ShipmentDto Of(Shipment x) => new(x.Id.Value, x.WaybillNumber, x.Details.SentOn, x.Details.Seats,
         x.Details.Comment, ShipmentAddressDto.Of(x.Address), StateName(x.State), x.StatusText, x.ScheduledOn,
         x.ReceivedAt, x.CheckedAt, x.State != TrackingState.Received, x.CreatedAt);
