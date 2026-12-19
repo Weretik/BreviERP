@@ -98,5 +98,9 @@
       <ProjectReference Include="..\..\src\Modules\Telephony\Telephony.Application\Telephony.Application\Telephony.Application.csproj" />
       <ProjectReference Include="..\..\src\Modules\Telephony\Telephony.Infrastructure\Telephony.Infrastructure\Telephony.Infrastructure.csproj" />
       <ProjectReference Include="..\..\src\Modules\Telephony\Telephony.Api\Telephony.Api\Telephony.Api.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Shipping\Shipping.Domain\Shipping.Domain\Shipping.Domain.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Shipping\Shipping.Application\Shipping.Application\Shipping.Application.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Shipping\Shipping.Infrastructure\Shipping.Infrastructure\Shipping.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\src\Modules\Shipping\Shipping.Api\Shipping.Api\Shipping.Api.csproj" />
     </ItemGroup>
 </Project>

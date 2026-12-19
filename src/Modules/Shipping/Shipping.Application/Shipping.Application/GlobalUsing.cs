@@ -1,0 +1,17 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Microsoft.EntityFrameworkCore;
+global using Mediator;
+global using FluentValidation;
+global using Ardalis.Result;
+global using BuildingBlocks.Application;
+global using BuildingBlocks.Domain.Results;
+global using Shipping.Application.Abstractions;
+global using Shipping.Domain.Addresses;
+global using Shipping.Domain.Addresses.Content;
+global using Shipping.Domain.Shipments;
+global using Shipping.Domain.Shipments.Tracking;
+global using Shipping.Domain.Sync;
