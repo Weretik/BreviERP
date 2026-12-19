@@ -61,3 +61,16 @@ Sync fork brevi-api (runs the migration `AddCustomerFiles`), Retry build of the 
 - Unit: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Counterparties` — 82 passed (`Customers/Files/`: rules, handlers, validator; activity).
 - PostgreSQL: `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Counterparties` with a local PostgreSQL 16 — 23 passed (`CustomerFilePersistenceTests`: SC-01, SC-03, SC-04, SC-05, migration applied).
 - Architecture: 161 passed; Host API (endpoint snapshot, rate limits, OpenAPI rules): 104 passed; `python3 tools/docs/check_module_maps.py` clean.
+
+## Final audit (2026-12-19)
+
+Backend, against the module rules and the DDD checklist:
+
+- Aggregate: `CustomerFile` is a part of the `Customer` root; it is created by the root only (`internal Create`, `DomainResult`), deleted through `RemoveFile`, and the 500-file limit is checked in the root under the client row lock. Typed id `CustomerFileId` (`readonly record struct`).
+- CQRS: the list and the content read projections (`CustomerFilesSpec`, `CustomerFileSourceSpec`), never the write aggregate; the command side loads only the client row and its not deleted files.
+- Boundaries: the only new edge is `Counterparties.Infrastructure` → `Media.Contracts` (`ICdnStorage`) behind the Application port `ICustomerFileStorage`; no cycle (`ArchitectureTests` green).
+- Folders: every touched folder holds at most six files; one type per file; FluentValidation messages in Ukrainian; errors keep the module's `crm.` prefix (`ErrorTests`).
+- API: operation ids, summaries, typed reads (content is a listed bodiless read), rate limits and access actions in the endpoint snapshot; OpenAPI regenerated.
+- Docs: feature card, module, system, feature and database maps updated; `check_module_maps.py` clean.
+
+Open points, not defects: the card itself (other tabs) keeps the owner scope for a Manager; only «Файли» is shared. A file over 20 MB opens through a CDN redirect, so its CDN address is visible to whoever opened it (the same exposure as production task files).
