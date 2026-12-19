@@ -21,6 +21,7 @@ flowchart TB
     suppliers["<b>Supplier sites</b><br/>[External]<br/>PPE price lists"]
     telegram["<b>Telegram</b><br/>[External]<br/>Existing bot and staff group"]
     binotel["<b>Binotel</b><br/>[External]<br/>Client's telephony: calls and recordings"]
+    novaposhta["<b>Nova Poshta</b><br/>[External]<br/>Parcel delivery: waybill statuses"]
     gmail["<b>Gmail</b><br/>[External]<br/>Staff send КП (send-only)"]
     openai["<b>OpenAI</b><br/>[External]<br/>Reads invoices"]
     cdn["<b>CDN brevi-media.cdn.express</b><br/>[External, adm.tools]<br/>Photos"]
@@ -36,6 +37,7 @@ flowchart TB
     brevi -->|"Sends КП"| gmail
     binotel -->|"Finished calls (webhook)"| brevi
     brevi -->|"Reads call history and recording links"| binotel
+    brevi -->|"Reads waybill statuses (API 2.0)"| novaposhta
     brevi -->|"Extracts invoice data"| openai
     brevi -->|"Stores photos"| cdn
 ```
@@ -100,6 +102,7 @@ flowchart LR
         content["<b>Content</b><br/>site pages, categories, articles, SEO"]
         deals["<b>Deals</b><br/>«Угоди» from KeepinCRM"]
         telephony["<b>Telephony</b><br/>«Дзвінки» from Binotel"]
+        shipping["<b>Shipping</b><br/>«Відправки»: addresses,<br/>Nova Poshta waybills"]
     end
 
     subgraph make["Making"]
@@ -123,7 +126,7 @@ flowchart LR
     end
 
     bb["<b>BuildingBlocks</b><br/>Result mapping, Mediator behaviors,<br/>outbox, read cache (HybridCache, in memory),<br/>shared primitives"]
-    ext["<b>Outside systems</b><br/>KeepinCRM, Binotel, Google Sheets, Gmail,<br/>OpenAI, Telegram, CDN adm.tools,<br/>Dropbox, supplier sites, Cloud Run"]
+    ext["<b>Outside systems</b><br/>KeepinCRM, Binotel, Nova Poshta, Google Sheets, Gmail,<br/>OpenAI, Telegram, CDN adm.tools,<br/>Dropbox, supplier sites, Cloud Run"]
 
     host --> sales & make & money & platform
     crm --> catalog & reference & media & reminders & counterparties
@@ -133,6 +136,7 @@ flowchart LR
     content --> catalog & reference & media
     deals --> counterparties
     telephony --> counterparties & identity
+    shipping --> counterparties
     catalog --> reference & media & counterparties
     reference --> counterparties
     accounting --> counterparties
@@ -143,6 +147,7 @@ flowchart LR
     ext ==>|"ACL Integrations/KeepinCrm (clients, suppliers)"| counterparties
     ext ==>|"ACL Integrations/KeepinCrm (temporary)"| deals
     ext ==>|"Binotel webhook; ACL Integrations/Binotel"| telephony
+    shipping ==>|"ACL Integrations/NovaPoshta"| ext
     ext ==>|"ACL Integrations/KeepinCrm (leads, tasks; temporary)"| crm
     ext ==>|"ACL Integrations/PpeSupplierSites, PpeSupplierFiles"| catalog
     ext ==>|"ACL Integrations/GoogleSheets, Dropbox"| purchasing

@@ -58,7 +58,7 @@ Layers: Counterparties.Api, Counterparties.Application, Counterparties.Contracts
 
 Aggregates (root → children): `Customer` → `CustomerContact` → `CustomerChannel`, `CustomerExternalIdentity`; `Supplier`.
 
-Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id, the phone numbers of a client's contacts for Telephony), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm implements, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
+Uses the `Contracts` of: ActivityLog. `Counterparties.Contracts` offers: `ICustomerDirectory` (search, by KeepinCRM id, by ЄДРПОУ, internal id by public id, the active client by public id or KeepinCRM id, the phone numbers of a client's contacts for Telephony), `ISupplierDirectory` (list, by name), `ISupplierRegistry` (supplier names of a sheet import); it declares `ICustomerUsageSource`, which Crm and Shipping implement, and `ISupplierUsageSource`, which Reference implements ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)).
 
 Owns «Контрагенти» in schema `counterparties` with its own migration history: clients with contacts, channels, external identities and the client mutation journal (`requestId` replay), suppliers, and both KeepinCRM syncs (`Integrations/KeepinCrm/{Clients,Suppliers}`, option section `KeepinCrm`). Admin APIs live under `/api/counterparties/customers` and `/api/counterparties/suppliers` (`access:counterparties`, group «Менеджер сервісу»); release 2 removed the old `/api/crm/customers` and `/api/reference/suppliers` aliases and the old tables. Client and supplier changes reach «Журнал дій» through its outbox ([CP-001](../../specs/counterparties/001-counterparties-module/README.md), [ADR-0023](../decisions/0023-counterparties-module.md)).
 
@@ -91,6 +91,16 @@ Aggregates (root → children): `Call`; `CallSync`; `InternalLine`.
 Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindPhoneNumbersAsync`, the client's contact phones for the card tab; adapter `Infrastructure/Adapters/Counterparties`), Identity (`IStaffDirectory`, staff for internal numbers; adapter `Infrastructure/Adapters/Identity`). `Telephony.Contracts` offers nothing yet.
 
 Owns «Дзвінки» in schema `telephony`: Binotel calls (webhook «API CALL COMPLETED» at `/api/telephony/binotel/webhook/{token}` and the background task «Дзвінки Binotel», which loads the history backward in 24-hour windows), internal numbers tied to managers, and the sync state. Binotel REST API behind `Infrastructure/Integrations/Binotel`; off without the secrets `binotel-key`, `binotel-secret`, `binotel-webhook-token`. Admin APIs live under `/api/telephony`, pages `access:calls` and `access:telephony-settings` ([TEL-001](../../specs/telephony/001-binotel-call-history/README.md), [ADR-0025](../decisions/0025-telephony-module.md)).
+
+## Shipping
+
+Layers: Shipping.Api, Shipping.Application, Shipping.Contracts, Shipping.Domain, Shipping.Infrastructure.
+
+Aggregates (root → children): `AddressBook` → `DeliveryAddress`; `Shipment`; `TrackingSync`.
+
+Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindInternalIdAsync` and `FindActiveAsync`, the client of the card tab; adapter `Infrastructure/Adapters/Counterparties`), ActivityLog (`IActivityDescriber` of addresses and shipments). Implements the Counterparties port `ICustomerUsageSource` (clients with addresses or shipments). `Shipping.Contracts` offers nothing yet.
+
+Owns «Відправки» in schema `shipping`: the client's delivery addresses (one default), Nova Poshta waybills with a copy of the address and their status, the last run of the background task «Статуси Нової пошти», and its outbox. Nova Poshta API 2.0 (read only) behind `Infrastructure/Integrations/NovaPoshta`; statuses are off without the secret `nova-poshta-api-key`. Admin APIs live under `/api/shipping`, pages `access:shipments` and `access:nova-poshta-settings` ([SHP-001](../../specs/shipping/001-customer-shipments/README.md), [ADR-0027](../decisions/0027-shipping-module.md)).
 
 ## Media
 

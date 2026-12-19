@@ -21,6 +21,7 @@ Environment variable keys use double underscores, for example `ConnectionStrings
 | `MediaUpload` | Maximum photo size and CDN folder for new originals | No |
 | `Accounting:Files` | `Bucket`: the private Google Cloud Storage bucket of «Бухгалтерія» files (production `brevistoreapi-accounting-files`, set by the deploy as `Accounting__Files__Bucket`; the runtime service account needs Storage Object Admin on it). `LocalPath`: a folder for a local run instead. With neither, uploads answer 503 «Сховище файлів бухгалтерії ще не налаштоване» | No |
 | `Binotel` | Key, secret and webhook token of [Binotel calls](binotel.md); each from Secret Manager (`binotel-key`, `binotel-secret`, `binotel-webhook-token`), attached only when it exists. Without them «Дзвінки» are off | Yes |
+| `NovaPoshta` | API key of [Nova Poshta statuses](nova-poshta.md) from Secret Manager (`nova-poshta-api-key`), attached only when it exists; `BaseUrl` optional. Without the key statuses of «Відправки» are off | Key: yes |
 | `Reminders:Telegram` | Bot token, webhook secret and public webhook URL for [Telegram reminders](../jobs/telegram-reminders.md) | Token and secret: yes |
 
 ## Photo library uploads
