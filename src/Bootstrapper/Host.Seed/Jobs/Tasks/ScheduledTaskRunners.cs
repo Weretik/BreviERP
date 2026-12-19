@@ -25,7 +25,7 @@ internal static class ScheduledTaskRunners
 
     public static IReadOnlyList<IScheduledTaskRunner> All { get; } =
         [.. Sync, new RemindersTaskRunner(), new ActivityLogCleanupTaskRunner(), new PurchaseRecognitionTaskRunner(),
-            new BinotelCallsTaskRunner()];
+            new BinotelCallsTaskRunner(), new NovaPoshtaTrackingTaskRunner()];
 
     public static IScheduledTaskRunner? Find(string key) => All.FirstOrDefault(runner => runner.Key == key);
 }
