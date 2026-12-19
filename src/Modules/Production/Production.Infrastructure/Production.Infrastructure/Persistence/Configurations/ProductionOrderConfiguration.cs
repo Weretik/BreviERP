@@ -59,6 +59,7 @@ internal sealed class ProductionItemConfiguration : IEntityTypeConfiguration<Pro
         builder.Property(x => x.FabricCode).HasMaxLength(ProductionItem.CodeMaxLength);
         builder.Property(x => x.FabricName).HasMaxLength(ProductionItem.NameMaxLength);
         builder.Property(x => x.SewingRate).HasPrecision(12, 2);
+        builder.Property(x => x.Season).HasMaxLength(ProductionItem.SeasonMaxLength);
         builder.Property(x => x.ReportUnitPrice).HasPrecision(12, 2);
         builder.Property(x => x.PlannedFabricMeters).HasPrecision(12, 2);
         builder.Property(x => x.MainColor).HasMaxLength(ProductionItem.ColorMaxLength).IsRequired();

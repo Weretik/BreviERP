@@ -59,6 +59,52 @@ public sealed class ProductionOrderHandlerTests
     }
 
     [Test]
+    public async Task Each_item_keeps_the_season_of_its_model_and_an_empty_one_stays_empty()
+    {
+        using var workshop = Workshop();
+        workshop.Models.Models.Add(new ProductionModel("MOD-052", "Куртка «Віол»", true, 5, "Зима"));
+        workshop.Quotes.Quotes[0] = workshop.Quotes.Quotes[0] with
+        {
+            Items =
+            [
+                .. workshop.Quotes.Quotes[0].Items,
+                new ProductionQuoteItem(101, 6, "MOD-099", "Костюм «Верде»",
+                    [new ProductionQuoteOption(1001, 78, 23, "Грета", 900m, 800m, 700m)])
+            ]
+        };
+        workshop.Models.Models.Add(new ProductionModel("MOD-099", "Костюм «Верде»", true, 6));
+        var input = Input() with
+        {
+            Items = [new CreateProductionItemInput(100, 1000, Details(3)), new CreateProductionItemInput(101, 1001, Details(2))]
+        };
+
+        var result = await Create(workshop, Admin, input);
+
+        Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
+        workshop.Models.Models.Clear();
+        var items = (await workshop.Db.Orders.Include(x => x.Items).SingleAsync()).Items.OrderBy(x => x.Position)
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(items.Select(x => x.Season), Is.EqualTo(new[] { "Зима", null }));
+            Assert.That(items[1].SewingRate, Is.Null, "no rate on the card is not a rate of 0");
+        });
+    }
+
+    [Test]
+    public async Task A_fabric_variant_without_its_own_rate_takes_the_one_rate_of_the_model()
+    {
+        using var workshop = Workshop();
+        workshop.Models.Costs[5] = new(5, "MOD-052", new Dictionary<long, decimal?> { [77] = 0m, [79] = 250m, [80] = 250m });
+
+        var result = await Create(workshop, Admin, Input());
+
+        Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
+        Assert.That((await workshop.Db.Orders.Include(x => x.Items).SingleAsync()).Items.Single().SewingRate,
+            Is.EqualTo(250m));
+    }
+
+    [Test]
     public async Task Repeated_press_returns_the_same_order()
     {
         using var workshop = Workshop();

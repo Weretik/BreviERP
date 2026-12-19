@@ -22,6 +22,7 @@ public sealed class ProductionItem
     public const int LongTextMaxLength = 4000;
     public const int MaxApplications = 10;
     public const int MaxQuantity = 100_000;
+    public const int SeasonMaxLength = 50;
 
     private List<string> _additionalColors = [];
     private List<ItemApplication> _applications = [];
@@ -67,6 +68,7 @@ public sealed class ProductionItem
         FabricName = OrderText.Optional(source.FabricName, NameMaxLength);
         SewingRate = source.SewingRate;
         ReportUnitPrice = source.ReportUnitPrice;
+        Season = OrderText.Optional(source.Season, SeasonMaxLength);
         Apply(details);
         PlannedFabricMeters = plannedFabricMeters;
     }
@@ -96,6 +98,12 @@ public sealed class ProductionItem
     /// <summary>Price per item from the КП for the owner's reports. Only Admin and Director see it.</summary>
     public decimal? ReportUnitPrice { get; private set; }
 
+    /// <summary>
+    /// The Catalog season of the model («Літо», «Зима») when the item was made; null when the model card has none or
+    /// the item came from the old «Цех» (then the current Catalog season is shown).
+    /// </summary>
+    public string? Season { get; private set; }
+
     public int Quantity { get; private set; }
 
     /// <summary>«Готово до».</summary>
@@ -124,7 +132,7 @@ public sealed class ProductionItem
         Comment, [.. _applications]);
 
     public ItemSource Source => new(QuoteItemId, QuoteOptionId, ProductId, ArticleId, ModelCode, ModelName, FabricId,
-        FabricCode, FabricName, SewingRate, ReportUnitPrice);
+        FabricCode, FabricName, SewingRate, ReportUnitPrice, Season);
 
     /// <summary>The caller checked <paramref name="details"/> with <see cref="Check"/>.</summary>
     internal void Update(ItemDetails details, decimal? plannedFabricMeters)
@@ -193,7 +201,8 @@ public sealed record ItemSource(
     string? FabricCode,
     string? FabricName,
     decimal? SewingRate,
-    decimal? ReportUnitPrice);
+    decimal? ReportUnitPrice,
+    string? Season = null);
 
 /// <summary>What the manager or the head of the workshop fill in for an item.</summary>
 public sealed record ItemDetails(

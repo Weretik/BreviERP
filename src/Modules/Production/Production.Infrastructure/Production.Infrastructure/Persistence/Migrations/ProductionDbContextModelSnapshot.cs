@@ -18,7 +18,7 @@ namespace Production.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("production")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -300,6 +300,10 @@ namespace Production.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("text")
                         .HasComputedColumnSql("replace(replace(lower(coalesce(\"ModelName\", '') || ' ' || coalesce(\"ModelCode\", '')), '’', ''''), 'ʼ', '''')", true);
+
+                    b.Property<string>("Season")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<decimal?>("SewingRate")
                         .HasPrecision(12, 2)
