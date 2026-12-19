@@ -65,7 +65,7 @@ public sealed class CustomerFileRulesTests
 
         var added = customer.AddFile(Manager, "over.pdf", "application/pdf", 1, "/k/over.pdf", Now);
 
-        Assert.That((added.IsFailure, added.Error!.Code), Is.EqualTo((true, "counterparties.files_too_many")));
+        Assert.That((added.IsFailure, added.Error!.Code), Is.EqualTo((true, "crm.files_too_many")));
     }
 
     [Test]
@@ -96,8 +96,8 @@ public sealed class CustomerFileRulesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(customer.RemoveFile(Manager, file.PublicId, Now).Error!.Code, Is.EqualTo("counterparties.file_not_found"));
-            Assert.That(customer.RemoveFile(Manager, Guid.NewGuid(), Now).Error!.Code, Is.EqualTo("counterparties.file_not_found"));
+            Assert.That(customer.RemoveFile(Manager, file.PublicId, Now).Error!.Code, Is.EqualTo("crm.file_not_found"));
+            Assert.That(customer.RemoveFile(Manager, Guid.NewGuid(), Now).Error!.Code, Is.EqualTo("crm.file_not_found"));
         });
     }
 

@@ -35,7 +35,7 @@ DDD: `Customer` stays the aggregate root; the file is a part of it, changed only
 
 - Domain `Customers/`:
   - `Files/CustomerFile` (entity, `CustomerFileId` in `Identifiers/`): `PublicId`, `CustomerId`, `Name`, `ContentType`, `Bytes`, `StorageKey`, `UploadedBy` (`UserId`), `UploadedAt`, `DeletedAt`, `DeletedBy`. Created only by the root.
-  - `Files/Customer.Files.cs` (partial root): `AddFile(ChangeAuthor, name, contentType, bytes, storageKey, now)` → `DomainResult<CustomerFile>`, `RemoveFile(ChangeAuthor, filePublicId, now)` → `DomainResult<CustomerFile>`; both write the history line and raise `CustomerFileChanged`. `MergeFrom` moves the not deleted files. Errors in `CustomerErrors` (`counterparties.file_*`, `counterparties.files_too_many`).
+  - `Files/Customer.Files.cs` (partial root): `AddFile(ChangeAuthor, name, contentType, bytes, storageKey, now)` → `DomainResult<CustomerFile>`, `RemoveFile(ChangeAuthor, filePublicId, now)` → `DomainResult<CustomerFile>`; both write the history line and raise `CustomerFileChanged`. `MergeFrom` moves the not deleted files. Errors in `CustomerErrors` (`crm.file_*`, `crm.files_too_many`: the module keeps its legacy `crm.` prefix until CP-001 TS-10 renames them all).
   - A command loads the client row with `FOR UPDATE` (the race guard of the limit and of a double delete) and only its not deleted files, never the rest of the card.
 - Application:
   - `Abstractions/Customers/Files/`: `ICustomerFileStorage` (CDN), `ICustomerFileStore` (write: lock, change, save), `ICustomerFileReadRepository`, `CustomerFileView`.

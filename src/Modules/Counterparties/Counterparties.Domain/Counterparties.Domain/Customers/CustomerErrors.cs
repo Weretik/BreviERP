@@ -49,19 +49,19 @@ public static class CustomerErrors
         Error.Validation("crm.notes_too_many", $"У клієнта може бути не більше {Customer.MaxNotes} нотаток.", "notes");
 
     public static Error FileEmpty() =>
-        Error.Validation("counterparties.file_empty", "Файл порожній.", "file");
+        Error.Validation("crm.file_empty", "Файл порожній.", "file");
 
     public static Error FileTooLarge() =>
-        Error.Validation("counterparties.file_too_large", "Файл більший за 100 МБ.", "file");
+        Error.Validation("crm.file_too_large", "Файл більший за 100 МБ.", "file");
 
     public static Error TooManyFiles() =>
-        Error.Validation("counterparties.files_too_many", $"У клієнта може бути не більше {Customer.MaxFiles} файлів.", "file");
+        Error.Validation("crm.files_too_many", $"У клієнта може бути не більше {Customer.MaxFiles} файлів.", "file");
 
     public static Error FileNotFound() =>
-        Error.NotFound("counterparties.file_not_found", "Файл не знайдено. Оновіть сторінку.");
+        Error.NotFound("crm.file_not_found", "Файл не знайдено. Оновіть сторінку.");
 
     public static Error FileAuthorRequired() =>
-        Error.Forbidden("counterparties.file_author_required", "Файли додає і видаляє лише співробітник.");
+        Error.Forbidden("crm.file_author_required", "Файли додає і видаляє лише співробітник.");
 
     public static Error MergeSameCustomer() =>
         Error.Validation("crm.merge_same_customer", "Не можна об'єднати клієнта із самим собою.", "victimId");
