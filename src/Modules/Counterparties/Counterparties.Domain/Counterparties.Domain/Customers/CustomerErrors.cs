@@ -48,6 +48,9 @@ public static class CustomerErrors
     public static Error TooManyNotes() =>
         Error.Validation("crm.notes_too_many", $"У клієнта може бути не більше {Customer.MaxNotes} нотаток.", "notes");
 
+    public static Error NoteNotFound() =>
+        Error.NotFound("crm.note_not_found", "Нотатку не знайдено. Оновіть сторінку.");
+
     public static Error FileEmpty() =>
         Error.Validation("crm.file_empty", "Файл порожній.", "file");
 

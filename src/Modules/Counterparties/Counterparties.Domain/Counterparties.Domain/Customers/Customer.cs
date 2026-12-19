@@ -114,7 +114,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
             return CustomerErrors.MergeExternalIdentityConflict();
         if (Contacts.Count + victim.Contacts.Count > CustomerErrors.MaxContacts ||
             ExternalIdentities.Count + victim.ExternalIdentities.Count > CustomerErrors.MaxExternalIdentities
-            || Notes.Count + victim.Notes.Count > MaxNotes || ActiveFiles.Count + victim.ActiveFiles.Count > MaxFiles)
+            || ActiveNotes.Count + victim.ActiveNotes.Count > MaxNotes || ActiveFiles.Count + victim.ActiveFiles.Count > MaxFiles)
             return CustomerErrors.MergeLimitsExceeded();
         foreach (var contact in victim.Contacts) { contact.ClearPrimary(); contact.MoveTo(Id); }
         foreach (var identity in victim.ExternalIdentities) identity.MoveTo(Id);

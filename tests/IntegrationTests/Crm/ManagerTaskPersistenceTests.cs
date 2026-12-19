@@ -1,6 +1,8 @@
 using IntegrationTests.Crm.Support;
 using BuildingBlocks.Domain.Identifiers.People;
 using Ardalis.Result;
+using Crm.Application.Features.MyDay.Commands.CreateOwnTask;
+using Crm.Application.Features.MyDay.Commands.EditOwnTask;
 using Crm.Application.Features.Tasks.Commands.ChangeTaskStatus;
 using Crm.Application.Features.Tasks.Commands.CreateTask;
 using Crm.Application.Features.Tasks.Commands.DeleteTask;
@@ -49,7 +51,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
         string? search = null)
     {
         await using var db = Context();
-        return (await new GetTasksHandler(db, _clock)
+        return (await new GetTasksHandler(db, _customers, _clock)
             .Handle(new GetTasksQuery(actor, search, filter, assignee), default)).Value;
     }
 
@@ -279,7 +281,7 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
         await Create(Input(title: "Без клієнта"));
 
         await using var read = Context();
-        var handler = new GetTasksHandler(read, _clock);
+        var handler = new GetTasksHandler(read, _customers, _clock);
         var all = (await handler.Handle(new GetTasksQuery(Director, null, "All", null, CustomerPublicId: agro),
             default)).Value;
         var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
@@ -291,6 +293,49 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
             Assert.That(all.Items.Select(x => x.Id), Is.EquivalentTo(new[] { linked.Id, done.Id }));
             Assert.That(later.Total, Is.Zero);
         });
+    }
+
+    [Test]
+    public async Task ClientCardListsTasksOfClientsMergedIntoIt()
+    {
+        var card = _customers.Add("ТОВ «Агро»");
+        var merged = _customers.Add("Агро (дубль)");
+        _customers.Merged[card] = [merged];
+        var old = await Create(Input(title: "До об'єднання") with { CustomerPublicId = merged });
+
+        await using var read = Context();
+        var page = (await new GetTasksHandler(read, _customers, _clock).Handle(
+            new GetTasksQuery(Director, null, "All", null, CustomerPublicId: card), default)).Value;
+
+        Assert.That(page.Items.Select(x => x.Id), Is.EqualTo(new[] { old.Id }));
+    }
+
+    [Test]
+    public async Task ManagerGivesHimselfATaskFromAClientCardAndEditsOnlyHisOwn()
+    {
+        var agro = _customers.Add("ТОВ «Агро»");
+        await using (var db = Context())
+        {
+            var own = await new CreateOwnTaskHandler(db, _staff, _customers, _clock).Handle(new CreateOwnTaskCommand(17,
+                new CreateOwnTaskInput("Подзвонити", _clock.Now.AddHours(3), null, agro)), default);
+            Assert.That((own.Value.CustomerPublicId, own.Value.CustomerName), Is.EqualTo(((Guid?)agro, "ТОВ «Агро»")));
+
+            await using var editDb = Context();
+            var edited = await new EditOwnTaskHandler(editDb, _staff, _customers, _clock).Handle(
+                new EditOwnTaskCommand(17, own.Value.Id, new EditOwnTaskInput(own.Value.Version, "Написати в Viber",
+                    _clock.Now.AddDays(1), "Надіслати КП", agro)), default);
+            Assert.That(edited.IsSuccess, Is.True, string.Join(",", edited.Errors));
+            Assert.That((edited.Value.Title, edited.Value.Description, edited.Value.CustomerPublicId),
+                Is.EqualTo(("Написати в Viber", "Надіслати КП", (Guid?)agro)));
+        }
+
+        var given = await Create(Input(assignee: 17) with { CustomerPublicId = agro });
+        await using var refuseDb = Context();
+        var refused = await new EditOwnTaskHandler(refuseDb, _staff, _customers, _clock).Handle(
+            new EditOwnTaskCommand(17, given.Id, new EditOwnTaskInput(given.Version, "Інше", _clock.Now.AddDays(1),
+                null, agro)), default);
+
+        Assert.That(refused.Status, Is.EqualTo(ResultStatus.Forbidden), "a task from the director stays his to change");
     }
 
     private sealed class MovableClock(DateTimeOffset now) : TimeProvider

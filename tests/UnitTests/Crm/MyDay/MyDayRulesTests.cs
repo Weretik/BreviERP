@@ -39,6 +39,27 @@ public sealed class MyDayRulesTests
     }
 
     [Test]
+    public void An_own_task_from_a_client_card_keeps_the_client_and_only_its_author_edits_it()
+    {
+        var agro = new ManagerTaskCustomer(Guid.NewGuid(), "ТОВ «Агро»");
+        var task = ManagerTask.CreateOwn("Подзвонити", null, Now.AddHours(3), Vadym, Now, agro).Value;
+        var version = task.Version;
+
+        var edited = task.EditOwn("Написати", "Надіслати КП", Now.AddDays(1), agro, Vadym, Now.AddMinutes(5));
+        var other = task.EditOwn("Чуже", null, Now.AddDays(1), agro, new ManagerTaskPerson(new UserId(19), "Олена"), Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(edited.IsSuccess, Is.True);
+            Assert.That((task.Title, task.Description, task.DueAt, task.CustomerPublicId, task.CustomerName),
+                Is.EqualTo(("Написати", "Надіслати КП", Now.AddDays(1), (Guid?)agro.PublicId, "ТОВ «Агро»")));
+            Assert.That(task.Version, Is.EqualTo(version + 1));
+            Assert.That(other.Error?.Code, Is.EqualTo("Crm.Task.NotOwn"));
+            Assert.That(task.EditOwn(" ", null, Now, agro, Vadym, Now).Error?.Code, Is.EqualTo("Crm.Task.Title.Required"));
+        });
+    }
+
+    [Test]
     public void An_own_task_checks_its_title_description_and_due_time()
     {
         Assert.Multiple(() =>

@@ -11,6 +11,12 @@ public interface ICrmCustomerReader
     /// <summary>The active, not merged client with this public id; null when there is none.</summary>
     Task<CrmCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The public ids a record of this client card may carry (CARD-001 R-04): the client and the clients merged into it.
+    /// Just the given id when there is no such card.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindLinkedPublicIdsAsync(Guid publicId, CancellationToken cancellationToken);
+
     /// <summary>Active, not merged clients by KeepinCRM client id, for the transfer of old КП (R-25).</summary>
     Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
         CancellationToken cancellationToken);

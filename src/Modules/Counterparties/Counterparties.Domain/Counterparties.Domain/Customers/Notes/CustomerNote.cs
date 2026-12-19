@@ -20,6 +20,17 @@ public sealed class CustomerNote : BaseEntity<CustomerNoteId>
     /// <summary>When it was written in its source; null when the source does not say.</summary>
     public DateTimeOffset? WrittenAt { get; private set; }
     public string? AuthorName { get; private set; }
+    /// <summary>When the text was last changed in Brevi; the note then keeps its text over the KeepinCRM sync.</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+    public string? EditedByName { get; private set; }
+    /// <summary>When the note was deleted in Brevi; the row stays so the sync does not bring it back.</summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+    public string? DeletedByName { get; private set; }
+
+    public bool IsDeleted => DeletedAt is not null;
+
+    /// <summary>Changed or deleted in Brevi: the KeepinCRM sync leaves it as it is.</summary>
+    public bool KeptByBrevi => EditedAt is not null || DeletedAt is not null;
 
     private CustomerNote() { }
 
@@ -52,6 +63,27 @@ public sealed class CustomerNote : BaseEntity<CustomerNoteId>
         WrittenAt = writtenAt;
         AuthorName = Clean(authorName, AuthorMaxLength);
         return DomainResult.Success();
+    }
+
+    /// <summary>
+    /// «Редагувати» in Brevi (правка 19.12 п.3): a new text; the date written and the author stay, the editor is kept.
+    /// </summary>
+    internal DomainResult<string> Edit(string text, string editorName, DateTimeOffset now)
+    {
+        var cleanText = CustomerText.Required(Clean(text, TextMaxLength), TextMaxLength, "text");
+        if (cleanText.IsFailure) return cleanText.Error!;
+        var before = Text;
+        Text = cleanText.Value;
+        EditedAt = now;
+        EditedByName = Clean(editorName, AuthorMaxLength);
+        return before;
+    }
+
+    /// <summary>«Видалити» in Brevi: hidden from the card for good, kept as a row for the sync and the history.</summary>
+    internal void Delete(string byName, DateTimeOffset now)
+    {
+        DeletedAt ??= now;
+        DeletedByName ??= Clean(byName, AuthorMaxLength);
     }
 
     internal void MoveTo(CustomerId customerId) => CustomerId = customerId;

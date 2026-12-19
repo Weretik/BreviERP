@@ -85,14 +85,38 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
     /// «Моє завдання» of «Мій день» (LEAD-001 R-18): the signed-in person gives a task to himself, so the author is the
     /// assignee. Title, due time and description are checked here.
     /// </summary>
+    /// <param name="customer">The client card it was given from (правка 19.12 п.54); null from «Мій день».</param>
     public static DomainResult<ManagerTask> CreateOwn(string? title, string? description, DateTimeOffset dueAt,
-        ManagerTaskPerson self, DateTimeOffset now)
+        ManagerTaskPerson self, DateTimeOffset now, ManagerTaskCustomer? customer = null)
+    {
+        var checkedInput = CheckOwn(title, description, dueAt);
+        if (checkedInput.IsFailure) return checkedInput.Error!;
+        return new ManagerTask(new ManagerTaskDraft(title!, description, self, dueAt, false, customer?.PublicId,
+            customer?.Name, []), self, now);
+    }
+
+    /// <summary>
+    /// «Редагувати» an own task from a client card (правка 19.12 п.54): only a task the person gave himself; title,
+    /// description, due time and client change, while urgency, steps and status stay. History records the due change.
+    /// </summary>
+    public DomainResult EditOwn(string? title, string? description, DateTimeOffset dueAt, ManagerTaskCustomer? customer,
+        ManagerTaskPerson by, DateTimeOffset now)
+    {
+        if (AuthorUserId != by.UserId || AssigneeUserId != by.UserId) return ManagerTaskErrors.NotOwn();
+        var checkedInput = CheckOwn(title, description, dueAt);
+        if (checkedInput.IsFailure) return checkedInput;
+        Edit(new ManagerTaskDraft(title!, description, by, dueAt, IsUrgent, customer?.PublicId, customer?.Name,
+            _steps.Select(x => new ManagerTaskStepDraft(x.Text, x.IsDone)).ToArray()), by, now);
+        return DomainResult.Success();
+    }
+
+    private static DomainResult CheckOwn(string? title, string? description, DateTimeOffset dueAt)
     {
         if (string.IsNullOrWhiteSpace(title)) return ManagerTaskErrors.TitleRequired();
         if (title.Trim().Length > ManagerTaskLimits.TitleMaxLength) return ManagerTaskErrors.TitleTooLong();
         if (description?.Trim().Length > ManagerTaskLimits.DescriptionMaxLength) return ManagerTaskErrors.DescriptionTooLong();
         if (dueAt == default) return ManagerTaskErrors.DueRequired();
-        return new ManagerTask(new ManagerTaskDraft(title, description, self, dueAt, false, null, null, []), self, now);
+        return DomainResult.Success();
     }
 
     /// <summary>Director or Admin saves the side panel; history records reassignment and a new due time.</summary>

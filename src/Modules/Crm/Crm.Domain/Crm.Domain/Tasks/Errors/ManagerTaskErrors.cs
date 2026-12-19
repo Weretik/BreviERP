@@ -14,4 +14,7 @@ public static class ManagerTaskErrors
         $"Опис до {ManagerTaskLimits.DescriptionMaxLength} символів.", "description");
 
     public static Error DueRequired() => Error.Validation("Crm.Task.Due.Required", "Вкажіть строк завдання.", "dueAt");
+
+    public static Error NotOwn() => Error.Forbidden("Crm.Task.NotOwn",
+        "Змінити тут можна лише завдання, яке ви поставили собі. Інші змінює «Завдання менеджерам».");
 }

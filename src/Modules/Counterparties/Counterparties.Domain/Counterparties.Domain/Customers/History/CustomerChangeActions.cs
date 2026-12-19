@@ -12,4 +12,6 @@ public static class CustomerChangeActions
     public const string MergedInto = "MergedInto";
     public const string FileAdded = "FileAdded";
     public const string FileRemoved = "FileRemoved";
+    public const string NoteChanged = "NoteChanged";
+    public const string NoteRemoved = "NoteRemoved";
 }

@@ -3,12 +3,13 @@ using Crm.Application.Features.Leads.Shared;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Application.Features.Tasks.Shared.Mapping;
 using Crm.Application.Features.Tasks.Shared.Persistence;
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Tasks.Enums;
 
 namespace Crm.Application.Features.Tasks.Queries.GetTasks;
 
-public sealed class GetTasksHandler(ITaskStore store, TimeProvider clock)
+public sealed class GetTasksHandler(ITaskStore store, ICrmCustomerReader customers, TimeProvider clock)
     : IQueryHandler<GetTasksQuery, Result<TaskPageResponse>>
 {
     public async ValueTask<Result<TaskPageResponse>> Handle(GetTasksQuery query, CancellationToken cancellationToken)
@@ -17,7 +18,12 @@ public sealed class GetTasksHandler(ITaskStore store, TimeProvider clock)
         var filter = string.IsNullOrEmpty(query.Filter) ? TaskListFilter.Open : Enum.Parse<TaskListFilter>(query.Filter);
         var tasks = Filter(store.Visible(query.Actor, query.AssigneeUserId), filter, now);
         if (query.CustomerPublicId is { } customer)
-            tasks = tasks.Where(x => x.CustomerPublicId == customer);
+        {
+            // CARD-001 R-04: also the tasks of clients merged into the card (правка 19.12 п.54).
+            var ids = (await customers.FindLinkedPublicIdsAsync(customer, cancellationToken))
+                .Select(x => (Guid?)x).ToList();
+            tasks = tasks.Where(x => ids.Contains(x.CustomerPublicId));
+        }
         if (query.From is { } from)
         {
             var start = LeadClock.StartOf(from);
