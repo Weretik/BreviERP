@@ -20,5 +20,5 @@ public static class CounterpartiesModuleExtensions
 
     /// <summary>Maps the Counterparties module's HTTP endpoints.</summary>
     public static IEndpointRouteBuilder MapCounterpartiesEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapCustomerContactsEndpoints().MapCustomersEndpoints().MapSuppliersEndpoints();
+        app.MapCustomerContactsEndpoints().MapCustomerFilesEndpoints().MapCustomersEndpoints().MapSuppliersEndpoints();
 }

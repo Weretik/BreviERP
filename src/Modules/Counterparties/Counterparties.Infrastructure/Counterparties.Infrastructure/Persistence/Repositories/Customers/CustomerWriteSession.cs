@@ -17,6 +17,8 @@ internal sealed class CustomerWriteSession(CounterpartiesDbContext db) : ICustom
         await db.Entry(customer).Collection(x => x.ExternalIdentities).LoadAsync(cancellationToken);
         // CP-002: a merge moves the notes too; the history is append-only and never loaded.
         await db.Entry(customer).Collection(x => x.Notes).LoadAsync(cancellationToken);
+        // CP-003: a merge moves the files that are not deleted.
+        await db.Entry(customer).Collection(x => x.Files).Query().Where(x => x.DeletedAt == null).LoadAsync(cancellationToken);
         return customer;
     }
 

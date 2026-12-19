@@ -33,11 +33,14 @@ BreviERP PostgreSQL
 │   ├── GarmentPartOperations          # operations on garment parts
 │   ├── PricingParameters              # «Параметри ціноутворення»: sheet «Налаштування цін», left table
 │   └── PpeMarkupRules                 # PPE markup rules: right table of the same sheet
-├── counterparties / CounterpartiesDbContext — 7 tables + own history
+├── counterparties / CounterpartiesDbContext — 10 tables + own history
 │   ├── Customers                      # clients («Клієнти»)
 │   ├── CustomerContacts               # client contacts
 │   ├── ContactChannels                # contact emails and phones
 │   ├── CustomerExternalIdentities     # KeepinCRM and other source ids
+│   ├── CustomerNotes                  # «Нотатки» of the card
+│   ├── CustomerChanges                # «Історія змін» of the card
+│   ├── CustomerFiles                  # «Файли» of the card (bytes on the CDN)
 │   ├── MutationRequests               # client write replay and audit (requestId)
 │   ├── Suppliers                      # suppliers («Постачальники»)
 │   └── OutboxMessages                 # events for «Журнал дій»
