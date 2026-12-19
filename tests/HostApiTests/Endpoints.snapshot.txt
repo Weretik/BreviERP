@@ -273,6 +273,7 @@ POST api/counterparties/customers | createCounterpartyCustomer | policy:access:c
 POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties
 POST api/counterparties/customers/{customerId:guid}/merge | mergeCounterpartyCustomers | policy:access:counterparties,roles:Admin
+POST api/counterparties/customers/{customerId:guid}/notes | addCounterpartyCustomerNote | policy:access:counterparties
 POST api/counterparties/suppliers | createCounterpartySupplier | policy:access:counterparties
 POST api/counterparties/suppliers/keepin-sync | syncCounterpartySuppliersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/crm/embroidery/calculate | calculateCrmEmbroidery | policy:access:embroidery,action:view
