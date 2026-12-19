@@ -21,7 +21,6 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
     private const string Graphite = "#262626";
     private const string Paper = "#F6F4F1";
     private const string PhotoBack = "#F7F5F2";
-    private const string Soft = "#FFF6E8";
     private const string Ink = QuotePdfParts.Ink;
     private const string Muted = "#555555";
     private const string Line = "#E2DED8";
@@ -176,10 +175,10 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
                         title.Span(number + "  ").FontColor(AccentText).SemiBold();
                         title.Span(item.Name).FontSize(12.5f).Bold();
                     });
-                    if (Recommended(item, model.Labels.Recommended) is { } badge)
-                        text.Item().PaddingVertical(2).Row(row => row.AutoItem().Background(Accent).CornerRadius(3)
-                            .PaddingVertical(2).PaddingHorizontal(7)
-                            .Text(badge).FontSize(7.5f).Bold().FontColor(Graphite).LetterSpacing(0.04f));
+                    // Правка 1 (19.12): the advice on the fabric is said once, as plain text; only «У ціну виробу
+                    // включено» keeps the accent band.
+                    if (Recommended(item, model.Labels.Recommended) is { } advice)
+                        text.Item().Text(advice).FontSize(9);
                     var code = item.Code is not { } value ? null
                         : model.Labels.CodeLabel is { } label ? $"{label} {value}" : value;
                     // QTE-001 R-38: right under the name, bold on the accent colour, so the client does not miss it.
@@ -234,15 +233,11 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
                     .FontColor(Muted).LetterSpacing(0.06f);
             foreach (var option in item.Options)
             {
-                var row = column.Item().BorderTop(1).BorderColor(Line);
-                (option.IsRecommended ? row.Background(Soft) : row).PaddingVertical(6).PaddingHorizontal(4).Row(line =>
+                // The recommended variant is named once, under the item's name, so its row is not marked again.
+                column.Item().BorderTop(1).BorderColor(Line).PaddingVertical(6).PaddingHorizontal(4).Row(line =>
                 {
                     line.RelativeItem().PaddingRight(10).Column(cell =>
                     {
-                        // With one variant the item badge already says it.
-                        if (option.IsRecommended && item.Options.Count > 1 && model.Labels.Recommended is { } mark)
-                            cell.Item().Text(mark.ToUpperInvariant()).FontColor(AccentText).FontSize(7).Bold()
-                                .LetterSpacing(0.05f);
                         cell.Item().Text(option.Title).SemiBold();
                         if (option.Details is { } details) cell.Item().Text(details).FontColor(Muted).FontSize(8);
                     });
@@ -312,13 +307,13 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
             });
 
     /// <summary>
-    /// The mark of an item with a variant the manager recommends (R-28): the whole position shows it, and with
-    /// several variants it names the recommended one.
+    /// The advice on an item with a variant the manager recommends (R-28): one plain line under the name, which with
+    /// several variants names the recommended one; neither the line nor the variant's row is highlighted (правка 1).
     /// </summary>
     internal static string? Recommended(QuotePdfItem item, string? label) =>
         label is null || item.Options.FirstOrDefault(x => x.IsRecommended) is not { } option ? null
-        : item.Options.Count == 1 ? label.ToUpperInvariant()
-        : $"{label.ToUpperInvariant()}: {option.Title.ToUpperInvariant()}";
+        : item.Options.Count == 1 ? $"{label}."
+        : $"{label}: {option.Title}.";
 
     /// <summary>Whole hryvnias: the tiles already hold prices rounded up (R-35).</summary>
     private static string Price(decimal value) => $"{value.ToString("#,##0", QuotePdfParts.Uk)} грн";

@@ -216,14 +216,14 @@ public sealed class QuotePdfTests
             Is.EqualTo("Кишені: нагрудна, 2 нижні накладні кишені у бічних швах.\nКомір стійка.\n\nСпинка з рельєфними швами."));
 
     [Test]
-    public void ARecommendedVariantMarksTheWholePosition()
+    public void ARecommendedVariantIsNamedOnceAsPlainText()
     {
         Assert.That(QuotePdfDocument.Recommended(Item(new QuotePdfOption("Ціна", null, true, 100m, null, null)), "Рекомендуємо"),
-            Is.EqualTo("РЕКОМЕНДУЄМО"));
+            Is.EqualTo("Рекомендуємо."));
         Assert.That(QuotePdfDocument.Recommended(Item(
                 new QuotePdfOption("Саржа", null, false, 100m, null, null),
                 new QuotePdfOption("Габардин", null, true, 120m, null, null)), "Рекомендуємо"),
-            Is.EqualTo("РЕКОМЕНДУЄМО: ГАБАРДИН"));
+            Is.EqualTo("Рекомендуємо: Габардин."));
         Assert.That(QuotePdfDocument.Recommended(Item(new QuotePdfOption("Саржа", null, false, 100m, null, null)), "Рекомендуємо"),
             Is.Null);
 
