@@ -38,10 +38,11 @@ public static class ScheduledTaskCatalog
         new(K.PpeSupplierPrices, "Ціни постачальників ЗІЗ",
             "Оновлює ціни постачальників за розкладом «Імпорт цін»: який день для якого постачальника, вирішує «Імпорт цін».",
             WeekdaysAtNine, 60, EnabledByDefault: false),
-        // TEL-001 R-04: off until Binotel's key and secret are in Secret Manager; then hourly, the history in steps.
+        // TEL-001 R-04: on from the start, hourly, the history in steps; without Binotel's key and secret a run only
+        // says so. Migration EnableBinotelCallsTask switched on the row made while it was off.
         new(K.BinotelCalls, "Дзвінки Binotel",
             "Довантажує дзвінки, які не прийшли через вебхук, і поступово завантажує історію дзвінків за весь період.",
-            TaskSchedule.Interval(60).Value, 30, EnabledByDefault: false),
+            TaskSchedule.Interval(60).Value, 30),
         // SHP-001 R-07: off until the Nova Poshta key is in Secret Manager; then hourly.
         new(K.NovaPoshtaTracking, "Статуси Нової пошти",
             "Оновлює статуси ТТН Нової пошти у вкладці «Відправки» картки клієнта: відправки за останні 60 днів, які ще не отримано.",

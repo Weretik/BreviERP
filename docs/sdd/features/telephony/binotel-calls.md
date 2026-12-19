@@ -1,6 +1,6 @@
 # Telephony «Дзвінки Binotel»
 
-The client card tab «Дзвінки»: every incoming, outgoing and missed call of the client's contact phones from Binotel, with date and time, outside number, manager, result, length and «Слухати». New calls come at once through Binotel's «API CALL COMPLETED» webhook; the background task «Дзвінки Binotel» catches up what the webhook missed and loads the whole history backward in 24-hour windows. «Адміністрування → Телефонія Binotel» shows what is set up and ties internal numbers to managers. Without key and secret (`binotel-key`, `binotel-secret`) and the webhook token (`binotel-webhook-token`) the module is off and the deploy works as before. [SDD](../../specs/telephony/001-binotel-call-history/README.md), [ADR-0025](../../architecture/decisions/0025-telephony-module.md), [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/telephony.md), [connection runbook](../../operations/configuration/binotel.md). Access: page `calls` (view: the tab and «Слухати»; defaults Admin and Manager) and page `telephony-settings` (view: status and numbers, edit: tie numbers; default Admin); the Director always passes.
+The client card tab «Дзвінки»: every incoming, outgoing and missed call of any phone of any contact of the client from Binotel (a field with several numbers counts each; manager numbers are not needed), with date and time, outside number, manager, result, length and «Слухати». New calls come at once through Binotel's «API CALL COMPLETED» webhook; the background task «Дзвінки Binotel» catches up what the webhook missed and loads the whole history backward in 24-hour windows. «Адміністрування → Телефонія Binotel» shows what is set up and ties internal numbers to managers. Without key and secret (`binotel-key`, `binotel-secret`) and the webhook token (`binotel-webhook-token`) the module is off and the deploy works as before. [SDD](../../specs/telephony/001-binotel-call-history/README.md), [ADR-0025](../../architecture/decisions/0025-telephony-module.md), [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/telephony.md), [connection runbook](../../operations/configuration/binotel.md). Access: page `calls` (view: the tab and «Слухати»; defaults Admin and Manager) and page `telephony-settings` (view: status and numbers, edit: tie numbers; default Admin); the Director always passes.
 
 | Use case | HTTP | operationId | Access |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ The client card tab «Дзвінки»: every incoming, outgoing and missed call
 | `GetTelephonyStatus` | GET `/api/telephony/status` | `getTelephonyStatus` | `telephony-settings` view |
 | `GetInternalLines`, `GetTelephonyStaff` | GET `/api/telephony/lines`, `/api/telephony/lines/staff` | `getInternalLines`, `getTelephonyStaff` | `telephony-settings` view |
 | `Create/Update/DeleteInternalLine` | POST, PUT, DELETE `/api/telephony/lines[/{id}]` | `createInternalLine`, `updateInternalLine`, `deleteInternalLine` | `telephony-settings` edit |
-| `SyncBinotelCalls` | background task `binotel-calls` (Host.Seed `BinotelCallsTaskRunner`), off by default | — | «Фонові задачі» |
+| `SyncBinotelCalls` | background task `binotel-calls` (Host.Seed `BinotelCallsTaskRunner`), on by default | — | «Фонові задачі» |
 
 ## Code structure
 

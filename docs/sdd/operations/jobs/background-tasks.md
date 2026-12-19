@@ -30,7 +30,7 @@ The task list is code: `ScheduledTaskCatalog` (keys, Ukrainian names and descrip
 | `keepin-leads` | Ліди з KeepinCRM | Mon–Fri 09:00, **off** | 30 min | `keepincrm-api-key` |
 | `ppe-supplier-prices` | Ціни постачальників ЗІЗ («Імпорт цін» decides which supplier is due) | Mon–Fri 09:00, **off** | 60 min | `trele-login`, `trele-password` (optional) |
 | `purchase-recognition` | Розпізнавання оригіналів закупки: reads the new originals of «Рахунки на закупку» with the AI in batches of 5 until none are left (50-minute budget); started by «Розпізнати всі нові» | Mon–Fri 09:00, **off** | 60 min | none (the OpenAI key is in «Налаштування ШІ») |
-| `binotel-calls` | Дзвінки Binotel: new calls the webhook missed and the whole history backward in 24-hour windows ([Binotel calls](../configuration/binotel.md)) | every hour, **off** | 30 min | `binotel-key`, `binotel-secret` (optional: without them the task does nothing) |
+| `binotel-calls` | Дзвінки Binotel: new calls the webhook missed and the whole history backward in 24-hour windows ([Binotel calls](../configuration/binotel.md)) | every hour, on | 30 min | `binotel-key`, `binotel-secret` (optional: without them the task does nothing) |
 | `nova-poshta-tracking` | Статуси Нової пошти: statuses of unfinished waybills of «Відправки» sent in the last 60 days, 100 a request ([Nova Poshta statuses](../configuration/nova-poshta.md)) | every hour, **off** | 10 min | `nova-poshta-api-key` (optional: without it the task does nothing) |
 | `activity-log-cleanup` | Очищення журналу дій: deletes «Журнал дій» entries older than one year | every day 03:00, on | 10 min | none |
 

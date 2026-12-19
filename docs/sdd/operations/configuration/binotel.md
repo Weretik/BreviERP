@@ -22,13 +22,14 @@ The deploy workflow (`Find Binotel secrets` in `.github/workflows/deploy-cloudru
 3. **Owner.** Google Cloud Console → project `brevistoreapi` → Security → Secret Manager → Create secret, three times: `binotel-key`, `binotel-secret`, `binotel-webhook-token` with those values.
 4. **Owner.** GitHub → `pnevman-creator/brevi-api` → Sync fork. The deploy attaches the secrets (its log says «Binotel secret … found: attaching it»).
 5. **Client or Binotel support.** Set the «API CALL COMPLETED» webhook to `https://api.brevi.com.ua/api/telephony/binotel/webhook/<token>` (the token of step 2). Binotel support usually does this on request.
-6. **Owner, in the admin.** «Фонові задачі» → «Дзвінки Binotel» → turn on (every hour). Each run loads up to 25 minutes of history backward in 24-hour windows and continues next hour until 180 empty days in a row; «Запустити зараз» speeds it up.
-7. **Owner, in the admin.** «Адміністрування → Телефонія Binotel»: tie each internal number to its manager. Numbers seen in calls without a manager are listed there.
+6. **Nothing to do.** «Фонові задачі» → «Дзвінки Binotel» is on from the start (every hour; migration `EnableBinotelCallsTask` switched on the row made while it was off and asked for a run at the next tick). Each run loads up to 25 minutes of history backward in 24-hour windows and continues next hour until 180 empty days in a row; «Запустити зараз» speeds it up. Without key and secret a run only says «Binotel не підключено».
+7. **Optional, Admin in the admin (Yulia).** «Адміністрування → Телефонія Binotel»: tie internal numbers to managers, only to show the manager's name in the call list. A call reaches the client card without it: it is matched by the client's phone alone.
 
 ## Check
 
 - «Телефонія Binotel» shows a problem only: missing key and secret, missing webhook token, or the last error of the task (for example «невірний ключ або секрет API»).
-- A test call to Brevi appears in the client card within a minute when the client's contact has that phone (matched by the last 9 digits).
+- A test call to Brevi appears in the client card within a minute when any contact of the client has that phone (matched by the last 9 digits). Which Brevi number took or made the call does not matter. A contact field with several numbers («050 111 22 33, 067 444 55 66») matches each of them.
+- No calls at all in any card: look at «Фонові задачі» → «Дзвінки Binotel» (last run and its text) and «Телефонія Binotel» (missing secrets or the last Binotel error).
 - «Слухати» asks Binotel for a fresh link each time; the links expire, so they are never stored.
 
 ## Switch off
