@@ -10,7 +10,7 @@ internal static class CreateCrmMyDayTaskEndpoint
     public static void Map(RouteGroupBuilder group) =>
         group.MapPost("tasks", HandleAsync).WithName("createCrmMyDayTask")
             .WithSummary("Create CRM my day task")
-            .WithDescription("Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user; it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».")
+            .WithDescription("Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user, optionally about a client card (`customerPublicId`, правка 19.12 п.54); it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».")
             .RequireAccessAction(AccessActionAttribute.Edit)
             .Produces<TaskDetailResponse>(StatusCodes.Status201Created);
 

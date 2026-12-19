@@ -18,6 +18,8 @@ public sealed class CustomerNoteConfiguration : IEntityTypeConfiguration<Custome
         b.Property(x => x.SourceKey).HasMaxLength(CustomerNote.SourceKeyMaxLength);
         b.Property(x => x.Text).HasMaxLength(CustomerNote.TextMaxLength).IsRequired();
         b.Property(x => x.AuthorName).HasMaxLength(CustomerNote.AuthorMaxLength);
+        b.Property(x => x.EditedByName).HasMaxLength(CustomerNote.AuthorMaxLength);
+        b.Property(x => x.DeletedByName).HasMaxLength(CustomerNote.AuthorMaxLength);
         b.HasIndex(x => x.PublicId).IsUnique();
         b.HasIndex(x => new { x.CustomerId, x.SourceKey }).IsUnique().HasFilter("\"SourceKey\" IS NOT NULL");
     }
