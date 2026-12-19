@@ -38,7 +38,8 @@ public sealed record QuotePdfCompany(
 
 public sealed record QuotePdfContact(string Name, string? Phone, string? Email);
 
-/// <param name="IncludedNote">The bold line under the name when embroidery or print is in the price (QTE-001 R-38).</param>
+/// <param name="IncludedNotes">The contrast lines under the name, one per service with its price, when embroidery or
+/// print is in the price (QTE-001 R-38); empty otherwise.</param>
 /// <param name="Decoration">The quantity, piece price and sum of a «Вишивка» or «Нанесення» row; null otherwise.</param>
 /// <remarks>
 /// The internal kind of an item («Швейна продукція · …», «ЗІЗ · …») is not part of it: the client sees the name, season
@@ -47,7 +48,7 @@ public sealed record QuotePdfContact(string Name, string? Phone, string? Email);
 public sealed record QuotePdfItem(
     string Name,
     string? Code,
-    string? IncludedNote,
+    IReadOnlyList<string> IncludedNotes,
     string? Season,
     string? Description,
     string? PhotoUrl,

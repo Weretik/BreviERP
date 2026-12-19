@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-namespace ArchitectureTests.Modules.Office;
+namespace ArchitectureTests.Modules.Office.ClientCard;
 
 /// <summary>
 /// «Дзвінки» (TEL-001, ADR-0025) use only Counterparties.Contracts (client phones) and Identity.Contracts (staff names),

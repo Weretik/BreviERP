@@ -114,7 +114,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
             return CustomerErrors.MergeExternalIdentityConflict();
         if (Contacts.Count + victim.Contacts.Count > CustomerErrors.MaxContacts ||
             ExternalIdentities.Count + victim.ExternalIdentities.Count > CustomerErrors.MaxExternalIdentities
-            || Notes.Count + victim.Notes.Count > MaxNotes)
+            || Notes.Count + victim.Notes.Count > MaxNotes || ActiveFiles.Count + victim.ActiveFiles.Count > MaxFiles)
             return CustomerErrors.MergeLimitsExceeded();
         foreach (var contact in victim.Contacts) { contact.ClearPrimary(); contact.MoveTo(Id); }
         foreach (var identity in victim.ExternalIdentities) identity.MoveTo(Id);
@@ -125,6 +125,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         foreach (var note in victim.Notes) note.MoveTo(Id);
         _notes.AddRange(victim.Notes);
         victim._notes.Clear();
+        MoveFilesFrom(victim);
         victim.MergedIntoId = Id;
         victim.Active = false;
         victim.Touch();

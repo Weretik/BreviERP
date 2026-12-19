@@ -66,16 +66,17 @@ public sealed class QuoteDecorationPdfTests
         });
     }
 
-    [TestCase(30, null, "У ціну виробу включена вишивка")]
-    [TestCase(null, 20, "У ціну виробу включена шовкографія")]
-    [TestCase(30, 20, "У ціну виробу включені вишивка та шовкографія")]
-    public void PdfShowsTheIncludedLineAndPricesWithTheDecoration(int? embroidery, int? print, string note)
+    [TestCase(85, null, new[] { "У ціну виробу включено вишивку: 85 грн/шт." })]
+    [TestCase(null, 20, new[] { "У ціну виробу включено шовкографію: 20 грн/шт." })]
+    [TestCase(30, 20, new[] { "У ціну виробу включено вишивку: 30 грн/шт.", "У ціну виробу включено шовкографію: 20 грн/шт." })]
+    [TestCase(0, null, new[] { "У ціну виробу включено вишивку" })]
+    public void PdfShowsTheIncludedLinesWithPricesAndPricesWithTheDecoration(int? embroidery, int? print, string[] notes)
     {
         var model = QuotePdfModelBuilder.Build(QuoteOf(Sewing(embroidery, print)), QuoteSettingsDefaults.Content, Manager);
 
         var item = model.Items.Single();
         var extra = (embroidery ?? 0) + (print ?? 0);
-        Assert.That(item.IncludedNote, Is.EqualTo(note));
+        Assert.That(item.IncludedNotes, Is.EqualTo(notes));
         Assert.That(item.Options[0].Retail, Is.EqualTo(1000m + extra));
         Assert.That(item.Options[0].Wholesale, Is.EqualTo(950m + extra));
         Assert.That(item.Options[0].Large, Is.Null);
@@ -87,7 +88,7 @@ public sealed class QuoteDecorationPdfTests
         var model = QuotePdfModelBuilder.Build(QuoteOf(Sewing(null, null)), QuoteSettingsDefaults.Content, Manager);
 
         var item = model.Items.Single();
-        Assert.That(item.IncludedNote, Is.Null);
+        Assert.That(item.IncludedNotes, Is.Empty);
         Assert.That((item.Name, item.Season, item.Code), Is.EqualTo(("Напівкомбінезон «Статус»", "Зима", "MOD-065")));
         Assert.That(System.Text.Json.JsonSerializer.Serialize(model), Does.Not.Contain("Швейна продукція")
             .And.Not.Contain("готові варіанти"));

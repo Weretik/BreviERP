@@ -18,7 +18,7 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("counterparties")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -292,6 +292,64 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.ToTable("CustomerExternalIdentities", "counterparties");
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.Files.CustomerFile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DeletedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UploadedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId", "UploadedAt")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("CustomerFiles", "counterparties", t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomerFiles_Bytes", "\"Bytes\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.History.CustomerChange", b =>
                 {
                     b.Property<long>("Id")
@@ -517,6 +575,15 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.Files.CustomerFile", b =>
+                {
+                    b.HasOne("Counterparties.Domain.Customers.Customer", null)
+                        .WithMany("Files")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.History.CustomerChange", b =>
                 {
                     b.HasOne("Counterparties.Domain.Customers.Customer", null)
@@ -545,6 +612,8 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.Navigation("Contacts");
 
                     b.Navigation("ExternalIdentities");
+
+                    b.Navigation("Files");
 
                     b.Navigation("Notes");
 

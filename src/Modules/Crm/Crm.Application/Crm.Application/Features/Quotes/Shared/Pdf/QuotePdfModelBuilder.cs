@@ -79,7 +79,7 @@ public static class QuotePdfModelBuilder
             .Select(x => new QuotePdfOption(x.Title, x.Details, x.IsRecommended, Visible(item, x.Retail),
                 Visible(item, x.Wholesale), Visible(item, x.Large)))
             .ToArray();
-        return new QuotePdfItem(item.Name, item.Code, QuotePdfDecoration.IncludedNote(item.Included), item.Season,
+        return new QuotePdfItem(item.Name, item.Code, QuotePdfDecoration.IncludedNotes(item.Included), item.Season,
             QuotePdfText.Unwrap(item.Description),
             QuoteItemPhotos.Resolve(item.ProductId?.Value, item.PhotoUrl, photos), item.SiteUrl,
             IsSewing(item.Kind) ? labels.FabricsTitle : null, options,

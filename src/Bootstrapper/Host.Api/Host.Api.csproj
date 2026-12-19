@@ -80,6 +80,9 @@
       <ProjectReference Include="..\..\Modules\Telephony\Telephony.Api\Telephony.Api\Telephony.Api.csproj" />
       <ProjectReference Include="..\..\Modules\Telephony\Telephony.Application\Telephony.Application\Telephony.Application.csproj" />
       <ProjectReference Include="..\..\Modules\Telephony\Telephony.Infrastructure\Telephony.Infrastructure\Telephony.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\Shipping\Shipping.Api\Shipping.Api\Shipping.Api.csproj" />
+      <ProjectReference Include="..\..\Modules\Shipping\Shipping.Application\Shipping.Application\Shipping.Application.csproj" />
+      <ProjectReference Include="..\..\Modules\Shipping\Shipping.Infrastructure\Shipping.Infrastructure\Shipping.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -30,7 +30,8 @@ public sealed class GetProductionQuoteDraftHandler(
                 resolved.Options.Select(x => new ProductionQuoteDraftOption(x.Option.Id, x.Option.Title, x.FabricCode,
                     x.FabricName, x.Option.Retail, x.Option.Wholesale, x.Option.Large,
                     query.Actor.SeesSewingRate ? x.SewingRate : null,
-                    ItemLayers.For(compositions, item.ProductId, resolved.ModelCode, x.Option.ArticleId))).ToArray()));
+                    ItemLayers.For(compositions, item.ProductId, resolved.ModelCode, x.Option.ArticleId))).ToArray(),
+                resolved.Season));
         }
 
         var rows = quote.Embroideries ?? [];
@@ -42,6 +43,6 @@ public sealed class GetProductionQuoteDraftHandler(
             .Select(x => new ProductionQuoteDraftEmbroidery(x.QuoteItemId, calculations[x.CalculationId].ToChoice()))
             .ToArray();
         return Result.Success(new ProductionQuoteDraftResponse(quote.Id, quote.Number, quote.ClientName,
-            quote.ResponsibleName, items, embroidery));
+            quote.ResponsibleName, items, embroidery, query.Actor.SeesSewingRate));
     }
 }

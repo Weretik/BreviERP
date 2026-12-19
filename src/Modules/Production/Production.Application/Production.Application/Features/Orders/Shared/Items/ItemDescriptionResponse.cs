@@ -5,7 +5,8 @@ namespace Production.Application.Features.Orders.Shared.Items;
 /// about it, and «Збережена комплектація». The manager types none of it.
 /// </summary>
 /// <param name="Category">Read from the model name: «Куртка», «Штани», «Костюм куртка + брюки», else «Інше».</param>
-/// <param name="Season">Catalog season of the model («Літо», «Зима»); null when unknown.</param>
+/// <param name="Season">Season of the model («Літо», «Зима») saved with the item, else the current Catalog one; null
+/// when the model card has none (the admin shows «Не вказано»).</param>
 /// <param name="FabricComposition">«Склад» of the fabric from «Тканини», for example «100% бавовна»; null when not set.</param>
 /// <param name="FabricDensity">«Щільність» of the fabric from «Тканини», g/m²; null when not set.</param>
 /// <param name="CompositionConfirmed">

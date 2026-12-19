@@ -9,6 +9,7 @@ DELETE api/content/articles/{id:int} | deleteContentArticle | policy:access:cont
 DELETE api/content/categories/{id:int} | deleteSiteCategory | policy:access:content-categories
 DELETE api/content/products/{productId:int} | deleteContentProduct | policy:access:content-products
 DELETE api/content/redirects/{id:int} | deleteSiteRedirect | policy:access:content-redirects
+DELETE api/counterparties/customers/{customerId:guid}/files/{fileId:guid} | deleteCounterpartyCustomerFile | policy:access:counterparties,action:edit
 DELETE api/counterparties/suppliers/{id:int} | deleteCounterpartySupplier | policy:access:counterparties
 DELETE api/crm/embroidery/calculations/{id:long} | deleteCrmEmbroideryCalculation | policy:access:embroidery
 DELETE api/crm/mailboxes/{userId:int} | disconnectCrmMailbox | policy:access:quotes:view
@@ -36,6 +37,8 @@ DELETE api/reference/product-categories/{id:int} | deleteProductCategory | polic
 DELETE api/reference/product-sections/{id:int} | deleteProductSection | policy:access:product-sections
 DELETE api/reminders/non-working-days/{date} | removeReminderNonWorkingDay | policy:access:reminders
 DELETE api/reminders/tasks/{id:long} | archiveReminderTask | policy:access:reminders
+DELETE api/shipping/addresses/{id:guid} | deleteDeliveryAddress | policy:access:shipments,action:delete
+DELETE api/shipping/shipments/{id:guid} | deleteShipment | policy:access:shipments,action:delete
 DELETE api/telephony/lines/{id:guid} | deleteInternalLine | policy:access:telephony-settings,action:edit
 DELETE api/v1/products/{id:int} | deleteProduct | policy:access:products
 DELETE api/v1/products/{id:int}/passport | removeSewingPassport | policy:access:products
@@ -85,6 +88,8 @@ GET api/content/site-pages | getSitePages | policy:access:content-site-pages
 GET api/content/works | getSiteWorks | policy:access:content-works
 GET api/counterparties/customers | getCounterpartyCustomers | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/files | getCounterpartyCustomerFiles | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/files/{fileId:guid}/content | getCounterpartyCustomerFileContent | policy:access:counterparties,rate-limit:Upload
 GET api/counterparties/customers/{customerId:guid}/history | getCounterpartyCustomerHistory | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid}/notes | getCounterpartyCustomerNotes | policy:access:counterparties
 GET api/counterparties/suppliers | getCounterpartySuppliers | policy:access:counterparties
@@ -196,6 +201,9 @@ GET api/reminders/occurrences | getReminderOccurrences | policy:access:reminders
 GET api/reminders/tasks | getReminderTasks | policy:access:reminders
 GET api/scheduling/tasks | getScheduledTasks | policy:access:background-tasks
 GET api/scheduling/tasks/{key}/runs | getScheduledTaskRuns | policy:access:background-tasks
+GET api/shipping/customers/{customerId:guid}/addresses | getCustomerAddresses | policy:access:shipments
+GET api/shipping/customers/{customerId:guid}/shipments | getCustomerShipments | policy:access:shipments
+GET api/shipping/settings/status | getShippingStatus | policy:access:nova-poshta-settings
 GET api/telephony/calls/{id:guid}/recording | getCallRecording | policy:access:calls
 GET api/telephony/customers/{customerId:guid}/calls | getCustomerCalls | policy:access:calls
 GET api/telephony/lines | getInternalLines | policy:access:telephony-settings
@@ -272,6 +280,7 @@ POST api/content/works/transfer | transferSiteWorks | policy:access:content-work
 POST api/counterparties/customers | createCounterpartyCustomer | policy:access:counterparties
 POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties
+POST api/counterparties/customers/{customerId:guid}/files | uploadCounterpartyCustomerFile | policy:access:counterparties,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/counterparties/customers/{customerId:guid}/merge | mergeCounterpartyCustomers | policy:access:counterparties,roles:Admin
 POST api/counterparties/customers/{customerId:guid}/notes | addCounterpartyCustomerNote | policy:access:counterparties
 POST api/counterparties/suppliers | createCounterpartySupplier | policy:access:counterparties
@@ -365,6 +374,10 @@ POST api/reminders/tasks/preview | previewReminderDueDates | policy:access:remin
 POST api/reminders/telegram/connect | connectTelegramWebhook | policy:access:reminders,action:edit
 POST api/reminders/telegram/webhook | receiveTelegramUpdate | anonymous
 POST api/scheduling/tasks/{key}/run | runScheduledTaskNow | policy:access:background-tasks
+POST api/shipping/addresses/{id:guid}/default | setDefaultDeliveryAddress | policy:access:shipments,action:edit
+POST api/shipping/customers/{customerId:guid}/addresses | createDeliveryAddress | policy:access:shipments,action:create
+POST api/shipping/customers/{customerId:guid}/shipments | createShipment | policy:access:shipments,action:create
+POST api/shipping/shipments/{id:guid}/refresh | refreshShipmentStatus | policy:access:shipments,action:view,rate-limit:HeavyOperation
 POST api/telephony/binotel/webhook/{token} | receiveBinotelWebhook | anonymous
 POST api/telephony/lines | createInternalLine | policy:access:telephony-settings,action:edit
 POST api/v1/pricing/ppe/products/{productId:int}/offer/versions | createPpeOfferVersion | policy:access:products,action:edit
@@ -473,6 +486,8 @@ PUT api/reference/product-sections/{id:int} | updateProductSection | policy:acce
 PUT api/reminders/chats/{id:long} | updateReminderChat | policy:access:reminders
 PUT api/reminders/tasks/{id:long} | updateReminderTask | policy:access:reminders
 PUT api/scheduling/tasks/{key}/schedule | updateScheduledTaskSchedule | policy:access:background-tasks
+PUT api/shipping/addresses/{id:guid} | updateDeliveryAddress | policy:access:shipments,action:edit
+PUT api/shipping/shipments/{id:guid} | updateShipment | policy:access:shipments,action:edit
 PUT api/telephony/lines/{id:guid} | updateInternalLine | policy:access:telephony-settings,action:edit
 PUT api/v1/pricing/ppe/supplier-prices/{key} | updatePpePriceSource | policy:access:price-import
 PUT api/v1/products/{id:int} | replaceProduct | policy:access:products

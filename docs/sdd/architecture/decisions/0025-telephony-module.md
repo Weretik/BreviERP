@@ -33,4 +33,4 @@ The shop's phone lines are on Binotel, a cloud PBX. The client wants the history
 ## Sources and checks
 
 - `src/Modules/Telephony/`, `src/Modules/Identity/.../AccessCatalog.cs` (`calls`, `telephony-settings`), `ScheduledTaskCatalog` (`binotel-calls`).
-- Tests: `tests/UnitTests/Telephony/`, `tests/ArchitectureTests/Modules/Office/TelephonyDependencyTests.cs`.
+- Tests: `tests/UnitTests/Telephony/`, `tests/ArchitectureTests/Modules/Office/ClientCard/TelephonyDependencyTests.cs`.

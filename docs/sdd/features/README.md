@@ -53,7 +53,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Counterparties
 
-- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history; `/api/counterparties/customers`.
+- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history, the card's files «Файли» (CP-003); `/api/counterparties/customers`.
 - [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers`.
 
 ## Crm
@@ -71,6 +71,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 ## Telephony
 
 - [Telephony «Дзвінки Binotel»](telephony/binotel-calls.md) — own module and schema `telephony` (TEL-001): Binotel calls from the webhook and the background task (whole history in 24-hour windows), the client card tab «Дзвінки» matched by contact phones, «Слухати» with a fresh recording link, and «Телефонія Binotel» (status, internal numbers → managers). Off without the Binotel secrets.
+
+## Shipping
+
+- [Shipping «Відправки»](shipping/customer-shipments.md) — own module and schema `shipping` (SHP-001): the client card tab «Відправки» with the client's delivery addresses (one default) and Nova Poshta waybills (ТТН) that keep a copy of the address, «Оновити статус», the hourly background task «Статуси Нової пошти», and «Адміністрування → Нова пошта». Statuses are off without the Nova Poshta key.
 
 ## Ai
 

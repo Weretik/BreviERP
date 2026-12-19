@@ -42,6 +42,10 @@ public static class ScheduledTaskCatalog
         new(K.BinotelCalls, "Дзвінки Binotel",
             "Довантажує дзвінки, які не прийшли через вебхук, і поступово завантажує історію дзвінків за весь період.",
             TaskSchedule.Interval(60).Value, 30, EnabledByDefault: false),
+        // SHP-001 R-07: off until the Nova Poshta key is in Secret Manager; then hourly.
+        new(K.NovaPoshtaTracking, "Статуси Нової пошти",
+            "Оновлює статуси ТТН Нової пошти у вкладці «Відправки» картки клієнта: відправки за останні 60 днів, які ще не отримано.",
+            TaskSchedule.Interval(60).Value, 10, EnabledByDefault: false),
         new(K.ActivityLogCleanup, "Очищення журналу дій", "Видаляє записи «Журналу дій», старші за рік.",
             TaskSchedule.DailyAt(TaskSchedule.EveryDay, new TimeOnly(3, 0)), 10),
     ];
