@@ -43,6 +43,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Files).HasField("_files").UsePropertyAccessMode(PropertyAccessMode.Field);
         b.Ignore(x => x.ActiveFiles);
+        b.Ignore(x => x.ActiveNotes);
         b.Navigation(x => x.RecordedChanges).HasField("_changes").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

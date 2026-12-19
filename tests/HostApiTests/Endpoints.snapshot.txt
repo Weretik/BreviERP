@@ -10,6 +10,7 @@ DELETE api/content/categories/{id:int} | deleteSiteCategory | policy:access:cont
 DELETE api/content/products/{productId:int} | deleteContentProduct | policy:access:content-products
 DELETE api/content/redirects/{id:int} | deleteSiteRedirect | policy:access:content-redirects
 DELETE api/counterparties/customers/{customerId:guid}/files/{fileId:guid} | deleteCounterpartyCustomerFile | policy:access:counterparties,action:edit
+DELETE api/counterparties/customers/{customerId:guid}/notes/{noteId:guid} | deleteCounterpartyCustomerNote | policy:access:counterparties,action:delete
 DELETE api/counterparties/suppliers/{id:int} | deleteCounterpartySupplier | policy:access:counterparties
 DELETE api/crm/embroidery/calculations/{id:long} | deleteCrmEmbroideryCalculation | policy:access:embroidery
 DELETE api/crm/mailboxes/{userId:int} | disconnectCrmMailbox | policy:access:quotes:view
@@ -437,6 +438,7 @@ PUT api/content/site-pages/{key} | saveSitePage | policy:access:content-site-pag
 PUT api/content/works | saveSiteWorks | policy:access:content-works
 PUT api/counterparties/customers/{customerId:guid} | reviseCounterpartyCustomer | policy:access:counterparties
 PUT api/counterparties/customers/{customerId:guid}/contacts/{contactId:guid} | reviseCounterpartyCustomerContact | policy:access:counterparties
+PUT api/counterparties/customers/{customerId:guid}/notes/{noteId:guid} | editCounterpartyCustomerNote | policy:access:counterparties
 PUT api/counterparties/suppliers/{id:int} | updateCounterpartySupplier | policy:access:counterparties
 PUT api/counterparties/suppliers/{id:int}/brevi-fields | updateCounterpartySupplierBreviFields | policy:access:counterparties
 PUT api/crm/embroidery/calculations/{id:long}/mockup | setCrmEmbroideryMockup | policy:access:embroidery
@@ -444,6 +446,7 @@ PUT api/crm/embroidery/settings | saveCrmEmbroiderySettings | policy:access:embr
 PUT api/crm/lead-stats/call-results/{id:long} | editCrmLeadCallResult | policy:access:lead-stats
 PUT api/crm/lead-stats/categories/{code} | editCrmLeadCategory | policy:access:lead-stats
 PUT api/crm/leads/{id:long}/owner | assignCrmLeadOwner | policy:access:leads
+PUT api/crm/my-day/tasks/{id:long} | editCrmMyDayTask | policy:access:my-day,action:edit
 PUT api/crm/quote-introductions/{id:long} | saveCrmQuoteIntroduction | policy:access:quotes
 PUT api/crm/quote-settings | saveCrmQuoteSettings | policy:access:quote-settings
 PUT api/crm/quotes/{id:long} | saveCrmQuote | policy:access:quotes
