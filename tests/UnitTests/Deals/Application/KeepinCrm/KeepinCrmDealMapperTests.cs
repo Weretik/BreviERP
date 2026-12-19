@@ -74,4 +74,16 @@ public sealed class KeepinCrmDealMapperTests
 
         Assert.That(mapped.Error, Is.EqualTo(DealErrors.CurrencyInvalid));
     }
+
+    [Test]
+    public void TheResponsibleIsFoundWhateverTheWordOrderCaseAndApostrophe()
+    {
+        var matcher = new KeepinCrmResponsibleMatcher([
+            new(7, "Юлія Мар’яненко"), new(8, "Олег Коваль"), new(9, "Коваль Олег")
+        ]);
+
+        Assert.That(matcher.Find("мар'яненко  ЮЛІЯ")?.Value, Is.EqualTo(7));
+        Assert.That(matcher.Find("Олег Коваль"), Is.Null, "two employees with the same words match no one");
+        Assert.That(matcher.Find("Юлія"), Is.Null);
+    }
 }
