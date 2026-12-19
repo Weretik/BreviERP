@@ -13,7 +13,7 @@ public sealed class QuoteDecorationRulesTests
 {
     private static readonly QuotePriceInput Shown = new(true, null);
 
-    internal static QuoteItemInput DecorationInput(string kind = "Print", int quantity = 50, decimal price = 45.5m) =>
+    internal static QuoteItemInput DecorationInput(string kind = "Print", int? quantity = 50, decimal price = 45.5m) =>
         new(null, "Decoration", null, null, "Логотип на спині", null, null, [], null,
             Decoration: new QuoteDecorationInput(kind, quantity, price));
 
@@ -23,18 +23,29 @@ public sealed class QuoteDecorationRulesTests
             new QuotePrice(90m, null, true), new QuotePrice(80m, null, true), DateTimeOffset.UnixEpoch)]);
 
     [Test]
-    public void DecorationRowSumsThePiecePriceByTheQuantity()
+    public void DecorationRowNeedsNoQuantity()
     {
-        var row = QuoteDecorationRow.Create(QuoteDecorationKind.Embroidery, 50, 45.5m);
+        var row = QuoteDecorationRow.Create(QuoteDecorationKind.Embroidery, null, 85m);
 
         Assert.That(row.IsSuccess, Is.True);
-        Assert.That(row.Value.Total, Is.EqualTo(2275m));
+        Assert.That(row.Value.Quantity, Is.Null);
+        Assert.That(row.Value.UnitPrice, Is.EqualTo(85m));
+    }
+
+    [Test]
+    public void DecorationItemWithoutQuantityKeepsItsRow()
+    {
+        var item = QuoteItem.DecorationItem(0, QuoteDecorationRow.Create(QuoteDecorationKind.Embroidery, null, 85m).Value,
+            "Вишивка", null);
+
+        Assert.That(item.Decoration, Is.Not.Null);
+        Assert.That(item.ShowsPositivePrice, Is.True);
     }
 
     [TestCase(0, 10)]
     [TestCase(5, 0)]
     [TestCase(5, 10.555)]
-    public void DecorationRowNeedsAQuantityAndAPositivePrice(int quantity, decimal price)
+    public void DecorationRowRefusesAWrongQuantityOrPrice(int quantity, decimal price)
     {
         var row = QuoteDecorationRow.Create(QuoteDecorationKind.Print, quantity, price);
 
@@ -101,6 +112,14 @@ public sealed class QuoteDecorationRulesTests
     public void ValidatorAcceptsADecorationRowWithoutPriceRows()
     {
         var result = new QuoteItemInputValidator().Validate(DecorationInput());
+
+        Assert.That(result.IsValid, Is.True, string.Join(", ", result.Errors.Select(x => x.ErrorMessage)));
+    }
+
+    [Test]
+    public void ValidatorAcceptsADecorationRowWithoutQuantity()
+    {
+        var result = new QuoteItemInputValidator().Validate(DecorationInput(quantity: null, price: 85m));
 
         Assert.That(result.IsValid, Is.True, string.Join(", ", result.Errors.Select(x => x.ErrorMessage)));
     }

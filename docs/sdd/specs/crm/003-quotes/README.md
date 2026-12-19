@@ -84,7 +84,7 @@ Stage 6 design: `POST /api/crm/quote-import` (Admin, `importCrmQuotes`) takes th
 
 ### Stage 14 — embroidery and print typed in the КП (client corrections 2026-12-13, msg 37–38)
 
-- **R-37** «Вишивка або нанесення» is an item of its own (kind `Decoration`): the manager picks «Вишивка» or «Нанесення», types the price of one piece and the quantity; the sum is price × quantity. The item has no price rows and no Catalog product; the PDF shows the description and three tiles «Ціна за 1 шт.», «Кількість», «Сума» (typed prices keep their kopecks). A saved «Ціна вишивки» calculation is still added with «Додати в КП» (kind `Embroidery`).
+- **R-37** «Вишивка або нанесення» is an item of its own (kind `Decoration`): the manager picks «Вишивка» or «Нанесення», types the price of one piece. Since 2026-12-19 (client correction 15) the row has no quantity field and no sum and adds nothing to the КП: the API keeps an optional `quantity` only for rows saved before. The item has no price rows and no Catalog product; the PDF shows the service name, the description and one tile «Ціна за 1 шт.» with «… грн/шт.» (typed prices keep their kopecks). A saved «Ціна вишивки» calculation is still added with «Додати в КП» (kind `Embroidery`).
 - **R-38** Embroidery and print can be included in the price of a product (sewing model, «Виріб з нуля», PPE, one-off PPE): the cost of each for one piece (0 or more) is added to every price the client sees, and the PDF shows, right under the product name, one bold line per service on the accent colour with its price for one piece: «У ціну виробу включено вишивку: 85 грн/шт.», «У ціну виробу включено шовкографію: 40 грн/шт.» (both lines when both are included; a zero cost, already in a manual price, shows the line without a price). It is not a note at the end, and the total of the КП does not change (changed 19.12.2026 at the client's request). Saved prices themselves do not change, so «Перерахувати» and manual PPE prices work as before. An `Embroidery` or `Decoration` item cannot include one.
 - **R-39** The PDF does not show the internal kind of an item («Швейна продукція · готові варіанти тканини», «… · виріб з нуля», «ЗІЗ · разова позиція» and the like): under the name the client sees only the season and the code. The kind stays in the admin editor.
 
@@ -184,6 +184,7 @@ The file map is in the [feature card](../../../features/crm/clients-and-quotes.m
 | 12 | Client corrections 2026-11-08, stage 4 (PDF from settings, intro by composition, price tiles): R-35 | done 2026-11-08 |
 | 13 | Client correction 2026-12-13: fabric variants of a «Виріб з нуля» with their own cost: R-36 | done 2026-12-13 |
 | 14 | Client corrections 2026-12-13: embroidery or print as a row or in the product price, no internal kind in the PDF: R-37–R-39 | done 2026-12-13 |
+| 15 | Client correction 2026-12-19: a «Вишивка» or «Нанесення» row shows only the piece price, no quantity and no sum (R-37); migration `RelaxQuoteDecorationQuantity` | done 2026-12-19 |
 
 Admin screens: brevi-web [QTE-001 screens](https://github.com/Weretik/brevi-web/blob/master/docs/specs/admin/quotes/001-quotes/README.md).
 

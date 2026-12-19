@@ -3,10 +3,10 @@ using Crm.Domain.Quotes.Items;
 namespace Crm.Application.Features.Quotes.Shared.Pdf;
 
 /// <summary>
-/// A «Вишивка» or «Нанесення» row as the client sees it (QTE-001 R-37): the price of one piece, the quantity and
-/// their sum.
+/// A «Вишивка» or «Нанесення» row as the client sees it (QTE-001 R-37): the price of one piece only, with no
+/// quantity and no sum.
 /// </summary>
-public sealed record QuotePdfDecorationRow(int Quantity, decimal UnitPrice, decimal Total);
+public sealed record QuotePdfDecorationRow(decimal UnitPrice);
 
 /// <summary>The client texts of embroidery and print in a КП (QTE-001 R-37–R-39).</summary>
 public static class QuotePdfDecoration
@@ -30,5 +30,5 @@ public static class QuotePdfDecoration
         ? $"У ціну виробу включено {service}: {price.ToString(price == decimal.Truncate(price) ? "#,##0" : "#,##0.00", Uk)} грн/шт."
         : $"У ціну виробу включено {service}";
 
-    public static QuotePdfDecorationRow Row(QuoteDecorationRow row) => new(row.Quantity, row.UnitPrice, row.Total);
+    public static QuotePdfDecorationRow Row(QuoteDecorationRow row) => new(row.UnitPrice);
 }

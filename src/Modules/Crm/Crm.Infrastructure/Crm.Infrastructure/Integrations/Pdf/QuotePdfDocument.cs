@@ -207,11 +207,7 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
         {
             container.Row(row =>
             {
-                TextTiles(row, [
-                    ("Ціна за 1 шт.", Money(decoration.UnitPrice)),
-                    ("Кількість", $"{decoration.Quantity.ToString("#,##0", QuotePdfParts.Uk)} шт."),
-                    ("Сума", Money(decoration.Total))
-                ]);
+                TextTiles(row, [("Ціна за 1 шт.", $"{Money(decoration.UnitPrice)}/шт.")]);
                 row.RelativeItem();
             });
             return;

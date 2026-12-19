@@ -45,9 +45,9 @@ public sealed record QuoteItemInput(
 
 /// <summary>A «Вишивка» or «Нанесення» row (QTE-001 R-37).</summary>
 /// <param name="Kind">`Embroidery` («Вишивка») or `Print` («Нанесення»).</param>
-/// <param name="Quantity">Pieces, from 1.</param>
+/// <param name="Quantity">Optional pieces, from 1; the client never sees it and the row has no sum.</param>
 /// <param name="UnitPrice">The price of one piece, typed by the manager.</param>
-public sealed record QuoteDecorationInput(string Kind, int Quantity, decimal UnitPrice);
+public sealed record QuoteDecorationInput(string Kind, int? Quantity, decimal UnitPrice);
 
 /// <summary>Embroidery and print included in the price of a product (QTE-001 R-38).</summary>
 /// <param name="Embroidery">The embroidery cost of one piece; null when there is none.</param>
