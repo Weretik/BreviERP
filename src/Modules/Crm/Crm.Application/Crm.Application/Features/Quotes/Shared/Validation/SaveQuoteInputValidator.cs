@@ -108,7 +108,7 @@ public sealed class QuoteItemInputValidator : AbstractValidator<QuoteItemInput>
             RuleFor(x => x.ProductId).Null();
             RuleFor(x => x.Options).Must(x => x.Count == 0).When(x => x.Options is not null)
                 .WithMessage("Вишивка чи нанесення окремим рядком не має рядків цін.");
-            RuleFor(x => x.Decoration).NotNull().WithMessage("Вкажіть ціну за 1 шт. і кількість.")
+            RuleFor(x => x.Decoration).NotNull().WithMessage("Вкажіть ціну за 1 шт.")
                 .SetValidator(new QuoteDecorationInputValidator()!);
         });
         RuleFor(x => x.Decoration).Null().When(x => x.Kind != nameof(QuoteItemKind.Decoration))
@@ -149,7 +149,7 @@ public sealed class QuoteDecorationInputValidator : AbstractValidator<QuoteDecor
         RuleFor(x => x.Kind)
             .Must(x => Enum.TryParse<QuoteDecorationKind>(x, false, out var kind) && Enum.IsDefined(kind))
             .WithMessage("Оберіть «Вишивка» або «Нанесення».");
-        RuleFor(x => x.Quantity).InclusiveBetween(1, QuoteLimits.MaxDecorationQuantity)
+        RuleFor(x => x.Quantity).InclusiveBetween(1, QuoteLimits.MaxDecorationQuantity).When(x => x.Quantity is not null)
             .WithMessage($"Кількість має бути від 1 до {QuoteLimits.MaxDecorationQuantity} шт.");
         RuleFor(x => x.UnitPrice).GreaterThan(0).LessThanOrEqualTo(QuoteLimits.MaxPrice).PrecisionScale(12, 2, true)
             .WithMessage("Ціна за 1 шт. має бути більше 0 і до 10 000 000 грн з двома знаками після коми.");

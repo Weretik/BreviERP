@@ -29,7 +29,7 @@ internal static class QuoteResponseMapper
         item.EmbroideryCalculationId?.Value,
         item.SupplierName,
         item.Decoration is { } row
-            ? new QuoteDecorationResponse(row.Kind.ToString(), row.Quantity, row.UnitPrice, row.Total)
+            ? new QuoteDecorationResponse(row.Kind.ToString(), row.Quantity, row.UnitPrice)
             : null,
         item.Included is { IsEmpty: false } included
             ? new QuoteIncludedDecorationResponse(included.Embroidery, included.Print, included.PerUnit)

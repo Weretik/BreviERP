@@ -79,8 +79,8 @@ public sealed class QuoteItem
 
     /// <summary>The «Вишивка» or «Нанесення» row of a <see cref="QuoteItemKind.Decoration"/> item; null otherwise.</summary>
     public QuoteDecorationRow? Decoration =>
-        DecorationKind is { } kind && DecorationQuantity is { } quantity && DecorationUnitPrice is { } price
-            ? QuoteDecorationRow.Create(kind, quantity, price) is { IsSuccess: true } row ? (QuoteDecorationRow?)row.Value : null
+        DecorationKind is { } kind && DecorationUnitPrice is { } price
+            ? QuoteDecorationRow.Create(kind, DecorationQuantity, price) is { IsSuccess: true } row ? (QuoteDecorationRow?)row.Value : null
             : null;
 
     /// <summary>Embroidery and print included in the price of this product (QTE-001 R-38).</summary>
@@ -152,7 +152,7 @@ public sealed class QuoteItem
 
     /// <summary>R-10: the client must see at least one positive price of the item.</summary>
     public bool ShowsPositivePrice =>
-        Kind == QuoteItemKind.Decoration ? Decoration is { Total: > 0 } : _options.Any(x => x.ShowsPositivePrice);
+        Kind == QuoteItemKind.Decoration ? Decoration is { UnitPrice: > 0 } : _options.Any(x => x.ShowsPositivePrice);
 }
 
 /// <summary>Display texts of an item.</summary>

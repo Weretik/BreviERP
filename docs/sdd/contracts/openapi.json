@@ -43496,7 +43496,10 @@
             "type": "string"
           },
           "quantity": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "unitPrice": {
@@ -43509,8 +43512,7 @@
         "required": [
           "kind",
           "quantity",
-          "unitPrice",
-          "total"
+          "unitPrice"
         ],
         "type": "object",
         "properties": {
@@ -43518,14 +43520,13 @@
             "type": "string"
           },
           "quantity": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "unitPrice": {
-            "type": "number",
-            "format": "double"
-          },
-          "total": {
             "type": "number",
             "format": "double"
           }

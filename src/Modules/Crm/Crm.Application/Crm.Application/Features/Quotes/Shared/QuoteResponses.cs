@@ -72,8 +72,9 @@ public sealed record QuoteItemResponse(
 
 /// <summary>The «Вишивка» or «Нанесення» row of a `Decoration` item.</summary>
 /// <param name="Kind">`Embroidery` or `Print`.</param>
-/// <param name="Total">The price of one piece times the quantity.</param>
-public sealed record QuoteDecorationResponse(string Kind, int Quantity, decimal UnitPrice, decimal Total);
+/// <param name="Quantity">Optional pieces; never shown to the client, the row has no sum.</param>
+/// <param name="UnitPrice">The price of one piece, the only price the client sees.</param>
+public sealed record QuoteDecorationResponse(string Kind, int? Quantity, decimal UnitPrice);
 
 /// <summary>
 /// Embroidery and print included in the price of a product: their cost of one piece is added to every price the

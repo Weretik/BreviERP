@@ -759,7 +759,7 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.ToTable("QuoteItems", "crm", t =>
                         {
-                            t.HasCheckConstraint("CK_QuoteItems_Decoration", "(\"Kind\" = 'Decoration') = (\"DecorationKind\" IS NOT NULL) AND (\"DecorationKind\" IS NULL) = (\"DecorationQuantity\" IS NULL) AND (\"DecorationKind\" IS NULL) = (\"DecorationUnitPrice\" IS NULL) AND (\"DecorationQuantity\" IS NULL OR \"DecorationQuantity\" > 0) AND (\"DecorationUnitPrice\" IS NULL OR \"DecorationUnitPrice\" > 0)");
+                            t.HasCheckConstraint("CK_QuoteItems_Decoration", "(\"Kind\" = 'Decoration') = (\"DecorationKind\" IS NOT NULL) AND (\"DecorationKind\" IS NOT NULL OR \"DecorationQuantity\" IS NULL) AND (\"DecorationKind\" IS NULL) = (\"DecorationUnitPrice\" IS NULL) AND (\"DecorationQuantity\" IS NULL OR \"DecorationQuantity\" > 0) AND (\"DecorationUnitPrice\" IS NULL OR \"DecorationUnitPrice\" > 0)");
 
                             t.HasCheckConstraint("CK_QuoteItems_Embroidery", "(\"Kind\" = 'Embroidery') = (\"EmbroideryCalculationId\" IS NOT NULL)");
 

@@ -61,7 +61,7 @@ public sealed class QuoteDecorationPdfTests
             Assert.That(product.Included.Embroidery, Is.EqualTo(25m));
             Assert.That(row.Kind, Is.EqualTo(QuoteItemKind.Decoration));
             Assert.That(row.Name, Is.EqualTo("Нанесення"));
-            Assert.That(row.Decoration!.Value.Total, Is.EqualTo(2275m));
+            Assert.That(row.Decoration!.Value.UnitPrice, Is.EqualTo(45.5m));
             Assert.That(row.Description, Is.EqualTo("Логотип на спині"));
         });
     }
@@ -95,14 +95,14 @@ public sealed class QuoteDecorationPdfTests
     }
 
     [Test]
-    public void PdfShowsTheDecorationRowWithQuantityAndSum()
+    public void PdfShowsTheDecorationRowWithThePiecePriceOnly()
     {
         var model = QuotePdfModelBuilder.Build(QuoteOf(Sewing(null, null), Decoration()), QuoteSettingsDefaults.Content,
             Manager);
 
         var row = model.Items[1];
         Assert.That(row.Name, Is.EqualTo("Нанесення"));
-        Assert.That(row.Decoration, Is.EqualTo(new QuotePdfDecorationRow(50, 45.5m, 2275m)));
+        Assert.That(row.Decoration, Is.EqualTo(new QuotePdfDecorationRow(45.5m)));
         Assert.That(row.Options, Is.Empty);
     }
 
