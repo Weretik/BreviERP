@@ -8,7 +8,8 @@ namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 /// <summary>
 /// Turns a KeepinCRM GET /clients page (<c>{items, pagination: {total_pages}}</c>) into snapshots: id, company, person,
 /// the client's own phones and e-mails, archived, the creation date, contact persons and notes (CRM-002, CP-002).
-/// Every field is optional: no live answer could be read when this was written.
+/// Field names follow KeepinCRM's published API (swaggerhub KeepInCRM/keepincrm-api 1.2-oas3, read 19.12.2026): the
+/// creation date is <c>registered_at</c> (the list's filter name). Every field stays optional, older names are still read.
 /// </summary>
 internal static class KeepinCrmClientParser
 {
@@ -28,7 +29,7 @@ internal static class KeepinCrmClientParser
             AddValues(phones, row["phone"]);
             AddValues(emails, row["emails"]);
             AddValues(emails, row["email"]);
-            var createdAt = Date(FirstNode(row, "created_at", "created", "createdAt"));
+            var createdAt = Date(FirstNode(row, "registered_at", "created_at", "created", "createdAt"));
 
             clients.Add(new KeepinCrmClientSnapshot(
                 id,
