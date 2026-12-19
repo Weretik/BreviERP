@@ -16,6 +16,8 @@ public sealed class CustomerActivity : IActivityDescriber
             : null,
         CustomerContactSaved e => Of(e.Customer, ActivityActions.Changed,
             (e.IsNew ? "Додано контакт: " : "Змінено контакт: ") + e.ContactName, []),
+        CustomerFileChanged e => Of(e.Customer, ActivityActions.Changed,
+            (e.Added ? "Додано файл: " : "Видалено файл: ") + e.FileName, []),
         CustomersMerged e => Of(e.Survivor, ActivityActions.Changed, "Об'єднано з клієнтом «" + e.MergedName + "»", []),
         _ => null,
     };

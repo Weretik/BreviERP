@@ -39,6 +39,10 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         // CP-002: notes and history lines go with their client; history is append-only and never loaded with it.
         b.HasMany(x => x.Notes).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.RecordedChanges).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        // CP-003: files go with their client; a command loads only the not deleted ones.
+        b.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Files).HasField("_files").UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Ignore(x => x.ActiveFiles);
         b.Navigation(x => x.RecordedChanges).HasField("_changes").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

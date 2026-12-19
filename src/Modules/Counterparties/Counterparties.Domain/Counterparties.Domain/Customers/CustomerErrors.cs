@@ -48,6 +48,21 @@ public static class CustomerErrors
     public static Error TooManyNotes() =>
         Error.Validation("crm.notes_too_many", $"У клієнта може бути не більше {Customer.MaxNotes} нотаток.", "notes");
 
+    public static Error FileEmpty() =>
+        Error.Validation("crm.file_empty", "Файл порожній.", "file");
+
+    public static Error FileTooLarge() =>
+        Error.Validation("crm.file_too_large", "Файл більший за 100 МБ.", "file");
+
+    public static Error TooManyFiles() =>
+        Error.Validation("crm.files_too_many", $"У клієнта може бути не більше {Customer.MaxFiles} файлів.", "file");
+
+    public static Error FileNotFound() =>
+        Error.NotFound("crm.file_not_found", "Файл не знайдено. Оновіть сторінку.");
+
+    public static Error FileAuthorRequired() =>
+        Error.Forbidden("crm.file_author_required", "Файли додає і видаляє лише співробітник.");
+
     public static Error MergeSameCustomer() =>
         Error.Validation("crm.merge_same_customer", "Не можна об'єднати клієнта із самим собою.", "victimId");
 
@@ -59,5 +74,5 @@ public static class CustomerErrors
 
     public static Error MergeLimitsExceeded() =>
         Error.Conflict("crm.merge_limits_exceeded",
-            $"Після об'єднання буде більше {MaxContacts} контактів, {MaxExternalIdentities} зовнішніх ідентифікаторів або {Customer.MaxNotes} нотаток.");
+            $"Після об'єднання буде більше {MaxContacts} контактів, {MaxExternalIdentities} зовнішніх ідентифікаторів, {Customer.MaxNotes} нотаток або {Customer.MaxFiles} файлів.");
 }

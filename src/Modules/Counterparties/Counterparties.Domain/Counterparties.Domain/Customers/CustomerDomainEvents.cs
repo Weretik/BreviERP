@@ -9,6 +9,9 @@ public sealed record CustomerSaved(Customer Customer, CustomerSnapshot? Before) 
 /// <summary>A contact person of the client was added or changed (ACT-001).</summary>
 public sealed record CustomerContactSaved(Customer Customer, string ContactName, bool IsNew) : IDomainEvent;
 
+/// <summary>A file was added to the card or deleted from it (CP-003).</summary>
+public sealed record CustomerFileChanged(Customer Customer, string FileName, bool Added) : IDomainEvent;
+
 /// <summary>Another client was merged into this one (ACT-001).</summary>
 public sealed record CustomersMerged(Customer Survivor, string MergedName) : IDomainEvent;
 

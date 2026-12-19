@@ -1,10 +1,10 @@
 # Clients
 
-**Static code review:** 2026-12-13. **Module:** counterparties (moved from Crm by [CP-001](../../specs/counterparties/001-counterparties-module/README.md)).
+**Static code review:** 2026-12-19. **Module:** counterparties (moved from Crm by [CP-001](../../specs/counterparties/001-counterparties-module/README.md)).
 
-Customer/contact master with clients from KeepinCRM. Staff with the `Counterparties` page right («Контрагенти», group «Менеджер сервісу») create, read, search/page, revise and deactivate customers and contacts. Admin-only merge keeps victim roots and audit while moving contacts and external identities to the survivor. Exact external identities are unique; similar names or shared emails never auto-merge. A Manager reads and writes owned clients. Every mutation has requestId replay and a root revision; the successful intent/result audit is stored in the same transaction (`counterparties."MutationRequests"`). There is no destructive customer/contact delete API. Clients come from KeepinCRM: the daily `keepin-clients` step and `POST /api/counterparties/customers/keepin-sync` refresh them by KeepinCRM ID ([CRM-002](../../specs/crm/002-keepincrm-clients/README.md), [runbook](../../operations/jobs/sync-job.md#keepin-clients)). Domain events reach «Журнал дій» through the module outbox. Since [CP-002](../../specs/counterparties/002-keepincrm-full-client-cards/README.md) the sync brings the whole KeepinCRM card (each contact person with their phones, notes, the KeepinCRM creation date) and keeps what was changed in Brevi; every change of a card, by staff or by the sync, writes a history line (when, who, field before and after) that the card reads from `GET …/{customerId}/history`; notes come from `GET …/{customerId}/notes`.
+Customer/contact master with clients from KeepinCRM. Staff with the `Counterparties` page right («Контрагенти», group «Менеджер сервісу») create, read, search/page, revise and deactivate customers and contacts. Admin-only merge keeps victim roots and audit while moving contacts and external identities to the survivor. Exact external identities are unique; similar names or shared emails never auto-merge. A Manager reads and writes owned clients. Every mutation has requestId replay and a root revision; the successful intent/result audit is stored in the same transaction (`counterparties."MutationRequests"`). There is no destructive customer/contact delete API. Clients come from KeepinCRM: the daily `keepin-clients` step and `POST /api/counterparties/customers/keepin-sync` refresh them by KeepinCRM ID ([CRM-002](../../specs/crm/002-keepincrm-clients/README.md), [runbook](../../operations/jobs/sync-job.md#keepin-clients)). Domain events reach «Журнал дій» through the module outbox. Since [CP-002](../../specs/counterparties/002-keepincrm-full-client-cards/README.md) the sync brings the whole KeepinCRM card (each contact person with their phones, notes, the KeepinCRM creation date) and keeps what was changed in Brevi; every change of a card, by staff or by the sync, writes a history line (when, who, field before and after) that the card reads from `GET …/{customerId}/history`; notes come from `GET …/{customerId}/notes`. Since [CP-003](../../specs/counterparties/003-customer-files/README.md) the card has «Файли»: any file up to 100 MB (at most 500 per client) goes to the Brevi CDN through Media's `ICdnStorage`; the row is a part of the `Customer` root, added and soft-deleted only through it under a row lock, with «Історія змін» lines `FileAdded` / `FileRemoved` and «Журнал дій» entries. Unlike the card itself, files are open to every staff member with the `Counterparties` right, not only the owner; upload and delete need the Edit action. A merge moves the files to the survivor.
 
-Routes: `/api/counterparties/customers...` and `/api/counterparties/customers/{customerId}/contacts...`. The old `/api/crm/customers...` aliases were removed in CP-001 release 2 (2026-12-16).
+Routes: `/api/counterparties/customers...`, `/api/counterparties/customers/{customerId}/contacts...` and `/api/counterparties/customers/{customerId}/files...` (list, upload, `{fileId}/content`, delete). The old `/api/crm/customers...` aliases were removed in CP-001 release 2 (2026-12-16).
 
 ## Code structure
 
@@ -17,22 +17,27 @@ src/Modules/Counterparties/
     ExternalIdentities/               exact source identity
     History/                          CustomerChange line, ChangeAuthor, field diff, Customer.History.cs (CP-002 R-06)
     Notes/                            CustomerNote, Customer.Notes.cs (CP-002 R-03)
+    Files/                            CustomerFile, Customer.Files.cs: add, soft delete, limit 500, merge (CP-003)
     Sources/                          SourceFingerprint, SourceSyncOutcome, Customer.Sources.cs: KeepinCRM rules (R-01–R-05)
   Counterparties.Application/Counterparties.Application/
-    Abstractions/Customers/           transaction session, mutation store and read ports; Views/ detail records; KeepinCrm/ client source and sync store
+    Abstractions/Customers/           transaction session, mutation store and read ports; Views/ detail records; KeepinCrm/ client source and sync store; Files/ file store, CDN storage, read port, CustomerFileView (CP-003)
     Features/Customers/
       Queries/GetCustomer/, GetCustomers/                 scoped SQL detail and page projections
       Queries/GetCustomerHistory/, GetCustomerNotes/      card tabs «Історія змін» (author names via IActivityActorNames) and «Нотатки»
+      Queries/GetCustomerFiles/, GetCustomerFileContent/  card tab «Файли»: projection with uploader names; bytes up to 20 MB, else a CDN redirect
       Queries/GetCustomerLookup/, GetCustomersByKeepinIds/, GetCustomersByTaxIds/, GetCustomerInternalId/, GetActiveCustomer/   reads for other modules
       Commands/CreateCustomer/, ReviseCustomer/, SaveCustomerContact/, MergeCustomers/
+      Commands/UploadCustomerFile/, DeleteCustomerFile/   CDN first, row second; a refused or failed save removes the CDN object
       Commands/SyncKeepinCrmClients/  KeepinCRM → Brevi client sync: Results/ (run, result, identity and source keys), Source/ (snapshots), Mapping/ (client, contacts, one card)
-      Shared/                         Inputs/, Mapping/ (domain to detail), Specs/ (card access for the tabs)
+      Shared/                         Inputs/, Mapping/ (domain to detail), Specs/ (card access for the tabs; ExistingCustomerIdSpec for files)
     Features/Activity/EventHandlers/  CustomerActivity and SupplierActivity for «Журнал дій»
   Counterparties.Contracts/Counterparties.Contracts/Customers/   ICustomerDirectory (other modules), ICustomerUsageSource (port Crm and Shipping implement: the KeepinCRM sync hides a client a КП, an address or a shipment uses instead of deleting it)
   Counterparties.Infrastructure/Counterparties.Infrastructure/
     Contracts/Customers/CustomerDirectory.cs
     Persistence/Repositories/Customers/  read repository, write session and root locks, mutation journal (idempotency), KeepinCRM sync store
     Persistence/Repositories/CustomerTimeline/  history and notes read repositories
+    Persistence/Repositories/CustomerFiles/     file store (client row lock FOR UPDATE, not deleted files only) and file read repository
+    Adapters/Media/CustomerFileStorage.cs       ICustomerFileStorage over Media.Contracts ICdnStorage
     Persistence/Configurations/Customers/, CustomerTimeline/, Persistence/Migrations/  schema counterparties
     Integrations/KeepinCrm/Clients/   KeepinCRM clients source on the shared KeepinCrmPageClient (BuildingBlocks); Parsing/ (client row, contacts, notes, JSON helpers); the sync holds the shared KeepinCRM read lock
   Counterparties.Api/Counterparties.Api/
@@ -40,7 +45,8 @@ src/Modules/Counterparties/
     Endpoints/Customers/
       CustomersEndpoints.cs           group /api/counterparties/customers
       CustomerContactsEndpoints.cs    group …/{customerId}/contacts
-      {CreateCustomer,CreateCustomerContact,GetCustomer,GetCustomerHistory,GetCustomerNotes,GetCustomers,MergeCustomers,ReviseCustomer,ReviseCustomerContact,Shared,SyncCustomersFromKeepinCrm}/
+      CustomerFilesEndpoints.cs       group …/{customerId}/files
+      {CreateCustomer,CreateCustomerContact,DeleteCustomerFile,GetCustomer,GetCustomerFileContent,GetCustomerFiles,GetCustomerHistory,GetCustomerNotes,GetCustomers,MergeCustomers,ReviseCustomer,ReviseCustomerContact,Shared,SyncCustomersFromKeepinCrm,UploadCustomerFile}/
 ```
 
 ```mermaid
@@ -56,12 +62,13 @@ flowchart LR
   Audit --> PG
   Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
   Others[Production, Accounting, Deals, Telephony, Shipping] -->|ICustomerDirectory| CQRS
+  CQRS -->|ICustomerFileStorage| CDN[Brevi CDN via Media ICdnStorage]
 ```
 
 [API contract](../../contracts/openapi.json), [database ownership](../../architecture/data-model/counterparties.md), [local migration job](../../operations/data/crm-clients.md).
 
 ## Tests
 
-- Rules, validation, activity, history, KeepinCRM card sync and parser: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Counterparties.Customers` (`History/`, `KeepinCrm/`).
-- PostgreSQL (persistence, API, KeepinCRM and tax-id lookups), the data copy from `crm` and the drop of the old tables: `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Counterparties` with `BREVIERP_CRM_TEST_CONNECTION` pointing at a local PostgreSQL.
+- Rules, validation, activity, history, files, KeepinCRM card sync and parser: `dotnet test tests/UnitTests/UnitTests.csproj --filter FullyQualifiedName~UnitTests.Counterparties.Customers` (`History/`, `Files/`, `KeepinCrm/`).
+- PostgreSQL (persistence, API, files with history and merge, KeepinCRM and tax-id lookups), the data copy from `crm` and the drop of the old tables: `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter FullyQualifiedName~IntegrationTests.Counterparties` with `BREVIERP_CRM_TEST_CONNECTION` pointing at a local PostgreSQL.
 - Module boundaries: `tests/ArchitectureTests/Modules/Office/CounterpartiesDependencyTests.cs`.
