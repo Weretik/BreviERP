@@ -13183,6 +13183,218 @@
         }
       }
     },
+    "/api/counterparties/customers/{customerId}/files": {
+      "get": {
+        "tags": [
+          "CustomerFiles"
+        ],
+        "summary": "Get customer files",
+        "description": "Every staff member with access to «Контрагенти», for every client. The not deleted files, newest first, at most 500, with who uploaded them.",
+        "operationId": "getCounterpartyCustomerFiles",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerFileView"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "CustomerFiles"
+        ],
+        "summary": "Upload a customer file to the CDN (up to 100 MB, any type)",
+        "description": "Action Edit of «Контрагенти», for every client. One file per request; at most 500 files per client. No requestId: the Admin locks the button while it runs and a double file can be deleted.",
+        "operationId": "uploadCounterpartyCustomerFile",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerFileView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/files/{fileId}/content": {
+      "get": {
+        "tags": [
+          "CustomerFiles"
+        ],
+        "summary": "Open or download a customer file",
+        "description": "Every staff member with access to «Контрагенти». Up to 20 MB the bytes come through the API with the file's own name (a PDF or picture opens in the browser, anything else downloads); a bigger file is a redirect to its CDN address. A deleted file or a file of another client is 404.",
+        "operationId": "getCounterpartyCustomerFileContent",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "302": {
+            "description": "Found"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/files/{fileId}": {
+      "delete": {
+        "tags": [
+          "CustomerFiles"
+        ],
+        "summary": "Delete a customer file",
+        "description": "Action Edit of «Контрагенти», for every client. Hides the file at once, writes «Файл видалено» to the card's history and removes it from the CDN. A repeat is 404.",
+        "operationId": "deleteCounterpartyCustomerFile",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/counterparties/customers": {
       "get": {
         "tags": [
@@ -22654,6 +22866,45 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "CustomerFileView": {
+        "required": [
+          "publicId",
+          "name",
+          "contentType",
+          "bytes",
+          "uploadedAt",
+          "uploadedById",
+          "uploadedByName"
+        ],
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploadedById": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uploadedByName": {
+            "type": "string"
           }
         }
       },
@@ -53051,6 +53302,9 @@
     },
     {
       "name": "CustomerContacts"
+    },
+    {
+      "name": "CustomerFiles"
     },
     {
       "name": "Customers"

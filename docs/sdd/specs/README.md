@@ -39,7 +39,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Catalog  | [Early product snapshot](catalog/product-page/README.md)                                                 | history; superseded by 001                                                                                         |
 | Counterparties | [001 «Контрагенти»: clients and suppliers in one module (CP-001)](counterparties/001-counterparties-module/README.md) | release 1 implemented 2026-12-09; release 2 done 2026-12-16 |
 | Counterparties | [002 Full client cards from KeepinCRM and the card's change history (CP-002)](counterparties/002-keepincrm-full-client-cards/README.md) | backend implemented 2026-12-13; Admin card tabs in brevi-web |
-| Counterparties | [003 Files of a client card «Файли» (CP-003)](counterparties/003-customer-files/README.md) | planned 2026-12-19, waits for approval |
+| Counterparties | [003 Files of a client card «Файли» (CP-003)](counterparties/003-customer-files/README.md) | backend implemented 2026-12-19; Admin tab in brevi-web |
 | Crm      | [Clients, quotes and custom sewing](crm/001-clients-quotes-custom-sewing/README.md) | history only: the quote, custom sewing, PDF, delivery and archive code was removed 2026-11-04 (replaced by 003); clients stay |
 | Crm      | [002 Clients from KeepinCRM](crm/002-keepincrm-clients/README.md) | backend implemented 2026-11-02 |
 | Crm      | [003 «КП» commercial proposals (QTE-001)](crm/003-quotes/README.md) | stages 1–4 and 5a («Виріб з нуля») implemented 2026-11-04; 5b–6 planned |

@@ -42,4 +42,17 @@ public sealed class CustomerActivityTests
             new ActivityChangeItem("ЄДРПОУ / ІПН", null, "12345678"),
         }));
     }
+
+    [Test]
+    public void Adding_and_deleting_a_file_are_listed_with_the_file_name()
+    {
+        var customer = NewCustomer();
+        var author = ChangeAuthor.Staff(new UserId(1));
+        var file = customer.AddFile(author, "договір.pdf", "application/pdf", 10, "/k/a.pdf", DateTimeOffset.UtcNow).Value;
+        var added = Last(customer);
+        customer.RemoveFile(author, file.PublicId, DateTimeOffset.UtcNow);
+
+        Assert.That((added!.Summary, Last(customer)!.Summary),
+            Is.EqualTo(("Додано файл: договір.pdf", "Видалено файл: договір.pdf")));
+    }
 }

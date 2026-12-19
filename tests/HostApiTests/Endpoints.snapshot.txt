@@ -9,6 +9,7 @@ DELETE api/content/articles/{id:int} | deleteContentArticle | policy:access:cont
 DELETE api/content/categories/{id:int} | deleteSiteCategory | policy:access:content-categories
 DELETE api/content/products/{productId:int} | deleteContentProduct | policy:access:content-products
 DELETE api/content/redirects/{id:int} | deleteSiteRedirect | policy:access:content-redirects
+DELETE api/counterparties/customers/{customerId:guid}/files/{fileId:guid} | deleteCounterpartyCustomerFile | policy:access:counterparties,action:edit
 DELETE api/counterparties/suppliers/{id:int} | deleteCounterpartySupplier | policy:access:counterparties
 DELETE api/crm/embroidery/calculations/{id:long} | deleteCrmEmbroideryCalculation | policy:access:embroidery
 DELETE api/crm/mailboxes/{userId:int} | disconnectCrmMailbox | policy:access:quotes:view
@@ -85,6 +86,8 @@ GET api/content/site-pages | getSitePages | policy:access:content-site-pages
 GET api/content/works | getSiteWorks | policy:access:content-works
 GET api/counterparties/customers | getCounterpartyCustomers | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/files | getCounterpartyCustomerFiles | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/files/{fileId:guid}/content | getCounterpartyCustomerFileContent | policy:access:counterparties,rate-limit:Upload
 GET api/counterparties/customers/{customerId:guid}/history | getCounterpartyCustomerHistory | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid}/notes | getCounterpartyCustomerNotes | policy:access:counterparties
 GET api/counterparties/suppliers | getCounterpartySuppliers | policy:access:counterparties
@@ -272,6 +275,7 @@ POST api/content/works/transfer | transferSiteWorks | policy:access:content-work
 POST api/counterparties/customers | createCounterpartyCustomer | policy:access:counterparties
 POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties
+POST api/counterparties/customers/{customerId:guid}/files | uploadCounterpartyCustomerFile | policy:access:counterparties,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/counterparties/customers/{customerId:guid}/merge | mergeCounterpartyCustomers | policy:access:counterparties,roles:Admin
 POST api/counterparties/suppliers | createCounterpartySupplier | policy:access:counterparties
 POST api/counterparties/suppliers/keepin-sync | syncCounterpartySuppliersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation

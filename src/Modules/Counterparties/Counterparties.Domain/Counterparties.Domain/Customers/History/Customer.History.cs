@@ -29,6 +29,9 @@ public sealed partial class Customer
         _changes.Add(CustomerChange.Of(author, action, contact.Name, changes, DateTimeOffset.UtcNow));
     }
 
+    private void RecordFile(ChangeAuthor author, string action, string fileName, DateTimeOffset now) =>
+        _changes.Add(CustomerChange.Of(author, action, fileName, [], now));
+
     private void RecordMerge(ChangeAuthor author, string action, string otherName) =>
         _changes.Add(CustomerChange.Of(author, action, otherName, [], DateTimeOffset.UtcNow));
 }
