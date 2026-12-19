@@ -2,6 +2,7 @@ using Counterparties.Contracts.Customers;
 using Crm.Contracts.Quotes;
 using Mediator;
 using Crm.Application.Features.Quotes.Queries.GetQuote;
+using Crm.Application.Features.Quotes.Queries.GetQuoteNumbersForCustomers;
 using Crm.Application.Features.Quotes.Queries.GetQuotes;
 using Crm.Application.Features.Quotes.Shared;
 using Crm.Application.Features.Quotes.Shared.Access;
@@ -33,6 +34,12 @@ internal sealed class QuoteDirectory(ISender sender, ICustomerDirectory customer
         return new QuoteInfo(quote.Id, quote.Number, quote.Kind, quote.CompanyName, quote.InternalName,
             customerId, quote.Responsible.UserId, quote.Responsible.Name, quote.Items.Select(Item).ToArray());
     }
+
+    public async Task<IReadOnlyList<string>> NumbersForCustomersAsync(IReadOnlyCollection<Guid> customerPublicIds,
+        CancellationToken cancellationToken) =>
+        customerPublicIds.Count == 0
+            ? []
+            : await sender.Send(new GetQuoteNumbersForCustomersQuery(customerPublicIds), cancellationToken);
 
     private static QuoteActor Actor(QuoteReader reader) =>
         new(reader.UserId, reader.CanSeeAll);

@@ -40,4 +40,17 @@ public interface ICustomerDirectory
     /// <summary>Active, not merged clients by KeepinCRM client id, for the import of old КП.</summary>
     Task<IReadOnlyDictionary<string, CustomerRef>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What other modules may have stored for a client card: the client and every client merged into it, by internal
+    /// id, public id and trimmed name (CARD-001 R-04). Null when there is no such card.
+    /// </summary>
+    Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken);
 }
+
+/// <param name="InternalIds">The client first, then the clients merged into it.</param>
+/// <param name="Names">Trimmed names (as written), to find a record moved from an old system with a name only.</param>
+public sealed record CustomerLinkKeys(
+    IReadOnlyList<long> InternalIds,
+    IReadOnlyList<Guid> PublicIds,
+    IReadOnlyList<string> Names);

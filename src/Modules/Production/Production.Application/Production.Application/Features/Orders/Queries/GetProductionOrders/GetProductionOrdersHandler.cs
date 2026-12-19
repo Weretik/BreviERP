@@ -20,9 +20,9 @@ public sealed class GetProductionOrdersHandler(IProductionDbContext db, IProduct
     {
         if (query.CustomerPublicId is { } publicId)
         {
-            // Ids start at 1, so an unknown client (0) matches no order.
-            var customerId = await customers.FindInternalIdAsync(publicId, cancellationToken);
-            query = query with { CustomerId = customerId ?? 0 };
+            // An unknown client gets an empty link, so it matches no order rather than every order.
+            var link = await customers.FindLinkAsync(publicId, cancellationToken);
+            query = query with { CustomerLink = link ?? new ProductionCustomerLink([], [], []) };
         }
 
         var orders = await ProductionOrderFiltering.FilterAsync(db, models, query, cancellationToken);

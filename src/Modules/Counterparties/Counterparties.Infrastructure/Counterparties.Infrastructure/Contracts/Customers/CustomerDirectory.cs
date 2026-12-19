@@ -2,6 +2,7 @@ using Counterparties.Contracts.Customers;
 using Mediator;
 using Counterparties.Application.Features.Customers.Queries.GetActiveCustomer;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerInternalId;
+using Counterparties.Application.Features.Customers.Queries.GetCustomerLinkKeys;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerPhones;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
@@ -53,6 +54,11 @@ internal sealed class CustomerDirectory(ISender sender) : ICustomerDirectory
         var rows = await sender.Send(new GetCustomersByKeepinIdsQuery(keepinIds), cancellationToken);
         return rows.Where(x => x.Active).ToDictionary(x => x.KeepinId, x => new CustomerRef(x.Id, x.PublicId, x.DisplayName));
     }
+
+    public async Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken) =>
+        publicId == Guid.Empty || await sender.Send(new GetCustomerLinkKeysQuery(publicId), cancellationToken) is not { } row
+            ? null
+            : new CustomerLinkKeys(row.InternalIds, row.PublicIds, row.Names);
 
     private static CustomerInfo Info(CustomerLookup x) => new(x.PublicId, x.DisplayName, x.TaxIdentity, x.Active);
 }

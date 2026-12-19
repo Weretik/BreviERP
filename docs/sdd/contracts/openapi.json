@@ -13670,6 +13670,67 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Add customer note",
+        "description": "Admin or Manager (owned clients). Adds a note with the current date and the author's name; requestId replays the same payload.",
+        "operationId": "addCounterpartyCustomerNote",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCustomerNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/counterparties/customers/{customerId}/merge": {
@@ -19468,6 +19529,22 @@
           }
         }
       },
+      "AddCustomerNoteRequest": {
+        "required": [
+          "requestId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "AdditionalReferenceAdminDetail": {
         "required": [
           "id",
@@ -23925,6 +24002,27 @@
           }
         }
       },
+      "DealCurrencyTotal": {
+        "required": [
+          "currency",
+          "count",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "DealDetailDto": {
         "required": [
           "id",
@@ -24208,7 +24306,8 @@
           "items",
           "page",
           "pageSize",
-          "total"
+          "total",
+          "totals"
         ],
         "type": "object",
         "properties": {
@@ -24229,6 +24328,12 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealCurrencyTotal"
+            }
           }
         }
       },

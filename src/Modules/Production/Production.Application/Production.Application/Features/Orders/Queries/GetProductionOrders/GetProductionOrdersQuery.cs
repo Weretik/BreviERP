@@ -1,3 +1,4 @@
+using Production.Application.Abstractions.Sales;
 using Production.Application.Features.Orders.Shared;
 using Production.Application.Features.Orders.Queries.GetProductionOrders.Results;
 using Production.Application.Features.Orders.Shared.Filtering;
@@ -10,7 +11,7 @@ namespace Production.Application.Features.Orders.Queries.GetProductionOrders;
 /// <param name="Stage">Only orders whose least advanced item is at this stage.</param>
 /// <param name="CustomerId">Internal id of a Crm client: only orders made from this client's КП.</param>
 /// <param name="CustomerPublicId">The client card tab «Завдання в цех» (CARD-001 R-04): the handler turns it into
-/// <paramref name="CustomerId"/>; an unknown client lists nothing.</param>
+/// <see cref="CustomerLink"/>; an unknown client lists nothing.</param>
 /// <param name="QuoteId">The КП editor: only orders made from this КП.</param>
 /// <param name="Filters">«Фільтри» of the list: client, order period, model, fabric, colour, season.</param>
 /// <param name="ManagerUserId">Only orders of this manager (the КП responsible); «Робочий стіл менеджера» (DESK-001).</param>
@@ -23,6 +24,12 @@ public sealed record GetProductionOrdersQuery(
     : IQuery<Result<ProductionOrderPageResponse>>
 {
     public const int MaxPageSize = 200;
+
+    /// <summary>
+    /// Set by the handler from <see cref="CustomerPublicId"/>: orders of the client or of a client merged into it, and
+    /// orders without a client (moved from the old «Цех») whose КП number or client name is the card's.
+    /// </summary>
+    public ProductionCustomerLink? CustomerLink { get; init; }
 
     /// <summary>Days after today that still count as «скоро термін».</summary>
     public const int DueSoonDays = 3;

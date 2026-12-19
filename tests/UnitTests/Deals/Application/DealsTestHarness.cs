@@ -52,8 +52,14 @@ internal sealed class FakeDealCustomerLookup : IDealCustomerLookup
 {
     public Dictionary<Guid, string> Active { get; } = [];
 
+    /// <summary>A card and what its deals may carry: merged clients and names.</summary>
+    public Dictionary<Guid, DealCustomerLink> Links { get; } = [];
+
     public Task<DealCustomerMatch?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Active.TryGetValue(publicId, out var name) ? new DealCustomerMatch(publicId, name) : null);
+
+    public Task<DealCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken) =>
+        Task.FromResult(Links.TryGetValue(publicId, out var link) ? link : null);
 }
 
 internal sealed class FakeDealStaff : IDealStaffLookup
