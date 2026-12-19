@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
+using Deals.Application.Abstractions.Counterparties;
 using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Queries.GetDeal;
@@ -33,9 +34,28 @@ public sealed class DealQueriesTests
     private async Task<DealsPageDto> ListAsync(GetDealsQuery query)
     {
         await using var db = _harness.NewContext();
-        var result = await new GetDealsHandler(db).Handle(query, CancellationToken.None);
+        var result = await new GetDealsHandler(db, new FakeDealCustomerLookup()).Handle(query, CancellationToken.None);
         Assert.That(result.IsSuccess, Is.True);
         return result.Value;
+    }
+
+    [Test]
+    public async Task A_client_card_lists_merged_and_unlinked_deals_by_name_with_totals()
+    {
+        var lookup = new FakeDealCustomerLookup();
+        var card = Guid.NewGuid();
+        lookup.Links[card] = new DealCustomerLink([card, Client], [" Марія Коваль".Trim()]);
+        await using var db = _harness.NewContext();
+
+        var page = (await new GetDealsHandler(db, lookup).Handle(new GetDealsQuery(CustomerId: card),
+            CancellationToken.None)).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(page.Items.Select(x => x.KeepinCrmAgreementId), Is.EquivalentTo(new long?[] { 1, 2 }),
+                "the merged client's deal and the KeepinCRM deal with the card's name");
+            Assert.That(page.Totals, Is.EqualTo(new[] { new DealCurrencyTotal("UAH", 2, 1000m) }));
+        });
     }
 
     [Test]

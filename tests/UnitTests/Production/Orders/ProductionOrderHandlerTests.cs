@@ -301,6 +301,30 @@ public sealed class ProductionOrderHandlerTests
     }
 
     [Test]
+    public async Task Client_card_lists_orders_moved_from_the_old_workshop_by_quote_number_or_name()
+    {
+        using var workshop = Workshop();
+        await Import(workshop, false, Row("a", 4, "New", "ТОВ «Інший»"), Row("b", 5, "New", " Папір-Мал ТОВ "),
+            Row("c", 6, "New", "Геофізика"));
+        var handler = new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time);
+        var byNumber = Guid.NewGuid();
+        var byName = Guid.NewGuid();
+        workshop.Customers.Legacy[byNumber] = ([], ["27-10-2026"]);
+        workshop.Customers.Legacy[byName] = (["Папір-Мал ТОВ"], ["1-1-2026"]);
+
+        var numberCard = (await handler.Handle(new(null, null, null, null, CustomerPublicId: byNumber),
+            CancellationToken.None)).Value;
+        var nameCard = (await handler.Handle(new(null, null, null, null, CustomerPublicId: byName),
+            CancellationToken.None)).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(numberCard.Total, Is.EqualTo(3), "every moved order of the КП «27-10-2026»");
+            Assert.That(nameCard.Items.Select(x => x.Number), Is.EqualTo(new[] { 5 }), "the name, trimmed");
+        });
+    }
+
+    [Test]
     public async Task List_filters_by_status_search_and_due_date_and_counts_statuses()
     {
         using var workshop = Workshop();

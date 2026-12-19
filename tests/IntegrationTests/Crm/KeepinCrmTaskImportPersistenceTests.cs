@@ -139,6 +139,9 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
         public Task<IReadOnlyDictionary<string, CustomerRef>> FindActiveByKeepinIdsAsync(
             IReadOnlyCollection<string> keepinIds, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class Staff : ITaskStaffReader

@@ -78,8 +78,20 @@ internal sealed class FakeProductionCustomerReader : IProductionCustomerReader
 {
     public Dictionary<Guid, long> Ids { get; } = [];
 
+    /// <summary>Names and КП numbers of a card, for orders moved from the old «Цех».</summary>
+    public Dictionary<Guid, (string[] Names, string[] QuoteNumbers)> Legacy { get; } = [];
+
     public Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Ids.TryGetValue(publicId, out var id) ? id : (long?)null);
+
+    public Task<ProductionCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken)
+    {
+        var known = Ids.TryGetValue(publicId, out var id);
+        var legacy = Legacy.TryGetValue(publicId, out var keys);
+        return Task.FromResult(known || legacy
+            ? new ProductionCustomerLink(known ? [id] : [], legacy ? keys.Names : [], legacy ? keys.QuoteNumbers : [])
+            : null);
+    }
 }
 
 internal sealed class FakeProductionFabricReader : IProductionFabricReader

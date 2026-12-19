@@ -23,6 +23,8 @@ internal static class ProductionOrderFiltering
         var orders = db.Orders.AsNoTracking().Where(x => x.DeletedAt == null);
         if (query.CustomerId is { } customerId)
             orders = orders.Where(x => x.CustomerId == new CustomerId(customerId));
+        if (query.CustomerLink is { } link)
+            orders = ByCustomerLink(orders, link);
         if (query.QuoteId is { } quoteId)
             orders = orders.Where(x => x.QuoteId == new QuoteId(quoteId));
 
@@ -115,5 +117,21 @@ internal static class ProductionOrderFiltering
         }
 
         return orders;
+    }
+
+    /// <summary>
+    /// The client card (CARD-001 R-04): orders linked to the client or to a client merged into it, and orders without a
+    /// link (moved from the old «Цех» with a name and a КП number only) that match the card by КП number or name.
+    /// </summary>
+    private static IQueryable<ProductionOrder> ByCustomerLink(IQueryable<ProductionOrder> orders,
+        ProductionCustomerLink link)
+    {
+        var ids = link.CustomerIds.Select(x => (CustomerId?)new CustomerId(x)).ToList();
+        var numbers = link.QuoteNumbers.ToList();
+        var names = link.Names.ToList();
+        return orders.Where(x => ids.Contains(x.CustomerId)
+                                 || (x.CustomerId == null
+                                     && ((x.QuoteNumber != null && numbers.Contains(x.QuoteNumber))
+                                         || names.Contains(x.ClientName.Trim()))));
     }
 }

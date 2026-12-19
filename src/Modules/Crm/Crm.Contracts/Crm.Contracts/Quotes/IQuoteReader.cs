@@ -26,4 +26,11 @@ public interface IQuoteReader
         CancellationToken cancellationToken);
 
     Task<QuoteInfo?> FindAsync(QuoteReader reader, long quoteId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The numbers of every КП made for these clients (public ids), without the reader's access rule: a module that
+    /// stored a КП number only, such as an order moved from the old «Цех», finds its client by it (CARD-001 R-04).
+    /// </summary>
+    Task<IReadOnlyList<string>> NumbersForCustomersAsync(IReadOnlyCollection<Guid> customerPublicIds,
+        CancellationToken cancellationToken);
 }

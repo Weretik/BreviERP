@@ -33,6 +33,14 @@ public sealed class CustomerNote : BaseEntity<CustomerNoteId>
         return revised.IsFailure ? revised.Error! : note;
     }
 
+    /// <summary>A note written in Brevi; it has no source key.</summary>
+    internal static DomainResult<CustomerNote> Write(string text, DateTimeOffset writtenAt, string authorName)
+    {
+        var note = new CustomerNote();
+        var revised = note.Revise(text, writtenAt, authorName);
+        return revised.IsFailure ? revised.Error! : note;
+    }
+
     internal bool Same(string text, DateTimeOffset? writtenAt, string? authorName) =>
         Text == Clean(text, TextMaxLength) && WrittenAt == writtenAt && AuthorName == Clean(authorName, AuthorMaxLength);
 

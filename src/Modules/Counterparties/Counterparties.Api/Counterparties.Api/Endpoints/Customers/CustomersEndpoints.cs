@@ -1,3 +1,4 @@
+using Counterparties.Api.Endpoints.Customers.AddCustomerNote;
 using Counterparties.Api.Endpoints.Customers.CreateCustomer;
 using Counterparties.Api.Endpoints.Customers.GetCustomer;
 using Counterparties.Api.Endpoints.Customers.GetCustomerHistory;
@@ -20,6 +21,7 @@ internal static class CustomersEndpoints
         GetCustomerEndpoint.Map(group).WithName("getCounterpartyCustomer");
         GetCustomerHistoryEndpoint.Map(group).WithName("getCounterpartyCustomerHistory");
         GetCustomerNotesEndpoint.Map(group).WithName("getCounterpartyCustomerNotes");
+        AddCustomerNoteEndpoint.Map(group).WithName("addCounterpartyCustomerNote");
         CreateCustomerEndpoint.Map(group).WithName("createCounterpartyCustomer");
         ReviseCustomerEndpoint.Map(group).WithName("reviseCounterpartyCustomer");
         MergeCustomersEndpoint.Map(group).WithName("mergeCounterpartyCustomers");
