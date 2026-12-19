@@ -13,6 +13,9 @@ internal sealed class CrmCustomerReader(ICustomerDirectory customers) : ICrmCust
             ? new CrmCustomer(Ids(customer), customer.DisplayName)
             : null;
 
+    public async Task<IReadOnlyList<Guid>> FindLinkedPublicIdsAsync(Guid publicId, CancellationToken cancellationToken) =>
+        (await customers.FindLinkKeysAsync(publicId, cancellationToken))?.PublicIds ?? [publicId];
+
     /// <summary>
     /// The transfer of old КП may name more clients than one Counterparties lookup takes (5000 ids), as it could before
     /// CP-001: the ids go in chunks of <see cref="ChunkSize"/>, one query per chunk, not one per id.

@@ -127,9 +127,11 @@ public static class AccessCatalog
         new(Tasks, Service, "Мої завдання", VE, Grant((RoleNames.Admin, VE), (RoleNames.Manager, VE)),
             Labels: new(View: "Бачить свої завдання", Edit: "Змінювати статус і відмічати кроки")),
         // CP-001 R-09: «Контрагенти» (clients and suppliers) moved here from «Загальні довідники»; the key stays, so saved
-        // roles keep what they had.
+        // roles keep what they had. Delete removes a note of a client card (правка 19.12 п.3): by default only Admin.
         new(Counterparties, Service, "Контрагенти", All,
-            Grant((RoleNames.Admin, All), (RoleNames.Manager, All))),
+            Grant((RoleNames.Admin, All), (RoleNames.Manager, VCE)),
+            Labels: new(View: "Бачить клієнтів і постачальників", Create: "Додавати клієнтів і постачальників",
+                Edit: "Змінювати картки, контакти, нотатки й файли", Delete: "Видаляти нотатки клієнтів")),
         // DEAL-001 R-09, DEAL-002 D7, DEAL-003 D5: Create is «Нова угода»; Edit changes deals, «Етапи угод» and runs
         // «Оновити з KeepinCRM», which never overwrites a deal changed in Brevi; Delete hides a deal. A role saved before
         // the page gets the defaults too.

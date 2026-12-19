@@ -203,7 +203,7 @@ public sealed class LeadMyDayPersistenceTests : CrmDatabaseFixture
         }
 
         await using var ownDb = Context();
-        var own = await new CreateOwnTaskHandler(ownDb, _staff, _clock).Handle(
+        var own = await new CreateOwnTaskHandler(ownDb, _staff, new IntegrationTests.Crm.Support.FakeCrmCustomers(), _clock).Handle(
             new CreateOwnTaskCommand(18, new CreateOwnTaskInput("Підготувати КП", Now.AddHours(2), null)), default);
         await using var dayDb = Context();
         var day = (await new GetMyDayHandler(dayDb, _clock).Handle(new GetMyDayQuery(18), default)).Value;

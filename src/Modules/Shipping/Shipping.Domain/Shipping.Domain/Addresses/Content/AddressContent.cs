@@ -65,11 +65,14 @@ public readonly record struct AddressContent
     }
 
     /// <summary>«Київ, відділення №12» as the card and the journal show it.</summary>
-    public string Title => Kind switch
+    public string Title => TitleOf(Kind, City, Point);
+
+    /// <summary>The title from the stored columns, so a read projection builds it without the value object.</summary>
+    public static string TitleOf(DeliveryKind kind, string city, string point) => kind switch
     {
-        DeliveryKind.Branch => $"{City}, відділення №{Point}",
-        DeliveryKind.Postomat => $"{City}, поштомат №{Point}",
-        _ => $"{City}, {Point}"
+        DeliveryKind.Branch => $"{city}, відділення №{point}",
+        DeliveryKind.Postomat => $"{city}, поштомат №{point}",
+        _ => $"{city}, {point}"
     };
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

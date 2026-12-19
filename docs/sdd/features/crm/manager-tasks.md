@@ -6,14 +6,14 @@
 
 «Оновити з KeepinCRM» ([TSK-002](../../specs/crm/009-keepincrm-tasks/README.md), `POST /api/crm/tasks/keepincrm-import`, page `manager-tasks` action Edit, Admin by default, rate limit `HeavyOperation`): reads every KeepinCRM task and upserts open tasks and tasks completed in the last 90 days by `KeepinCrmTaskId` in one save under an advisory lock. The KeepinCRM client links the task to a client of «Клієнти», else to a lead; the responsible and creator are matched to managers by e-mail, then name, else they are whoever pressed the button. A task changed in Brevi since its import (`Version` ≠ `KeepinCrmSyncedVersion`) is never overwritten. Rows and the card carry `isFromKeepinCrm`. 409 while another import runs, 503 when KeepinCRM cannot be read (nothing changes).
 
-Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/crm/tasks?customerPublicId=&from=&to=&filter=All` lists open and done tasks of one client created in a Kyiv-day period.
+Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/crm/tasks?customerPublicId=&from=&to=&filter=All` lists open and done tasks of one client created in a Kyiv-day period, also those of clients merged into the card (`ICrmCustomerReader.FindLinkedPublicIdsAsync`). From the card (правка 19.12 п.54) a person with «Мій день» Edit gives himself a task about the client (`POST /api/crm/my-day/tasks` with `customerPublicId`) and changes it (`PUT /api/crm/my-day/tasks/{id}`, `ManagerTask.EditOwn`: only a task whose author and assignee are the signed-in user; title, description, due time and client, while urgency, steps and status stay; a task given by somebody else is 403, a stale version 409).
 
 ## Code structure
 
 ```text
 src/Modules/Crm/
   Crm.Domain/Crm.Domain/Tasks/
-    ManagerTask.cs                 root: draft, own task, edit, status, urgency, steps, lane, number, history
+    ManagerTask.cs                 root: draft, own task and its edit, edit, status, urgency, steps, lane, number, history
     Errors/ManagerTaskErrors.cs    typed errors of an own task
     ManagerTaskStep.cs, ManagerTaskEvent.cs, ManagerTaskDraft.cs, ManagerTaskPerson.cs
     ManagerTaskStatus.cs, ManagerTaskLane.cs, ManagerTaskEventKind.cs
