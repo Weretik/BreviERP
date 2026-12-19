@@ -99,6 +99,15 @@ Tables in [the database map](../../../architecture/data-model/shipping.md).
 
 Evidence 2026-12-19: `UnitTests.Shipping` 79 passed; `HostApiTests` 104 passed; `ArchitectureTests` 169 passed; `check_module_maps.py` clean.
 
+## Audit 2026-12-19
+
+- **Boundaries:** Shipping references only `Counterparties.Contracts` (customer lookup, `ICustomerUsageSource`) and `ActivityLog.Contracts`; no module references Shipping; own schema `shipping` and migration history (`ShippingDependencyTests`).
+- **DDD:** `AddressBook`, `Shipment` and `TrackingSync` are the only roots (`IAggregateRoot`); addresses change only through `AddressBook`; typed ids and value objects (`AddressContent`, `RecipientPhone`, `WaybillNumber`, `ShipmentDetails`, `WaybillStatus`) are `readonly record struct` with factories returning a result.
+- **CQRS and database:** reads are projections with `AsNoTracking`; one `SaveChanges` per command; the waybill number and the address book per client have unique indexes, creates a `requestId` under a filtered unique index; statuses are asked in batches of 100, never one query per row.
+- **Structure:** every folder ≤ 6 code files (`FolderSizeTests`); the largest file is `Shipment.cs`, 137 lines.
+- **Security:** the Nova Poshta key comes only from Secret Manager (`NovaPoshta__ApiKey`), is never logged or returned; the settings endpoint says only whether it is set. Rate limits: `HeavyOperation` on «Оновити статус», the global limit on the rest.
+- **Findings:** none blocking. `ShippingCustomerUsage` reads every client with addresses or shipments at once; fine at hundreds of clients, to revisit if it grows to tens of thousands.
+
 ## Open
 
 - **Not checked against a live Nova Poshta key.** Field names and status codes follow the public API 2.0 documentation and are read tolerantly; the first run's summary and the page «Нова пошта» show what came back.
