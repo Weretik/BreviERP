@@ -182,8 +182,10 @@ internal sealed class QuotePdfDocument(QuotePdfModel model, IReadOnlyDictionary<
                             .Text(badge).FontSize(7.5f).Bold().FontColor(Graphite).LetterSpacing(0.04f));
                     var code = item.Code is not { } value ? null
                         : model.Labels.CodeLabel is { } label ? $"{label} {value}" : value;
-                    // QTE-001 R-38: right under the name, bold, so the client does not miss it.
-                    if (item.IncludedNote is { } included) text.Item().Text(included).FontSize(9.5f).Bold();
+                    // QTE-001 R-38: right under the name, bold on the accent colour, so the client does not miss it.
+                    foreach (var included in item.IncludedNotes)
+                        text.Item().Row(band => band.AutoItem().Background(Accent).CornerRadius(3)
+                            .PaddingVertical(3).PaddingHorizontal(8).Text(included).FontSize(9.5f).Bold().FontColor(Graphite));
                     // QTE-001 R-39: season and code only; the internal kind of the item stays in the admin.
                     var line = Join(item.Season is { } season ? $"Сезон: {season}" : null, code);
                     if (line.Length > 0) text.Item().Text(line).FontSize(8).FontColor(Muted);
