@@ -4,7 +4,7 @@
 
 The client card block «Взаєморозрахунки» compared every deal of the client ever made (KeepinCRM imports included) with the payments in «Бухгалтерія». Old deals were paid before Brevi kept the money, so the card said «Клієнт нам винен» for debts that do not exist. Debts now count only from a start date that the director sets; a real debt from before that date is entered once as the client's opening balance.
 
-Decided with the owner 2026-12-20: one start date for the whole system, set by Юлія in «Бухгалтерія → Налаштування», with no date fixed in code; nothing before the date counts (archived deals get no special rule); only the role «Директор» changes the date and the opening balances.
+Decided with the owner 2026-12-20: one start date for the whole system, set by Юлія with «Дата початку обліку» in the «Взаєморозрахунки» block of any client card (the «Бухгалтерія» section has no settings page), with no date fixed in code; nothing before the date counts (archived deals get no special rule); only the role «Директор» changes the date and the opening balances.
 
 ## Rules
 
@@ -43,7 +43,7 @@ DDD: two new aggregate roots in Accounting, `Domain/Receivables/`.
 - Contracts: `Accounting.Contracts/Receivables/ICustomerDealTotals` + `CustomerDealTotals` (counted and left-out count and sum). Deals implements it in `Deals.Infrastructure/Contracts/Receivables/` through its query `GetCustomerDealTotals` (Application). New edge Deals → Accounting.Contracts; Accounting does not reference Deals, so no cycle (ADR-0019).
 - Infrastructure: tables `accounting.ReceivablesPolicies` and `accounting.CustomerOpeningBalances` (unique `CustomerPublicId`), migration `AddReceivablesStartAndOpeningBalances` (additive; rollback: its `Down`).
 - Api: group `api/accounting/receivables`: `GET policy`, `PUT policy`, `GET customers/{customerId}/settlement`, `PUT customers/{customerId}/opening-balance`.
-- Admin (brevi-web): the card's «Взаєморозрахунки» reads the settlement from the API; the director sees «Початковий залишок» with «Змінити» (drawer) and, in «Бухгалтерія → Налаштування», the start date. Page key `receivables-settings` on «Права доступу».
+- Admin (brevi-web): the card's «Взаєморозрахунки» reads the settlement from the API; the director sees the buttons «Дата початку обліку» (one date for all clients) and, once a date is set, «Початковий борг» (drawers). Page key `receivables-settings` on «Права доступу».
 
 ## Tasks
 
@@ -54,7 +54,7 @@ DDD: two new aggregate roots in Accounting, `Domain/Receivables/`.
 
 ## Owner steps after merge
 
-Sync fork brevi-api (runs the migration), Retry build of the admin. Юлія sets the start date in «Бухгалтерія → Налаштування» and enters real old debts in the client cards.
+Sync fork brevi-api (runs the migration), Retry build of the admin. Юлія sets the start date with «Дата початку обліку» in any client card's «Взаєморозрахунки» and enters real old debts in the client cards.
 
 ## Evidence (2026-12-20)
 
