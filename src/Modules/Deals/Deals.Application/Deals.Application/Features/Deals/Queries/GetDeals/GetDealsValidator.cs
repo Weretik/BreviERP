@@ -13,5 +13,10 @@ public sealed class GetDealsValidator : AbstractValidator<GetDealsQuery>
             .WithMessage($"Назва етапу може мати до {Deal.NameMaxLength} символів.");
         RuleFor(x => x.CustomerId).NotEqual(Guid.Empty).When(x => x.CustomerId is not null)
             .WithMessage("Невідомий клієнт.");
+        RuleFor(x => x.ResponsibleUserId).GreaterThan(0).When(x => x.ResponsibleUserId is not null)
+            .WithMessage("Невідомий відповідальний.");
+        RuleFor(x => x.OpenedTo).GreaterThanOrEqualTo(x => x.OpenedFrom)
+            .When(x => x.OpenedFrom is not null && x.OpenedTo is not null)
+            .WithMessage("Кінець періоду не може бути раніше за початок.");
     }
 }

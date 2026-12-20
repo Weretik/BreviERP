@@ -31,6 +31,19 @@ public sealed class DealValidatorsTests
     }
 
     [Test]
+    public void List_responsible_and_period_are_checked()
+    {
+        var result = new GetDealsValidator().TestValidate(new GetDealsQuery(ResponsibleUserId: 0,
+            OpenedFrom: new DateOnly(2026, 12, 8), OpenedTo: new DateOnly(2026, 12, 7)));
+
+        result.ShouldHaveValidationErrorFor(x => x.ResponsibleUserId).WithErrorMessage("Невідомий відповідальний.");
+        result.ShouldHaveValidationErrorFor(x => x.OpenedTo)
+            .WithErrorMessage("Кінець періоду не може бути раніше за початок.");
+        new GetDealsValidator().TestValidate(new GetDealsQuery(OpenedFrom: new DateOnly(2026, 12, 7),
+            OpenedTo: new DateOnly(2026, 12, 7))).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Test]
     public void A_card_needs_an_id() =>
         new GetDealValidator().TestValidate(new GetDealQuery(Guid.Empty))
             .ShouldHaveValidationErrorFor(x => x.Id).WithErrorMessage("Невідома угода.");

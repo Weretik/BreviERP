@@ -4,7 +4,7 @@
 
 | Use case | HTTP | operationId | Access |
 | --- | --- | --- | --- |
-| `GetDeals` | GET `/api/deals?page&pageSize&search&stage&customerId` | `getDeals` | View; `customerId` lists the client card's deals: the client, clients merged into it, and KeepinCRM deals without a client whose name is the card's (`IDealCustomerLookup.FindLinkAsync`); `totals` gives the count and sum of every deal of the filter by currency for «Фінанси» |
+| `GetDeals` | GET `/api/deals?page&pageSize&search&stage&customerId&responsibleUserId&openedFrom&openedTo` | `getDeals` | View; `responsibleUserId` keeps one employee's deals, `openedFrom`/`openedTo` (dates, Kyiv days, both included, `openedTo` not before `openedFrom`) the deals opened in that period, all filters combine and `totals` follows them; `customerId` lists the client card's deals: the client, clients merged into it, and KeepinCRM deals without a client whose name is the card's (`IDealCustomerLookup.FindLinkAsync`); `totals` gives the count and sum of every deal of the filter by currency for «Фінанси» |
 | `GetDealOptions` | GET `/api/deals/options` | `getDealOptions` | View |
 | `GetDeal` | GET `/api/deals/{id}` | `getDeal` | View |
 | `CreateDeal` | POST `/api/deals` (`requestId`) | `createDeal` | Create |

@@ -101,6 +101,49 @@ public sealed class DealQueriesTests
     }
 
     [Test]
+    public async Task The_opened_period_includes_both_kyiv_days()
+    {
+        // The deals open on 8, 7 and 6 December 2026 at 08:00 UTC (10:00 Kyiv).
+        static DateOnly Day(int d) => new(2026, 12, d);
+        var middle = await ListAsync(new GetDealsQuery(OpenedFrom: Day(7), OpenedTo: Day(7)));
+        var from = await ListAsync(new GetDealsQuery(OpenedFrom: Day(7)));
+        var to = await ListAsync(new GetDealsQuery(OpenedTo: Day(7)));
+        var none = await ListAsync(new GetDealsQuery(OpenedFrom: Day(9)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(middle.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 2 }));
+            Assert.That(from.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 1, 2 }));
+            Assert.That(to.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 2, 3 }));
+            Assert.That(none.Total, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task The_responsible_filter_keeps_that_employee_and_combines_with_the_period()
+    {
+        using var harness = new DealsTestHarness();
+        harness.Staff.Active.Add(new DealStaffMember(5, "Олена"));
+        harness.KeepinCrmReturns(Agreement(1), Agreement(2, total: 700m));
+        Assert.That((await harness.ImportAsync()).IsSuccess, Is.True);
+        await using var db = harness.NewContext();
+        var handler = new GetDealsHandler(db, new FakeDealCustomerLookup());
+
+        var mine = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5), CancellationToken.None)).Value;
+        var other = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 6), CancellationToken.None)).Value;
+        var inDay = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5, OpenedFrom: new DateOnly(2026, 12, 7),
+            OpenedTo: new DateOnly(2026, 12, 7)), CancellationToken.None)).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mine.Total, Is.EqualTo(2));
+            Assert.That(other.Total, Is.Zero);
+            Assert.That(inDay.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 2 }));
+            Assert.That(inDay.Totals, Is.EqualTo(new[] { new DealCurrencyTotal("UAH", 1, 700m) }));
+        });
+    }
+
+    [Test]
     public async Task The_card_has_every_field_and_the_lines_in_order()
     {
         var id = (await ListAsync(new GetDealsQuery(Search: "сайту"))).Items.Single().Id;
