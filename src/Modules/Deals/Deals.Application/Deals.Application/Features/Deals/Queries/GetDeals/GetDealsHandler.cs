@@ -1,9 +1,10 @@
+using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Application.Abstractions.Counterparties;
 namespace Deals.Application.Features.Deals.Queries.GetDeals;
 
 /// <summary>
-/// Reads without tracking and pages in SQL (database rules 1): stage and client are equality filters on indexed
-/// columns, the search is one escaped <c>LIKE</c> per word on the trigram-indexed <c>SearchText</c> (title and client).
+/// Reads without tracking and pages in SQL (database rules 1): stage, client and responsible are equality filters and the opened period a range on indexed
+/// columns (Kyiv days, both included), the search is one escaped <c>LIKE</c> per word on the trigram-indexed <c>SearchText</c> (title and client).
 /// </summary>
 public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup customers)
     : IQueryHandler<GetDealsQuery, Result<DealsPageDto>>
@@ -23,6 +24,21 @@ public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup cust
             rows = rows.Where(x => ids.Contains(x.CustomerPublicId)
                                    || (x.CustomerPublicId == null && x.CustomerName != null
                                        && names.Contains(x.CustomerName.Trim())));
+        }
+        if (query.ResponsibleUserId is { } userId)
+        {
+            var responsible = new UserId(userId);
+            rows = rows.Where(x => x.ResponsibleUserId == responsible);
+        }
+        if (query.OpenedFrom is { } from)
+        {
+            var start = DealPeriod.StartOf(from);
+            rows = rows.Where(x => x.OpenedAt >= start);
+        }
+        if (query.OpenedTo is { } to)
+        {
+            var end = DealPeriod.StartOf(to.AddDays(1));
+            rows = rows.Where(x => x.OpenedAt < end);
         }
         rows = rows.WhereSearchText(query.Search);
 
