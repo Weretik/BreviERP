@@ -56,6 +56,8 @@ GET api/accounting/counterparties/choices | getFinanceCounterpartyChoices | poli
 GET api/accounting/counterparties/{id:guid}/history | getFinanceCounterpartyHistory | policy:access:accounting
 GET api/accounting/export | getFinanceExport | policy:access:accounting,rate-limit:HeavyOperation
 GET api/accounting/overview | getFinanceOverview | policy:access:accounting
+GET api/accounting/receivables/customers/{customerId:guid}/settlement | getCustomerSettlement | policy:access:counterparties
+GET api/accounting/receivables/policy | getReceivablesPolicy | policy:access:receivables-settings|counterparties
 GET api/accounting/reports | getFinanceReport | policy:access:accounting,rate-limit:HeavyOperation
 GET api/accounting/reports/csv | getFinanceReportCsv | policy:access:accounting,rate-limit:HeavyOperation
 GET api/accounting/settings | getAccountingSettings | policy:access:accounting
@@ -412,6 +414,8 @@ PUT api/accounting/accounts/{id:guid} | updateFinanceAccount | policy:access:acc
 PUT api/accounting/accounts/{id:guid}/cutover | setFinanceAccountCutover | policy:access:accounting
 PUT api/accounting/categories/{id:guid} | updateFinanceCategory | policy:access:accounting
 PUT api/accounting/counterparties/{id:guid} | updateFinanceCounterparty | policy:access:accounting
+PUT api/accounting/receivables/customers/{customerId:guid}/opening-balance | setCustomerOpeningBalance | policy:access:receivables-settings
+PUT api/accounting/receivables/policy | setReceivablesStartDate | policy:access:receivables-settings
 PUT api/accounting/statements/{id:guid}/lines/{lineId:guid} | updateBankStatementLine | policy:access:accounting
 PUT api/accounting/transactions/{id:guid} | updateFinanceTransaction | policy:access:accounting
 PUT api/accounting/transactions/{id:guid}/review | reviewFinanceTransaction | policy:access:accounting

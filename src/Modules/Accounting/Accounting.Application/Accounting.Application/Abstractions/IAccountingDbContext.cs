@@ -3,6 +3,7 @@ using Accounting.Domain.Attachments;
 using Accounting.Domain.Audit;
 using Accounting.Domain.Categories;
 using Accounting.Domain.Counterparties;
+using Accounting.Domain.Receivables;
 using Accounting.Domain.Statements;
 using Accounting.Domain.Transactions;
 using Accounting.Domain.Transfers;
@@ -21,6 +22,8 @@ public interface IAccountingDbContext
     DbSet<AuditEntry> AuditEntries { get; }
     DbSet<FinanceAttachment> Attachments { get; }
     DbSet<BankStatement> BankStatements { get; }
+    DbSet<ReceivablesPolicy> ReceivablesPolicies { get; }
+    DbSet<CustomerOpeningBalance> CustomerOpeningBalances { get; }
     /// <summary>Statement lines for reading; a line is added or changed only through its statement.</summary>
     IQueryable<BankStatementLine> BankStatementLines { get; }
 

@@ -20,7 +20,7 @@ The first page to open for "where does this live": every host and every module w
 - Content owns what the public site says: product pages, site categories, articles, redirects, site pages, SEO settings, company facts, and site galleries.
 - Production owns the sewing workshop «Швейний цех»: workers, fabric norms, production orders, work log, timesheet, payroll, reports, and the workshop archive.
 - Warehouse owns the fabric stock «Склад тканин»: stock lines, movements, and issues to order items.
-- Accounting owns «Бухгалтерія»: accounts and cash desks, categories, operations, transfers, counterparties, statements, and reports.
+- Accounting owns «Бухгалтерія»: accounts and cash desks, categories, operations, transfers, counterparties, statements, and reports; and the client debts of the client card from the director's start date with clients' opening balances (deal sums come from Deals through an Accounting port).
 - Purchasing owns the purchase invoice register «Рахунки на закупку».
 - Media owns the photo library on the Brevi CDN.
 - Ai owns «Налаштування ШІ» and structured data extraction through OpenAI.

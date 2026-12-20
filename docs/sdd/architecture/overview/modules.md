@@ -48,7 +48,7 @@ Layers: Accounting.Api, Accounting.Application, Accounting.Contracts, Accounting
 
 Aggregates (root → children): `AuditEntry`; `BankStatement` → `BankStatementLine`; `FinanceAccount`; `FinanceAttachment`; `FinanceCategory`; `FinanceCounterparty`; `FinanceTransaction`; `FinanceTransfer`.
 
-Uses the `Contracts` of: Counterparties. `Accounting.Contracts` offers: `IFinancePaymentReader`.
+Uses the `Contracts` of: Counterparties. `Accounting.Contracts` offers: `IFinancePaymentReader`; it declares the port `Receivables/ICustomerDealTotals`, implemented by Deals ([REC-001](../../specs/accounting/002-customer-receivables-start/README.md)).
 
 Owns «Бухгалтерія» in schema `accounting` with its own migration history: accounts and cash desks, income and expense categories and one change log (stage 1); operations, transfers, counterparties, attachments, bank import and reports follow by stage. Admin APIs live under `/api/accounting` for the Director only. Counterparties clients and suppliers are referenced by id without a database link ([ACC-001](../../specs/accounting/001-finance/README.md)).
 
@@ -78,7 +78,7 @@ Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infra
 
 Aggregates (root → children): `Deal` → `DealLine`; `DealStage`.
 
-Uses the `Contracts` of: Identity (`IStaffDirectory`, the active Managers and Admins a deal may be given to, adapter `Infrastructure/Adapters/Identity`); Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; adapters `Infrastructure/Adapters/Counterparties`). `Deals.Contracts` offers the port `Links/IDealLinkCounter`: a module that links records to a deal implements it, and «Видалити» warns about them ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)); none implements it yet.
+Uses the `Contracts` of: Identity (`IStaffDirectory`, the active Managers and Admins a deal may be given to, adapter `Infrastructure/Adapters/Identity`); Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; adapters `Infrastructure/Adapters/Counterparties`). Accounting (implements its port `Receivables/ICustomerDealTotals`: the deal sums of a client's «Взаєморозрахунки», adapter `Infrastructure/Adapters/Accounting`, [REC-001](../../specs/accounting/002-customer-receivables-start/README.md)). `Deals.Contracts` offers the port `Links/IDealLinkCounter`: a module that links records to a deal implements it, and «Видалити» warns about them ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)); none implements it yet.
 
 Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Made, edited and deleted in Brevi ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md), [DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md): retro bonus, «Етапи угод», responsible employee, delete); also filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 

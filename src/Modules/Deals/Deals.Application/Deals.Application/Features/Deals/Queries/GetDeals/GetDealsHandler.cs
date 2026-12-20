@@ -1,5 +1,6 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Application.Abstractions.Counterparties;
+using Deals.Application.Features.Deals.Queries.Shared;
 namespace Deals.Application.Features.Deals.Queries.GetDeals;
 
 /// <summary>
@@ -15,16 +16,7 @@ public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup cust
         var stage = Deal.Clean(query.Stage);
         if (stage is not null) rows = rows.Where(x => x.StageName == stage);
         if (query.CustomerId is { } customerId)
-        {
-            // CARD-001 R-04: deals of the client and of clients merged into it, and KeepinCRM deals whose client was
-            // not in Brevi yet but has the card's name now.
-            var link = await customers.FindLinkAsync(customerId, cancellationToken);
-            var ids = (link?.PublicIds ?? [customerId]).Select(x => (Guid?)x).ToList();
-            var names = (link?.Names ?? []).ToList();
-            rows = rows.Where(x => ids.Contains(x.CustomerPublicId)
-                                   || (x.CustomerPublicId == null && x.CustomerName != null
-                                       && names.Contains(x.CustomerName.Trim())));
-        }
+            rows = await DealCustomerFilter.OfAsync(rows, customers, customerId, cancellationToken);
         if (query.ResponsibleUserId is { } userId)
         {
             var responsible = new UserId(userId);

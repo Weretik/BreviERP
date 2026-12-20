@@ -67,8 +67,12 @@ public sealed class AccountingContractTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(operations, Has.Length.EqualTo(51));
-            Assert.That(policies, Is.EqualTo(new[] { "access:accounting" }));
+            Assert.That(operations, Has.Length.EqualTo(55));
+            Assert.That(policies, Is.EquivalentTo(new[]
+            {
+                "access:accounting", "access:receivables-settings", "access:receivables-settings|counterparties",
+                "access:counterparties",
+            }), "REC-001 R-05: client debts are not «Бухгалтерія»");
             Assert.That(ApiContract.OperationIds, Is.SupersetOf(operations));
         });
     }

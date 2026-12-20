@@ -1,4 +1,4 @@
-namespace Deals.Application.Features.Deals.Queries.GetDeals;
+namespace Deals.Application.Features.Deals.Queries.Shared;
 
 /// <summary>The opened-date filter of «Угоди» follows the Kyiv calendar day, both days included.</summary>
 internal static class DealPeriod
