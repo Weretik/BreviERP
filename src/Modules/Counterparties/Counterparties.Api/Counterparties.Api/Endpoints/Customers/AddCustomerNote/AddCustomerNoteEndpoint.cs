@@ -14,7 +14,8 @@ internal static class AddCustomerNoteEndpoint
     public static RouteHandlerBuilder Map(RouteGroupBuilder group) =>
         group.MapPost("{customerId:guid}/notes", HandleAsync)
             .WithSummary("Add customer note")
-            .WithDescription("Admin or Manager (owned clients). Adds a note with the current date and the author's name; requestId replays the same payload.")
+            .WithDescription("Action Edit of «Контрагенти» («Змінювати картки, контакти, нотатки й файли»), own clients unless Admin. Adds a note with the current date and the author's name; requestId replays the same payload.")
+            .RequireAccessAction(AccessActionAttribute.Edit)
             .Produces<CustomerDetail>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);

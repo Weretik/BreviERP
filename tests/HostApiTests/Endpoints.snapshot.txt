@@ -282,10 +282,10 @@ POST api/content/redirects/old-site-import | importOldSiteRedirects | policy:acc
 POST api/content/works/transfer | transferSiteWorks | policy:access:content-works
 POST api/counterparties/customers | createCounterpartyCustomer | policy:access:counterparties
 POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
-POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties
+POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties,action:edit
 POST api/counterparties/customers/{customerId:guid}/files | uploadCounterpartyCustomerFile | policy:access:counterparties,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/counterparties/customers/{customerId:guid}/merge | mergeCounterpartyCustomers | policy:access:counterparties,roles:Admin
-POST api/counterparties/customers/{customerId:guid}/notes | addCounterpartyCustomerNote | policy:access:counterparties
+POST api/counterparties/customers/{customerId:guid}/notes | addCounterpartyCustomerNote | policy:access:counterparties,action:edit
 POST api/counterparties/suppliers | createCounterpartySupplier | policy:access:counterparties
 POST api/counterparties/suppliers/keepin-sync | syncCounterpartySuppliersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/crm/embroidery/calculate | calculateCrmEmbroidery | policy:access:embroidery,action:view

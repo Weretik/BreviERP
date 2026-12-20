@@ -76,7 +76,7 @@ Every work page of the admin is guarded by `access:<page>`; the action comes fro
 | `background-tasks` (group «Адміністрування», «Фонові задачі») | `/api/scheduling/tasks/**`; create = «Запустити зараз», edit = schedule and on/off | Admin: all |
 | `reminders` | `/api/reminders/**` except the Telegram webhook; create = task, non-working day; delete = archive a task, remove a day; preview is view; close, reopen, chat test are edit | Admin: all |
 | `products`, `product-sections`, `materials`, `operations`, `pricing-parameters`, `price-import` | catalogue and reference writes (`materials` covers fabrics, accessories and colours «Кольори»; `products` also product photos and model passports, where auto-link is edit, [CAT-020](../../../specs/catalog/020-model-passports/README.md); `price-import` also PPE price sources, whose list shows «Змінити» by `access:price-import:edit`); reads stay `CatalogRead` | Admin, Manager; Accountant view |
-| `counterparties` | suppliers, clients and their contacts | Admin, Manager |
+| `counterparties` | suppliers, clients and their contacts (create = new client or supplier; edit = card, contacts, notes, files and «Оновити з KeepinCRM»; delete = supplier or note) | Admin every action, Manager view, create and edit |
 | `media` (group «Медіатека», «Бібліотека фото») | `/api/media/folders`, every write of `/api/media/files` (photos and passport PDFs: upload, rename, move, delete), photo reads | Admin, Manager; Seo view and upload |
 | `model-passports` (group «Медіатека», view only, [CAT-020](../../../specs/catalog/020-model-passports/README.md) 2026-12-09) | document reads of `/api/media/files` (`kind=document` list, the card of a document, the PDF byte stream for pdf.js) through `access:media\|model-passports`; a photo or `kind=photo` asks `access:media` in the endpoint | Admin, Manager, Seo, WorkshopChief; a role saved earlier gets the defaults, and the data migration `GrantMediaMenuPages` gives view to every saved role that saw `media` |
 | `production-files` (group «Медіатека», view only, CAT-020 2026-12-09) | `/api/production/files` (files of every production task); the PDF/picture stream `/api/production/files/{id}/content` is `access:production-files\|production-orders` | Admin, Manager, WorkshopChief; a role saved earlier gets the defaults, and `GrantMediaMenuPages` gives view to every saved role that saw `production-orders` |
@@ -139,6 +139,7 @@ Every staff page of the admin and every API it calls must be configurable on «�
 4. **Tests:**
    - Update the module's policy assertions in its contract tests.
    - `tests/HostApiTests/Access/ApiAccessTests.cs` must still pass. It fails on an endpoint without a policy or with an unknown one.
+   - `tests/HostApiTests/Access/AccessCoverageTests.cs` reads `Endpoints.snapshot.txt`: every `access:` policy names a catalogue page, every page except the home desks guards at least one endpoint, and an endpoint with no page is public, Admin-only or one of the signed-in basics (session, sign-out).
    - `AccessRightsTests` covers the catalogue and its defaults.
 5. **Docs:**
    - Add the row to the pages table above.

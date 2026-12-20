@@ -10,7 +10,8 @@ internal static class CreateCustomerContactEndpoint
     public static RouteHandlerBuilder Map(RouteGroupBuilder group) =>
         group.MapPost("", HandleAsync)
             .WithSummary("Create customer contact")
-            .WithDescription("Admin or Manager, server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.")
+            .WithDescription("Action Edit of «Контрагенти» («Змінювати картки, контакти, нотатки й файли»), server-owned actor. Customer owner scope enforced; merge is Admin-only. Mutation requestId replays the same payload; revisions protect existing roots.")
+            .RequireAccessAction(AccessActionAttribute.Edit)
             .Produces<CustomerDetail>();
 
     private static async Task<IResult> HandleAsync(Guid customerId, SaveCustomerContactRequest request,
