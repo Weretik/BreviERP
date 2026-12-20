@@ -1,7 +1,9 @@
+using Accounting.Contracts.Receivables;
 using BuildingBlocks.Infrastructure.Database;
 using Deals.Application.Abstractions;
 using Deals.Application.Abstractions.Counterparties;
 using Deals.Application.Abstractions.Identity;
+using Deals.Infrastructure.Adapters.Accounting;
 using Deals.Infrastructure.Adapters.Counterparties;
 using Deals.Infrastructure.Adapters.Identity;
 using Deals.Infrastructure.Persistence;
@@ -27,6 +29,7 @@ public static class DealsInfrastructureExtensions
         services.AddScoped<IDealRepository, DealRepository>();
         services.AddScoped<IDealCustomerLookup, DealCustomerLookup>();
         services.AddScoped<IDealStaffLookup, DealStaffLookup>();
+        services.AddScoped<ICustomerDealTotals, CustomerDealTotalsReader>(); // port of Accounting (ADR-0019)
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddDealsKeepinCrmImport(configuration);

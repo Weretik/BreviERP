@@ -51,6 +51,7 @@ public static class AccessCatalog
     public const string WorkshopReports = "workshop-reports";
     public const string Accounting = "accounting";
     public const string PurchaseInvoices = "purchase-invoices";
+    public const string ReceivablesSettings = "receivables-settings";
     public const string Reminders = "reminders";
     public const string BackgroundTasks = "background-tasks";
     public const string ActivityLog = "activity-log";
@@ -185,6 +186,10 @@ public static class AccessCatalog
                 Delete: "Видаляти рахунки, категорії і вкладення")),
         new(PurchaseInvoices, Finance, "Рахунки на закупку", VE, Grant((RoleNames.Accountant, VE)),
             DefaultsForSavedRoles: true),
+        // REC-001 R-05: the start date of client debts and the clients' opening balances; only the director by default
+        // (owner 2026-12-20), so no role gets it until someone hands it out.
+        new(ReceivablesSettings, Finance, "Борги клієнтів: дата початку і початкові залишки", VE, Grant(),
+            Labels: new(View: "Бачить дату початку обліку боргів", Edit: "Змінювати дату і початкові залишки клієнтів")),
 
         new(Reminders, RemindersGroup, "Нагадування: задачі, періоди, чати, неробочі дні", All, Grant((RoleNames.Admin, All)),
             Labels: new(Create: "Нові задачі і неробочі дні", Edit: "Закривати, відкривати, перевіряти чат",

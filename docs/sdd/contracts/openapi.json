@@ -10167,6 +10167,164 @@
         }
       }
     },
+    "/api/accounting/receivables/policy": {
+      "get": {
+        "tags": [
+          "Receivables"
+        ],
+        "summary": "Get the start date of client debts",
+        "description": "Pages access:receivables-settings or access:counterparties. Version 0 while never set.",
+        "operationId": "getReceivablesPolicy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivablesPolicyResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Receivables"
+        ],
+        "summary": "Set or clear the start date of client debts",
+        "description": "Page access:receivables-settings (edit). Deals and payments before the date leave the client debt.",
+        "operationId": "setReceivablesStartDate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceivablesStartDateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivablesPolicyResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounting/receivables/customers/{customerId}/settlement": {
+      "get": {
+        "tags": [
+          "Receivables"
+        ],
+        "summary": "Get the client debt from the start date",
+        "description": "Page access:counterparties. «Взаєморозрахунки» of a client card in UAH kopecks.",
+        "operationId": "getCustomerSettlement",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSettlementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounting/receivables/customers/{customerId}/opening-balance": {
+      "put": {
+        "tags": [
+          "Receivables"
+        ],
+        "summary": "Enter, change or remove the opening balance of a client",
+        "description": "Page access:receivables-settings (edit). 0 removes it; it counts only while a start date is set.",
+        "operationId": "setCustomerOpeningBalance",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerOpeningBalanceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalanceResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/crm/embroidery/form": {
       "get": {
         "tags": [
@@ -24092,6 +24250,123 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CustomerOpeningBalanceInput": {
+        "required": [
+          "amountMinor",
+          "comment",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CustomerOpeningBalanceResponse": {
+        "required": [
+          "customerId",
+          "amountMinor",
+          "comment",
+          "enteredBy",
+          "enteredAt",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enteredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enteredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CustomerSettlementResponse": {
+        "required": [
+          "startDate",
+          "openingBalance",
+          "dealCount",
+          "dealsMinor",
+          "paidMinor",
+          "remainderMinor",
+          "leftOutDealCount",
+          "leftOutDealsMinor"
+        ],
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "openingBalance": {
+            "$ref": "#/components/schemas/CustomerOpeningBalanceResponse"
+          },
+          "dealCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dealsMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remainderMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "leftOutDealCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leftOutDealsMinor": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -45672,6 +45947,61 @@
           }
         }
       },
+      "ReceivablesPolicyResponse": {
+        "required": [
+          "startDate",
+          "version",
+          "changedBy",
+          "changedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ReceivablesStartDateInput": {
+        "required": [
+          "startDate",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ReceiveFabricInput": {
         "required": [
           "operationId",
@@ -54778,6 +55108,9 @@
     },
     {
       "name": "FinanceTransfers"
+    },
+    {
+      "name": "Receivables"
     },
     {
       "name": "Embroidery"

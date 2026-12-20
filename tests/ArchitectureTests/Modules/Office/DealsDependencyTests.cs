@@ -22,7 +22,9 @@ public sealed class DealsDependencyTests
                 Assert.That(others, Is.EqualTo(new[]
                 {
                     "../../../Counterparties/Counterparties.Contracts/Counterparties.Contracts/Counterparties.Contracts.csproj",
-                    "../../../Identity/Identity.Contracts/Identity.Contracts/Identity.Contracts.csproj"
+                    "../../../Identity/Identity.Contracts/Identity.Contracts/Identity.Contracts.csproj",
+                    // REC-001: Deals implements the deal-totals port that Accounting declares (ADR-0019).
+                    "../../../Accounting/Accounting.Contracts/Accounting.Contracts/Accounting.Contracts.csproj"
                 }), layer);
             else
                 Assert.That(others, Is.Empty, layer);

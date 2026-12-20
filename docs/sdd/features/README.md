@@ -49,6 +49,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Accounting
 
+- [Client debts from the start date «Взаєморозрахунки»](accounting/receivables.md) — the client card's debt counts deals and payments from the director's start date, plus a client's opening balance; older deals are shown apart.
 - [«Бухгалтерія»](accounting/finance.md) — «Рахунки і каси» with balances, «Категорії» (two levels), «Операції», «Перекази», «Огляд», «Контрагенти» and «Потребують перевірки» for the current books and «Домашня бухгалтерія», change log; Director only.
 
 ## Counterparties

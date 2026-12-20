@@ -2,6 +2,7 @@ using Accounting.Domain.Accounts;
 using Accounting.Domain.Attachments;
 using Accounting.Domain.Categories;
 using Accounting.Domain.Counterparties;
+using Accounting.Domain.Receivables;
 using Accounting.Domain.Statements;
 using Accounting.Domain.Transactions;
 using Accounting.Domain.Transfers;
@@ -24,4 +25,8 @@ internal static class AccountingConverters
     public static readonly ValueConverter<BankStatementId, Guid> StatementId = new(id => id.Value, v => BankStatementId.From(v));
     public static readonly ValueConverter<BankStatementLineId, Guid> StatementLineId =
         new(id => id.Value, v => BankStatementLineId.From(v));
+    public static readonly ValueConverter<ReceivablesPolicyId, int> PolicyId =
+        new(id => id.Value, v => ReceivablesPolicyId.From(v));
+    public static readonly ValueConverter<CustomerOpeningBalanceId, Guid> OpeningBalanceId =
+        new(id => id.Value, v => CustomerOpeningBalanceId.From(v));
 }

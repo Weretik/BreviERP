@@ -4,6 +4,7 @@ using Accounting.Api.Endpoints.Categories;
 using Accounting.Api.Endpoints.Counterparties;
 using Accounting.Api.Endpoints.Import;
 using Accounting.Api.Endpoints.Overview;
+using Accounting.Api.Endpoints.Receivables;
 using Accounting.Api.Endpoints.Reports;
 using Accounting.Api.Endpoints.Settings;
 using Accounting.Api.Endpoints.Statements;
@@ -35,5 +36,5 @@ public static class AccountingModuleExtensions
             .MapFinanceCounterpartiesEndpoints().MapLegacyFinanceImportEndpoints().MapFinanceOverviewEndpoints()
             .MapFinanceAuditEndpoints().MapFinanceExportEndpoints().MapFinanceReportsEndpoints()
             .MapAccountingSettingsEndpoints().MapBankStatementsEndpoints().MapFinanceTransactionsEndpoints()
-            .MapFinanceTransfersEndpoints();
+            .MapFinanceTransfersEndpoints().MapReceivablesEndpoints();
 }

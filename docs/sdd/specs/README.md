@@ -79,6 +79,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Warehouse | [010 «Звіти» periods and the split of issues](warehouse/010-report-periods/README.md) | implemented 2026-11-12 |
 | Ai | [001 «Налаштування ШІ»](ai/001-ai-settings/README.md) | implemented 2026-11-05 |
 | Accounting | [001 «Бухгалтерія»](accounting/001-finance/README.md) | stages 1–3 implemented 2026-11-05 |
+| Accounting | [002 Client debts from the start date (REC-001)](accounting/002-customer-receivables-start/README.md) | implemented 2026-12-20; Admin in brevi-web |
 | Purchasing | [001 «Рахунки на закупку»](purchasing/001-purchase-invoices/README.md) | stages 1–3 implemented 2026-11-05 |
 | Reminders | [001 Telegram deadline reminders](reminders/001-telegram-reminders/README.md) | implemented and locally verified 2026-11-01; not deployed |
 | ActivityLog | [001 «Журнал дій»: who created, changed or deleted what (ACT-001)](activity-log/001-staff-activity-log/README.md) | implemented 2026-11-16 ([audit](activity-log/001-staff-activity-log/audit.md)) |
