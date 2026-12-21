@@ -95,13 +95,13 @@ public sealed class CustomerLegalEntityRulesTests
     [TestCase("123456789")]
     [TestCase("абвгдеєж")]
     public void A_wrong_code_is_refused(string code) =>
-        Assert.That(Add(NewCustomer(), "Фірма", code).Error!.Code, Is.EqualTo("crm.legal_entity_code_invalid"));
+        Assert.That(Add(NewCustomer(), "Фірма", code).Error!.Code, Is.EqualTo("Counterparties.LegalEntity.TaxCodeInvalid"));
 
     [Test]
     public void A_wrong_iban_is_refused_and_a_spaced_one_is_kept_compact()
     {
         var customer = NewCustomer();
-        Assert.That(Add(customer, "Фірма", iban: "UA123").Error!.Code, Is.EqualTo("crm.legal_entity_iban_invalid"));
+        Assert.That(Add(customer, "Фірма", iban: "UA123").Error!.Code, Is.EqualTo("Counterparties.LegalEntity.IbanInvalid"));
         Assert.That(Add(customer, "Фірма", iban: "ua21 3223 1300 0002 6007 2335 6600 1").Value.Iban,
             Is.EqualTo("UA213223130000026007233566001"));
     }
@@ -120,8 +120,8 @@ public sealed class CustomerLegalEntityRulesTests
     public void The_same_firm_is_not_added_twice()
     {
         var customer = NewCustomer("Фірма", "12345678");
-        Assert.That(Add(customer, "Інша назва", "12345678").Error!.Code, Is.EqualTo("crm.legal_entity_duplicate"));
-        Assert.That(Add(customer, "фірма").Error!.Code, Is.EqualTo("crm.legal_entity_duplicate"));
+        Assert.That(Add(customer, "Інша назва", "12345678").Error!.Code, Is.EqualTo("Counterparties.LegalEntity.Duplicate"));
+        Assert.That(Add(customer, "фірма").Error!.Code, Is.EqualTo("Counterparties.LegalEntity.Duplicate"));
         Assert.That(Add(customer, "Фірма", "87654321").IsSuccess, Is.True);
     }
 
@@ -131,11 +131,11 @@ public sealed class CustomerLegalEntityRulesTests
         var customer = NewCustomer();
         for (var i = 0; i < Customer.MaxLegalEntities; i++) Add(customer, $"Фірма {i}");
 
-        Assert.That(Add(customer, "Зайва").Error!.Code, Is.EqualTo("crm.legal_entities_too_many"));
+        Assert.That(Add(customer, "Зайва").Error!.Code, Is.EqualTo("Counterparties.LegalEntity.TooMany"));
         Assert.That(customer.RemoveLegalEntity(Author, 1, customer.LegalEntities.First().Id, Now).Error!.Code,
             Is.EqualTo("crm.customer_stale"));
         Assert.That(customer.RemoveLegalEntity(Author, customer.Revision, CustomerLegalEntityId.New(Now), Now).Error!.Code,
-            Is.EqualTo("crm.legal_entity_not_found"));
+            Is.EqualTo("Counterparties.LegalEntity.NotFound"));
     }
 
     [Test]

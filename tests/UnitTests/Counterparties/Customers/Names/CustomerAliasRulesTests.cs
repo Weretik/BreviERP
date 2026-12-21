@@ -42,10 +42,10 @@ public sealed class CustomerAliasRulesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Refused("папір-мал"), Is.EqualTo("crm.alias_duplicate"));
-            Assert.That(Refused("ПАПІР"), Is.EqualTo("crm.alias_duplicate"));
+            Assert.That(Refused("папір-мал"), Is.EqualTo("Counterparties.Alias.Duplicate"));
+            Assert.That(Refused("ПАПІР"), Is.EqualTo("Counterparties.Alias.Duplicate"));
             Assert.That(Refused(" "), Is.EqualTo("crm.customer_required"));
-            Assert.That(Refused("Нова", CustomerAliasId.New(Now)), Is.EqualTo("crm.alias_not_found"));
+            Assert.That(Refused("Нова", CustomerAliasId.New(Now)), Is.EqualTo("Counterparties.Alias.NotFound"));
         });
     }
 
