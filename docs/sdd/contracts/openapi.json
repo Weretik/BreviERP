@@ -7411,6 +7411,37 @@
         }
       }
     },
+    "/api/production/timesheet/months/{month}": {
+      "get": {
+        "tags": [
+          "Timesheet"
+        ],
+        "summary": "«Табель робочого часу» of a month: workers by dates",
+        "operationId": "getTimesheetMonth",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetGridResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/production/work": {
       "get": {
         "tags": [
@@ -53653,6 +53684,96 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TimesheetGridMarkResponse": {
+        "required": [
+          "date",
+          "minutes",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TimesheetGridResponse": {
+        "required": [
+          "month",
+          "today",
+          "isMonthClosed",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "isMonthClosed": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimesheetGridRowResponse"
+            }
+          }
+        }
+      },
+      "TimesheetGridRowResponse": {
+        "required": [
+          "employeeId",
+          "name",
+          "position",
+          "isActive",
+          "days",
+          "minutes",
+          "marks"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimesheetGridMarkResponse"
+            }
           }
         }
       },

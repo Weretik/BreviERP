@@ -1,5 +1,6 @@
 using Production.Api.Access;
 using Production.Api.Endpoints.Timesheet.GetTimesheetDay;
+using Production.Api.Endpoints.Timesheet.GetTimesheetMonth;
 using Production.Api.Endpoints.Timesheet.SaveTimesheetDay;
 
 namespace Production.Api.Endpoints.Timesheet;
@@ -12,6 +13,7 @@ internal static class TimesheetEndpoints
         var group = app.MapGroup("api/production/timesheet").RequireAuthorization(ProductionAccess.Timesheet)
             .WithTags("Timesheet");
         GetTimesheetDayEndpoint.Map(group);
+        GetTimesheetMonthEndpoint.Map(group);
         SaveTimesheetDayEndpoint.Map(group);
         return app;
     }

@@ -17,6 +17,7 @@ The head of the workshop marks the hours each worker worked, and the director se
 | PRD-D45 | Payments (advance, card, cash, other; 0.01–10 000 000 UAH; date not later than today) and adjustments (non-zero, ± 10 000 000, reason 3–500) are never edited: a wrong one is cancelled with a reason and stays crossed out. «Видано» is a note of the sum handed out (≥ 0 or empty). |
 | PRD-D46 | Access: WorkshopChief and Admin (Director as Admin) see «Зарплата» and set the roles and embroidery; payments, adjustments, «Видано», closing and reopening are Admin only. Managers see neither page. Warnings: no master or chief while there is sewing and the share is above 0, stitches without a worker, an empty share in «Параметри ціноутворення». |
 | PRD-D47 | Payments replaced by [PRD-D79](../012-task-fabric-work-print/README.md) (14.12.2026: the old «Цех» kept them). Originally: nothing is transferred: the 23.10.2026 export of the old «Цех» has no timesheet rows, payments, adjustments, «Видано» or closed months; October 2026 is open there. Its single master role is covered by the position rule of PRD-D44. |
+| PRD-D80 | «Табель робочого часу» (22.12.2026, client correction 64): `getTimesheetMonth` (`GET /api/production/timesheet/months/{month}`) returns the workers in rows (active ones and anyone marked in the month) with every mark of the month. «Днів» counts the dates with hours above 0 (0 is an absence), here and in the month totals of the day view. A mark is added or corrected by the same day save (PRD-D41), so the history, versions and the closed month apply. Right: page `timesheet`. |
 
 ## Acceptance
 
@@ -27,6 +28,7 @@ The head of the workshop marks the hours each worker worked, and the director se
 | PRD-006-A3 | The chief cannot pay; a manager cannot open the month; a future month refuses payments. |
 | PRD-006-A4 | A closed month refuses work, «Сторно», hours and payments; the detail of a closed month comes from the kept calculation; reopening opens it. |
 | PRD-006-A5 | Timesheet: the history keeps every change, a stale version is 409, a future day is 400, minutes off the 15-minute step are 400. |
+| PRD-006-A6 | Timesheet month: only the dates of the chosen month, a 0 mark is not a worked day, a manager cannot read it. |
 
 ## File-role map
 

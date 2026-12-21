@@ -27,13 +27,13 @@ public sealed class TimesheetDays(IProductionDbContext db, TimeProvider clock)
                 today.GetValueOrDefault(x.Id)?.Minutes, today.GetValueOrDefault(x.Id)?.Version))
             .ToList();
         var byDay = entries.GroupBy(x => x.WorkDate).OrderBy(x => x.Key)
-            .Select(x => new TimesheetMonthDayResponse(x.Key, x.Count(), x.Sum(e => e.Minutes))).ToList();
+            .Select(x => new TimesheetMonthDayResponse(x.Key, x.Count(e => e.Minutes > 0), x.Sum(e => e.Minutes))).ToList();
         var byEmployee = entries.GroupBy(x => x.EmployeeId)
             .Select(x =>
             {
                 var employee = employees.GetValueOrDefault(x.Key);
                 return new TimesheetMonthEmployeeResponse(x.Key.Value, employee?.FullName ?? $"#{x.Key.Value}",
-                    employee?.Position ?? "", x.Count(), x.Sum(e => e.Minutes));
+                    employee?.Position ?? "", x.Count(e => e.Minutes > 0), x.Sum(e => e.Minutes));
             })
             .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
