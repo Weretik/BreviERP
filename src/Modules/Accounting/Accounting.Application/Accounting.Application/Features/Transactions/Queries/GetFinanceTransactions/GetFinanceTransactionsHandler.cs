@@ -23,7 +23,8 @@ public sealed class GetFinanceTransactionsHandler(IAccountingDbContext db, IAcco
         var counterparty = FinanceCounterpartyLinkInput.LinkOf(query.Filter.Counterparty);
         if (counterparty.IsFailure) return counterparty.Error!.ToResult<FinanceTransactionPageResponse>();
         var names = await FinanceNames.LoadAsync(db, cancellationToken);
-        var filtered = Filter(db.Transactions.AsNoTracking(), query.Filter, counterparty.Value, names);
+        var card = await CardIdsAsync(counterparty.Value, cancellationToken);
+        var filtered = Filter(db.Transactions.AsNoTracking(), query.Filter, counterparty.Value?.Kind, card, names);
 
         var total = await filtered.CountAsync(cancellationToken);
         var sums = await filtered.Where(x => x.Status == MovementStatus.Active)
@@ -48,8 +49,16 @@ public sealed class GetFinanceTransactionsHandler(IAccountingDbContext db, IAcco
             FinanceJournal.PageSize, totals));
     }
 
+    /// <summary>A client is filtered together with the clients merged into it (CP-004 R-06).</summary>
+    private async Task<IReadOnlyList<string?>> CardIdsAsync(CounterpartyLink? link, CancellationToken cancellationToken)
+    {
+        if (link is null) return [];
+        if (link.Kind != CounterpartyKind.Client || !Guid.TryParse(link.Id, out var client)) return [link.Id];
+        return (await customers.FindCardIdsAsync(client, cancellationToken)).Select(x => (string?)x.ToString("D")).ToList();
+    }
+
     private static IQueryable<FinanceTransaction> Filter(IQueryable<FinanceTransaction> rows, FinanceTransactionFilter f,
-        CounterpartyLink? counterparty, FinanceNames names)
+        CounterpartyKind? kind, IReadOnlyList<string?> card, FinanceNames names)
     {
         rows = rows.Where(x => x.Scope == f.Scope);
         if (!f.IncludeVoided) rows = rows.Where(x => x.Status == MovementStatus.Active);
@@ -77,8 +86,8 @@ public sealed class GetFinanceTransactionsHandler(IAccountingDbContext db, IAcco
         if (f.MaxMinor is { } max) rows = rows.Where(x => x.AmountMinor <= max);
         if (f.Source is { } source) rows = rows.Where(x => x.Source == source);
         if (f.NeedsReview) rows = rows.Where(x => x.Verification != VerificationStatus.Verified);
-        if (counterparty is { } link)
-            rows = rows.Where(x => x.CounterpartyKind == link.Kind && x.CounterpartyId == link.Id);
+        if (kind is { } counterparty)
+            rows = rows.Where(x => x.CounterpartyKind == counterparty && card.Contains(x.CounterpartyId));
         return rows.WhereSearchText(f.Search);
     }
 

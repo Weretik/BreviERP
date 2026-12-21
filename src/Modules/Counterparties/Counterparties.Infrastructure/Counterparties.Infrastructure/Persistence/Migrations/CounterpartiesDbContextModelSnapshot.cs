@@ -62,6 +62,39 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxMessages", "counterparties");
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.Aliases.CustomerAlias", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"Name\", '')), '’', ''''), 'ʼ', '''')", true);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
+
+                    b.ToTable("CustomerAliases", "counterparties");
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.Contacts.CustomerChannel", b =>
                 {
                     b.Property<long>("Id")
@@ -411,6 +444,56 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.ToTable("CustomerChanges", "counterparties");
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.LegalEntities.CustomerLegalEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Iban")
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"Name\", '') || ' ' || coalesce(\"TaxCode\", '')), '’', ''''), 'ʼ', '''')", true);
+
+                    b.Property<string>("TaxCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("TaxCode");
+
+                    b.ToTable("CustomerLegalEntities", "counterparties");
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.Notes.CustomerNote", b =>
                 {
                     b.Property<long>("Id")
@@ -577,6 +660,15 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.ToTable("MutationRequests", "counterparties");
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.Aliases.CustomerAlias", b =>
+                {
+                    b.HasOne("Counterparties.Domain.Customers.Customer", null)
+                        .WithMany("Aliases")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.Contacts.CustomerChannel", b =>
                 {
                     b.HasOne("Counterparties.Domain.Customers.Contacts.CustomerContact", null)
@@ -630,6 +722,15 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Counterparties.Domain.Customers.LegalEntities.CustomerLegalEntity", b =>
+                {
+                    b.HasOne("Counterparties.Domain.Customers.Customer", null)
+                        .WithMany("LegalEntities")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Counterparties.Domain.Customers.Notes.CustomerNote", b =>
                 {
                     b.HasOne("Counterparties.Domain.Customers.Customer", null)
@@ -646,11 +747,15 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Counterparties.Domain.Customers.Customer", b =>
                 {
+                    b.Navigation("Aliases");
+
                     b.Navigation("Contacts");
 
                     b.Navigation("ExternalIdentities");
 
                     b.Navigation("Files");
+
+                    b.Navigation("LegalEntities");
 
                     b.Navigation("Notes");
 

@@ -33,6 +33,10 @@ public sealed class UpdateFinanceTransactionHandler(IAccountingDbContext db, IAc
         var counterparty = states.Of(details.Counterparty);
         if (details.Counterparty is not null && counterparty is null)
             return Result.NotFound(AccountingMessages.CounterpartyNotFound);
+        var chosen = await CounterpartyLegalEntities.ChooseAsync(readers, counterparty, details.LegalEntityId?.Value, transaction.Counterparty, transaction.LegalEntity,
+            cancellationToken);
+        if (chosen.IsFailure) return chosen.Error!.ToResult<FinanceTransactionResponse>();
+        counterparty = chosen.Value;
 
         var names = (await FinanceNames.LoadAsync(db, cancellationToken)).With(states);
         var before = AuditTrail.Snapshot(transaction, names);

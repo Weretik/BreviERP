@@ -12,5 +12,7 @@ public sealed class ShipmentInputValidator : AbstractValidator<ShipmentInput>
         RuleFor(x => x.Comment).MaximumLength(ShipmentDetails.CommentMaxLength)
             .WithMessage($"Коментар — до {ShipmentDetails.CommentMaxLength} символів.");
         RuleFor(x => x.AddressId).NotEqual(Guid.Empty).WithMessage("Оберіть адресу доставки.");
+        RuleFor(x => x.LegalEntityId).NotEqual(Guid.Empty).When(x => x.LegalEntityId is not null)
+            .WithMessage("Невідома юрособа.");
     }
 }

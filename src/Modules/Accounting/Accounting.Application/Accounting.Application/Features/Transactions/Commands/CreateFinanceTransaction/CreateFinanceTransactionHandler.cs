@@ -30,6 +30,10 @@ public sealed class CreateFinanceTransactionHandler(IAccountingDbContext db, IAc
         if (missing is not null) return Result.NotFound(missing);
         var (counterparty, gone) = await CounterpartyStates.ResolveAsync(readers, details.Counterparty, cancellationToken);
         if (gone is not null) return Result.NotFound(gone);
+        var chosen = await CounterpartyLegalEntities.ChooseAsync(readers, counterparty, details.LegalEntityId?.Value, null, null,
+            cancellationToken);
+        if (chosen.IsFailure) return chosen.Error!.ToResult<FinanceTransactionResponse>();
+        counterparty = chosen.Value;
 
         var now = clock.GetUtcNow();
         var created = FinanceTransaction.Create(FinanceTransactionId.New(), command.Scope, details,

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Accounting.Application.Abstractions;
 using Accounting.Domain.Accounts;
 using Accounting.Domain.Statements;
@@ -45,7 +45,8 @@ internal static class BankLineRecognition
                 (duplicate, note) = duplicates.FindTransfer(line, transfer);
 
             var party = transfer is null ? parties.Find(line) : null;
-            line.Recognise(duplicate, note, transfer?.Id, party?.State, party?.CategoryFor(line.Type));
+            line.Recognise(duplicate, note, transfer?.Id, party?.State, party?.CategoryFor(line.Type),
+                party is null && parties.IsAmbiguous(line));
         }
     }
 

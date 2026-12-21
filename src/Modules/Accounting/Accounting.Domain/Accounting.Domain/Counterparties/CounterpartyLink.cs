@@ -29,4 +29,8 @@ public sealed record CounterpartyLink(CounterpartyKind Kind, string Id)
 }
 
 /// <summary>What the module knows about a linked counterparty when it checks an operation.</summary>
-public sealed record CounterpartyState(CounterpartyLink Link, string Name, bool Active, bool Verified);
+public sealed record CounterpartyState(CounterpartyLink Link, string Name, bool Active, bool Verified)
+{
+    /// <summary>The client's legal entity chosen for the operation (CP-004); null when not chosen or not a client.</summary>
+    public CounterpartyLegalEntity? LegalEntity { get; init; }
+}

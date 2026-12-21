@@ -57,6 +57,9 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         // CP-003: files go with their client; a command loads only the not deleted ones.
         b.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Files).HasField("_files").UsePropertyAccessMode(PropertyAccessMode.Field);
+        // CP-004: legal entities and alternative names go with their client.
+        b.HasMany(x => x.LegalEntities).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Aliases).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         b.Ignore(x => x.ActiveFiles);
         b.Ignore(x => x.ActiveNotes);
         b.Navigation(x => x.RecordedChanges).HasField("_changes").UsePropertyAccessMode(PropertyAccessMode.Field);

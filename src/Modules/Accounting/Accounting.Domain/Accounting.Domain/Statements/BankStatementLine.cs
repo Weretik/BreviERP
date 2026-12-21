@@ -9,6 +9,7 @@ using Accounting.Domain.Transfers;
 using Accounting.Domain.Statements.Enums;
 using Accounting.Domain.Statements.ValueObjects;
 using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Identifiers.People;
 
 namespace Accounting.Domain.Statements;
 
@@ -56,6 +57,20 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
     /// <summary>False for an unconfirmed finance counterparty; such a line still needs a look.</summary>
     public bool CounterpartyVerified { get; private set; }
 
+    /// <summary>The client's legal entity the import found by its code or the director chose (CP-004 R-05).</summary>
+    public CustomerLegalEntityId? LegalEntityId { get; private set; }
+    public string? LegalEntityName { get; private set; }
+    public string? LegalEntityTaxCode { get; private set; }
+
+    public CounterpartyLegalEntity? LegalEntity =>
+        CounterpartyLegalEntity.FromStored(LegalEntityId, LegalEntityName, LegalEntityTaxCode);
+
+    /// <summary>
+    /// The code of the line belongs to several clients (CP-004 R-04): the director must choose, nothing is linked or
+    /// created by itself.
+    /// </summary>
+    public bool AmbiguousClient { get; private set; }
+
     public FinanceCategoryId? CategoryId { get; private set; }
     public string OneoffName { get; private set; } = null!;
     public string Description { get; private set; } = null!;
@@ -76,7 +91,7 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
 
     /// <summary>«Провести виписку» creates a finance counterparty for a recognised-by-nobody party of an operation.</summary>
     public bool NeedsNewCounterparty =>
-        TransferAccountId is null && Counterparty is null && OneoffName.Length == 0 && HasParty;
+        TransferAccountId is null && !AmbiguousClient && Counterparty is null && OneoffName.Length == 0 && HasParty;
 
     /// <summary>One new counterparty per ЄДРПОУ, else IBAN, else bank name (case ignored).</summary>
     public string PartyKey => Edrpou.Length > 0 ? "code:" + Edrpou
@@ -142,12 +157,13 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
     /// the category it suggests. A duplicate starts excluded.
     /// </summary>
     public void Recognise(BankDuplicate duplicate, string duplicateNote, FinanceAccountId? transferAccountId,
-        CounterpartyState? counterparty, FinanceCategoryId? categoryId)
+        CounterpartyState? counterparty, FinanceCategoryId? categoryId, bool ambiguousClient = false)
     {
         Duplicate = Error.Length > 0 ? BankDuplicate.None : duplicate;
         DuplicateNote = Duplicate == BankDuplicate.None ? string.Empty : Cut(duplicateNote, BankLineData.ErrorMaxLength);
         TransferAccountId = Error.Length > 0 ? null : transferAccountId;
         SetCounterparty(TransferAccountId is null ? counterparty : null);
+        AmbiguousClient = ambiguousClient && TransferAccountId is null && Counterparty is null;
         CategoryId = TransferAccountId is null ? categoryId : null;
         Excluded = Duplicate != BankDuplicate.None;
         Refresh();
@@ -203,6 +219,7 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
         CategoryId = category?.Id;
         SetCounterparty(counterparty);
         OneoffName = oneoff.Value;
+        if (Counterparty is not null || OneoffName.Length > 0) AmbiguousClient = false;
         Description = cleanDescription.Value;
         Comment = cleanComment;
         Excluded = excluded;
@@ -254,6 +271,9 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
         CounterpartyId = counterparty?.Link.Id;
         CounterpartyName = counterparty?.Name ?? string.Empty;
         CounterpartyVerified = counterparty?.Verified ?? false;
+        LegalEntityId = counterparty?.LegalEntity?.Id;
+        LegalEntityName = counterparty?.LegalEntity?.Name;
+        LegalEntityTaxCode = counterparty?.LegalEntity?.TaxCode;
         if (counterparty is not null) OneoffName = string.Empty;
     }
 
@@ -261,6 +281,7 @@ public sealed class BankStatementLine : IEntity<BankStatementLineId>
         State = Error.Length > 0 ? BankLineState.Error
             : Duplicate != BankDuplicate.None ? BankLineState.Duplicate
             : TransferAccountId is not null ? BankLineState.Transfer
+            : AmbiguousClient ? BankLineState.AmbiguousClient
             : Counterparty is null && OneoffName.Length == 0 && HasParty || Counterparty is not null && !CounterpartyVerified
                 ? BankLineState.NewCounterparty
             : CategoryId is null ? BankLineState.NeedsCategory

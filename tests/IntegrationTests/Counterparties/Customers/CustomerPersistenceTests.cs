@@ -22,7 +22,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
     private static readonly CustomerActor Manager = new(17, false);
     private static readonly CustomerActor Admin = new(1, true);
     private static readonly CustomerResponsibleChoice Responsibles = new(Mock.Of<ICustomerStaffLookup>());
-    private static CustomerInput Input(string name = "Synthetic client", bool external = false) => new("organization", name, null, "SYNTHETIC",
+    private static CustomerInput Input(string name = "Synthetic client", bool external = false) => new("organization", name, null, null,
         external ? [new("fixture", "client", "source-1")] : []);
 
     private async Task<CustomerDetail> Create(CustomerActor? actor = null, CustomerInput? input = null)
@@ -172,7 +172,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
     [Test]
     public async Task AdminMergeMovesContactAndExternalIdentityAndRetainsVictimAudit()
     {
-        var survivor = await Create(input: new CustomerInput("organization", "Survivor", null, "SYNTHETIC", [new("fixture", "client", "source-survivor")]));
+        var survivor = await Create(input: new CustomerInput("organization", "Survivor", null, null, [new("fixture", "client", "source-survivor")]));
         var victim = await Create(input: Input("Victim", true));
         await using var db = Context();
         var contact = await new SaveCustomerContactHandler(new CustomerMutationStore(db))

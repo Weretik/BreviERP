@@ -16,7 +16,8 @@ namespace Accounting.Application.Features.Transactions.Queries.GetFinanceTransac
 /// Filters of «Операції». Dates are inclusive; <c>CategoryId</c> takes a root with its subcategories,
 /// <c>SubcategoryId</c> one exact category; <c>Search</c> looks in the description, the note and the one-off name;
 /// amounts are kopecks. Without <c>IncludeVoided</c> only active operations are listed. <c>NeedsReview</c> keeps the
-/// operations of «Потребують перевірки»; <c>Counterparty</c> keeps those with exactly that counterparty.
+/// operations of «Потребують перевірки»; <c>Counterparty</c> keeps those with that counterparty, a client together
+/// with the clients merged into it.
 /// </summary>
 public sealed record FinanceTransactionFilter(
     LedgerScope Scope,

@@ -18,7 +18,9 @@ internal class CustomerLookupSpec : Specification<Customer>
         {
             if (query.ActiveOnly) builder.Where(x => x.Active);
             foreach (var pattern in SearchWords.Patterns(query.Search))
-                builder.Where(x => EF.Functions.Like(EF.Property<string>(x, SearchWords.Column), pattern, SearchWords.Escape));
+                builder.Where(x => EF.Functions.Like(EF.Property<string>(x, SearchWords.Column), pattern, SearchWords.Escape) ||
+                x.LegalEntities.Any(e => EF.Functions.Like(EF.Property<string>(e, SearchWords.Column), pattern, SearchWords.Escape)) ||
+                x.Aliases.Any(a => EF.Functions.Like(EF.Property<string>(a, SearchWords.Column), pattern, SearchWords.Escape)));
         }
 
         if (!paged) return;

@@ -8,7 +8,8 @@ public sealed record UpdateShipmentRequest(
     DateOnly SentOn,
     int Seats,
     string? Comment,
-    Guid AddressId)
+    Guid AddressId,
+    Guid? LegalEntityId = null)
 {
-    public ShipmentInput ToInput() => new(WaybillNumber, SentOn, Seats, Comment, AddressId);
+    public ShipmentInput ToInput() => new(WaybillNumber, SentOn, Seats, Comment, AddressId, LegalEntityId);
 }

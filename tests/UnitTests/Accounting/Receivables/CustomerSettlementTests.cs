@@ -50,7 +50,7 @@ public sealed class CustomerSettlementTests
 
     private async Task<CustomerSettlementResponse> SettlementAsync()
     {
-        var result = await new GetCustomerSettlementHandler(_harness.Fresh(), _deals)
+        var result = await new GetCustomerSettlementHandler(_harness.Fresh(), _deals, _harness.Parties)
             .Handle(new GetCustomerSettlementQuery(Client), default);
         Assert.That(result.IsSuccess, Is.True);
         return result.Value;

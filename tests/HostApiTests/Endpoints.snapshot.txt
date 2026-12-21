@@ -10,6 +10,8 @@ DELETE api/content/categories/{id:int} | deleteSiteCategory | policy:access:cont
 DELETE api/content/products/{productId:int} | deleteContentProduct | policy:access:content-products
 DELETE api/content/redirects/{id:int} | deleteSiteRedirect | policy:access:content-redirects
 DELETE api/counterparties/customers/{customerId:guid}/files/{fileId:guid} | deleteCounterpartyCustomerFile | policy:access:counterparties,action:edit
+DELETE api/counterparties/customers/{customerId:guid}/names/aliases/{aliasId:guid} | deleteCounterpartyCustomerAlias | policy:access:counterparties,action:edit
+DELETE api/counterparties/customers/{customerId:guid}/names/legal-entities/{legalEntityId:guid} | deleteCounterpartyLegalEntity | policy:access:counterparties,action:edit
 DELETE api/counterparties/customers/{customerId:guid}/notes/{noteId:guid} | deleteCounterpartyCustomerNote | policy:access:counterparties,action:delete
 DELETE api/counterparties/suppliers/{id:int} | deleteCounterpartySupplier | policy:access:counterparties
 DELETE api/crm/embroidery/calculations/{id:long} | deleteCrmEmbroideryCalculation | policy:access:embroidery
@@ -95,6 +97,7 @@ GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | p
 GET api/counterparties/customers/{customerId:guid}/files | getCounterpartyCustomerFiles | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid}/files/{fileId:guid}/content | getCounterpartyCustomerFileContent | policy:access:counterparties,rate-limit:Upload
 GET api/counterparties/customers/{customerId:guid}/history | getCounterpartyCustomerHistory | policy:access:counterparties
+GET api/counterparties/customers/{customerId:guid}/names | getCounterpartyCustomerNames | policy:access:counterparties|deals|shipments|accounting
 GET api/counterparties/customers/{customerId:guid}/notes | getCounterpartyCustomerNotes | policy:access:counterparties
 GET api/counterparties/suppliers | getCounterpartySuppliers | policy:access:counterparties
 GET api/crm/embroidery/calculations | getCrmEmbroideryCalculations | policy:access:embroidery
@@ -286,6 +289,8 @@ POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKee
 POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties,action:edit
 POST api/counterparties/customers/{customerId:guid}/files | uploadCounterpartyCustomerFile | policy:access:counterparties,action:edit,body-limit:105906176,form-limit:105906176,rate-limit:Upload
 POST api/counterparties/customers/{customerId:guid}/merge | mergeCounterpartyCustomers | policy:access:counterparties,roles:Admin
+POST api/counterparties/customers/{customerId:guid}/names/aliases | createCounterpartyCustomerAlias | policy:access:counterparties,action:edit
+POST api/counterparties/customers/{customerId:guid}/names/legal-entities | createCounterpartyLegalEntity | policy:access:counterparties,action:edit
 POST api/counterparties/customers/{customerId:guid}/notes | addCounterpartyCustomerNote | policy:access:counterparties,action:edit
 POST api/counterparties/suppliers | createCounterpartySupplier | policy:access:counterparties
 POST api/counterparties/suppliers/keepin-sync | syncCounterpartySuppliersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
@@ -443,6 +448,8 @@ PUT api/content/site-pages/{key} | saveSitePage | policy:access:content-site-pag
 PUT api/content/works | saveSiteWorks | policy:access:content-works
 PUT api/counterparties/customers/{customerId:guid} | reviseCounterpartyCustomer | policy:access:counterparties
 PUT api/counterparties/customers/{customerId:guid}/contacts/{contactId:guid} | reviseCounterpartyCustomerContact | policy:access:counterparties
+PUT api/counterparties/customers/{customerId:guid}/names/aliases/{aliasId:guid} | updateCounterpartyCustomerAlias | policy:access:counterparties,action:edit
+PUT api/counterparties/customers/{customerId:guid}/names/legal-entities/{legalEntityId:guid} | updateCounterpartyLegalEntity | policy:access:counterparties,action:edit
 PUT api/counterparties/customers/{customerId:guid}/notes/{noteId:guid} | editCounterpartyCustomerNote | policy:access:counterparties
 PUT api/counterparties/suppliers/{id:int} | updateCounterpartySupplier | policy:access:counterparties
 PUT api/counterparties/suppliers/{id:int}/brevi-fields | updateCounterpartySupplierBreviFields | policy:access:counterparties

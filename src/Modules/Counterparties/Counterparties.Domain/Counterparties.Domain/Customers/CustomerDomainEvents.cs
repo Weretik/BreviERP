@@ -12,6 +12,9 @@ public sealed record CustomerContactSaved(Customer Customer, string ContactName,
 /// <summary>A file was added to the card or deleted from it (CP-003).</summary>
 public sealed record CustomerFileChanged(Customer Customer, string FileName, bool Added) : IDomainEvent;
 
+/// <summary>A legal entity or an alternative name was added, changed or removed; <paramref name="Action"/> is the history action (CP-004).</summary>
+public sealed record CustomerNameChanged(Customer Customer, string Action, string Name) : IDomainEvent;
+
 /// <summary>Another client was merged into this one (ACT-001).</summary>
 public sealed record CustomersMerged(Customer Survivor, string MergedName) : IDomainEvent;
 

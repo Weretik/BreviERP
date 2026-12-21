@@ -29,6 +29,8 @@ internal sealed class FinanceTransactionConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
         builder.Property(x => x.CounterpartyKind).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.CounterpartyId).HasMaxLength(CounterpartyLink.IdMaxLength);
+        builder.Property(x => x.LegalEntityName).HasMaxLength(CounterpartyLegalEntity.NameMaxLength);
+        builder.Property(x => x.LegalEntityTaxCode).HasMaxLength(CounterpartyLegalEntity.TaxCodeMaxLength);
         builder.Property(x => x.OneoffName).HasMaxLength(FinanceTransactionDetails.OneoffNameMaxLength).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(FinanceTransactionDetails.DescriptionMaxLength).IsRequired();
         builder.Property(x => x.Comment).HasMaxLength(FinanceTransactionDetails.CommentMaxLength).IsRequired();
@@ -45,6 +47,7 @@ internal sealed class FinanceTransactionConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Ignore(x => x.Details);
         builder.Ignore(x => x.Counterparty);
+        builder.Ignore(x => x.LegalEntity);
 
         // Links inside the module: an account or a category with operations cannot be removed.
         builder.HasOne<FinanceAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);

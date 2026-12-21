@@ -29,7 +29,25 @@ public sealed class GetCustomerLinkKeysHandler(ICustomerReadRepository repositor
             level = fresh.Select(x => new CustomerId(x.Id)).ToList();
         }
 
+        var names = found.Select(x => x.Name).Concat(await OwnNamesAsync(found, cancellationToken));
         return new CustomerLinkKeysRow(found.Select(x => x.Id).ToArray(), found.Select(x => x.PublicId).ToArray(),
-            found.Select(x => x.Name).Distinct(StringComparer.Ordinal).ToArray());
+            names.Distinct(StringComparer.Ordinal).ToArray());
+    }
+
+    /// <summary>
+    /// The card's legal entities and alternative names (CP-004 R-04). A name another card has too is left out: a record
+    /// with that name only must not be shown as this client's.
+    /// </summary>
+    private async Task<IEnumerable<string>> OwnNamesAsync(List<CustomerLinkKey> found, CancellationToken cancellationToken)
+    {
+        var ids = found.Select(x => new CustomerId(x.Id)).ToList();
+        var names = (await repository.ListAsync(new CustomerOtherNamesSpec(ids), cancellationToken))
+            .SelectMany(x => x.LegalEntities.Concat(x.Aliases)).ToList();
+        if (names.Count == 0) return [];
+        var keys = names.Select(CustomerText.Normalize).Distinct().ToList();
+        var others = await repository.ListAsync(new CustomersWithNamesSpec(keys, ids), cancellationToken);
+        var taken = others.SelectMany(x => x.LegalEntities.Concat(x.Aliases).Append(x.DisplayName))
+            .Select(CustomerText.Normalize).ToHashSet();
+        return names.Where(x => !taken.Contains(CustomerText.Normalize(x)));
     }
 }

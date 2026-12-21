@@ -29,6 +29,7 @@ public sealed record BankStatementLineResponse(
     Guid? TransferAccountId,
     string? TransferAccountName,
     FinanceCounterpartyRefResponse? Counterparty,
+    FinanceLegalEntityResponse? LegalEntity,
     Guid? CategoryId,
     Guid? CategoryRootId,
     string? CategoryRootName,
@@ -52,7 +53,8 @@ public sealed record BankStatementLineResponse(
         return new BankStatementLineResponse(x.Id.Value, x.RowNumber, x.Date, x.Time?.ToString("HH:mm:ss"), x.Type,
             x.AmountMinor, x.Currency, x.BankName, x.Edrpou, x.Iban, x.Purpose, x.Document, x.BankId, x.Error, x.Duplicate,
             x.DuplicateNote, x.TransferAccountId?.Value,
-            x.TransferAccountId is { } other ? names.Account(other) : null, counterparty, x.CategoryId?.Value,
+            x.TransferAccountId is { } other ? names.Account(other) : null, counterparty,
+            FinanceLegalEntityResponse.From(x.LegalEntity), x.CategoryId?.Value,
             root?.Id.Value, root?.Name, category is { IsRoot: false } ? category.Name : null, x.OneoffName, x.Description,
             x.Comment, x.Excluded, x.State, x.WillBook, x.TransactionId?.Value, x.TransferId?.Value);
     }

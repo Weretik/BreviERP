@@ -14,4 +14,10 @@ public static class CustomerChangeActions
     public const string FileRemoved = "FileRemoved";
     public const string NoteChanged = "NoteChanged";
     public const string NoteRemoved = "NoteRemoved";
+    public const string LegalEntityAdded = "LegalEntityAdded";
+    public const string LegalEntityChanged = "LegalEntityChanged";
+    public const string LegalEntityRemoved = "LegalEntityRemoved";
+    public const string AliasAdded = "AliasAdded";
+    public const string AliasChanged = "AliasChanged";
+    public const string AliasRemoved = "AliasRemoved";
 }

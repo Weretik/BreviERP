@@ -31,9 +31,6 @@ public interface ICustomerDirectory
     /// </summary>
     Task<IReadOnlyList<string>?> FindPhoneNumbersAsync(Guid publicId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<CustomerInfo>> FindByTaxIdsAsync(IReadOnlyCollection<string> taxIds,
-        CancellationToken cancellationToken);
-
     /// <summary>The active, not merged client with this public id (a КП, task or embroidery picks it); null otherwise.</summary>
     Task<CustomerRef?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken);
 
@@ -43,7 +40,8 @@ public interface ICustomerDirectory
 
     /// <summary>
     /// What other modules may have stored for a client card: the client and every client merged into it, by internal
-    /// id, public id and trimmed name (CARD-001 R-04). Null when there is no such card.
+    /// id, public id and trimmed name (CARD-001 R-04), with its legal entities and alternative names that no other card
+    /// has (CP-004 R-04). Null when there is no such card.
     /// </summary>
     Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken);
 }

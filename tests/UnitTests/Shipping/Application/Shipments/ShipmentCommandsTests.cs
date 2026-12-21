@@ -3,7 +3,7 @@ using Shipping.Application.Features.Shipments.Queries.GetCustomerShipments;
 using Shipping.Domain.Shipments.Tracking;
 using static UnitTests.Shipping.Application.ShippingTestHarness;
 
-namespace UnitTests.Shipping.Application;
+namespace UnitTests.Shipping.Application.Shipments;
 
 /// <summary>«Відправки»: a waybill of a client with a copy of the address (SHP-001 R-03..R-05).</summary>
 public sealed class ShipmentCommandsTests

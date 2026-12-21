@@ -58,6 +58,11 @@ internal sealed class FakeDealCustomerLookup : IDealCustomerLookup
     public Task<DealCustomerMatch?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Active.TryGetValue(publicId, out var name) ? new DealCustomerMatch(publicId, name) : null);
 
+    public Dictionary<Guid, List<DealLegalEntityMatch>> LegalEntities { get; } = [];
+
+    public Task<DealLegalEntityMatch?> FindLegalEntityAsync(Guid customerId, Guid legalEntityId, CancellationToken cancellationToken) =>
+        Task.FromResult(LegalEntities.GetValueOrDefault(customerId)?.SingleOrDefault(x => x.Id == legalEntityId));
+
     public Task<DealCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Links.TryGetValue(publicId, out var link) ? link : null);
 }

@@ -1,6 +1,7 @@
 using BuildingBlocks.Domain;
 using BuildingBlocks.Infrastructure.Database;
 using Deals.Domain.Deals;
+using Deals.Domain.Deals.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,6 +17,8 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Title).HasMaxLength(Deal.TitleMaxLength).IsRequired();
         builder.Property(x => x.CustomerName).HasMaxLength(Deal.NameMaxLength);
+        builder.Property(x => x.LegalEntityName).HasMaxLength(DealLegalEntity.NameMaxLength);
+        builder.Property(x => x.LegalEntityTaxCode).HasMaxLength(DealLegalEntity.TaxCodeMaxLength);
         builder.Property(x => x.ResponsibleName).HasMaxLength(Deal.NameMaxLength);
         builder.Property(x => x.FunnelName).HasMaxLength(Deal.NameMaxLength);
         builder.Property(x => x.StageName).HasMaxLength(Deal.NameMaxLength);
@@ -44,7 +47,8 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
         builder.HasIndex(x => new { x.StageName, x.OpenedAt }).IsDescending(false, true);
         builder.HasIndex(x => new { x.CustomerPublicId, x.OpenedAt }).IsDescending(false, true);
         builder.HasIndex(x => x.ResponsibleUserId);
-        // Database rules 2.1: every word of the search on the trigram-indexed title and client name.
-        builder.HasSearchText(nameof(Deal.Title), nameof(Deal.CustomerName));
+        // Database rules 2.1: every word of the search on the trigram-indexed title, client and legal entity.
+        builder.HasSearchText(nameof(Deal.Title), nameof(Deal.CustomerName), nameof(Deal.LegalEntityName),
+            nameof(Deal.LegalEntityTaxCode));
     }
 }

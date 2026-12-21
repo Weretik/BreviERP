@@ -1,7 +1,7 @@
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.ExternalIdentities;
-using Counterparties.Domain.Customers.Identifiers;
+using Counterparties.Domain.Customers.LegalEntities;
 using BuildingBlocks.Domain.Identifiers.People;
 using Counterparties.Application.Features.Customers.Shared.Mapping;
 using Counterparties.Application.Features.Customers.Shared.Responsibles;
@@ -23,9 +23,13 @@ public sealed class ReviseCustomerHandler(ICustomerMutationStore store, Customer
             if (profile is { IsFailure: true }) return profile.Error!.ToResult<CustomerDetail>();
             var responsible = await responsibles.ResolveAsync(command.Input.Responsible, customer, ct);
             if (responsible is { IsFailure: true }) return responsible.Error!.ToResult<CustomerDetail>();
+            var oldCode = customer.TaxIdentity;
             var revised = customer.Revise(command.Actor.Author, command.ExpectedRevision, command.Input.Kind, command.Input.DisplayName,
                 command.Input.LegalName, command.Input.TaxIdentity, command.Active, profile?.Value, responsible?.Value);
             if (revised.IsFailure) return revised.Error!.ToResult<CustomerDetail>();
+            if (customer.TaxIdentity is { } code && code != oldCode
+                && await session.FindTaxCodeHolderAsync(code, customer.PublicId, ct) is { } holder)
+                return LegalEntityErrors.TaxCodeTaken(code, holder).ToResult<CustomerDetail>();
             foreach (var input in command.Input.ExternalIdentities)
             {
                 var identity = CustomerExternalIdentity.Create(input.Source, input.Type, input.ExternalId);

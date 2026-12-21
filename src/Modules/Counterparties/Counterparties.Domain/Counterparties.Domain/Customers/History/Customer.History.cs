@@ -32,6 +32,15 @@ public sealed partial class Customer
     private void RecordFile(ChangeAuthor author, string action, string fileName, DateTimeOffset now) =>
         _changes.Add(CustomerChange.Of(author, action, fileName, [], now));
 
+    /// <summary>A legal entity or an alternative name (CP-004): the history line, «Журнал дій» and a new revision.</summary>
+    private void RecordName(ChangeAuthor author, string action, string name, IReadOnlyList<CustomerFieldChange> changes,
+        DateTimeOffset now)
+    {
+        Raise(new CustomerNameChanged(this, action, name));
+        _changes.Add(CustomerChange.Of(author, action, name, changes, now));
+        Touch();
+    }
+
     private void RecordMerge(ChangeAuthor author, string action, string otherName) =>
         _changes.Add(CustomerChange.Of(author, action, otherName, [], DateTimeOffset.UtcNow));
 }

@@ -21,6 +21,7 @@ internal sealed class CustomerKeepinSyncStore(CounterpartiesDbContext db, IEnume
             .Include(x => x.Contacts).ThenInclude(x => x.Channels)
             .Include(x => x.ExternalIdentities)
             .Include(x => x.Notes)
+            .Include(x => x.LegalEntities)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
@@ -37,8 +38,8 @@ internal sealed class CustomerKeepinSyncStore(CounterpartiesDbContext db, IEnume
     public void Add(Customer customer) => db.Customers.Add(customer);
 
     /// <summary>
-    /// Contacts and identities use restrict delete, so they go first; channels cascade with contacts, notes and history
-    /// lines with the client.
+    /// Contacts and identities use restrict delete, so they go first; channels cascade with contacts, notes, history
+    /// lines, legal entities and alternative names with the client.
     /// </summary>
     public void Remove(Customer customer)
     {

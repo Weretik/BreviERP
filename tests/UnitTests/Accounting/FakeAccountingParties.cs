@@ -20,6 +20,12 @@ internal sealed class FakeAccountingParties : IAccountingCustomerReader, IAccoun
         Task.FromResult<IReadOnlyList<AccountingParty>>(
             Clients.Where(x => ids.Contains(Guid.Parse(x.Id))).ToList());
 
+    /// <summary>Clients merged into another one: the merged client and the card it belongs to now.</summary>
+    public List<(Guid Merged, Guid Card)> Merged { get; } = [];
+
+    public Task<IReadOnlyList<Guid>> FindCardIdsAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Guid>>([id, .. Merged.Where(x => x.Card == id).Select(x => x.Merged)]);
+
     public Task<IReadOnlyList<AccountingParty>> FindByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AccountingParty>>(
@@ -29,6 +35,13 @@ internal sealed class FakeAccountingParties : IAccountingCustomerReader, IAccoun
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AccountingParty>>(
             Clients.Where(x => x.Active && taxIds.Contains(x.TaxId)).ToList());
+
+    public List<(Guid Client, AccountingLegalEntity Entity)> LegalEntities { get; } = [];
+
+    public Task<AccountingLegalEntity?> FindLegalEntityAsync(Guid customerId, Guid legalEntityId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(LegalEntities.Where(x => x.Client == customerId && x.Entity.Id == legalEntityId)
+            .Select(x => x.Entity).SingleOrDefault());
 
     public Task<IReadOnlyList<AccountingParty>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AccountingParty>>(Suppliers);

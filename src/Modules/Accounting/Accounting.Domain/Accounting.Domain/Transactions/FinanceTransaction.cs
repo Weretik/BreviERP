@@ -7,6 +7,7 @@ using Accounting.Domain.Ledger;
 using Accounting.Domain.Movements;
 using Accounting.Domain.Statements;
 using BuildingBlocks.Domain.Entity;
+using BuildingBlocks.Domain.Identifiers.People;
 
 namespace Accounting.Domain.Transactions;
 
@@ -43,6 +44,14 @@ public sealed class FinanceTransaction : IAggregateRoot
     public CounterpartyLink? Counterparty =>
         CounterpartyKind is { } kind && CounterpartyId is { } id ? new CounterpartyLink(kind, id) : null;
 
+    /// <summary>The client's legal entity that paid or was paid, as it was when chosen (CP-004 R-05).</summary>
+    public CustomerLegalEntityId? LegalEntityId { get; private set; }
+    public string? LegalEntityName { get; private set; }
+    public string? LegalEntityTaxCode { get; private set; }
+
+    public CounterpartyLegalEntity? LegalEntity =>
+        CounterpartyLegalEntity.FromStored(LegalEntityId, LegalEntityName, LegalEntityTaxCode);
+
     /// <summary>A name typed for this operation only; it does not create a counterparty.</summary>
     public string OneoffName { get; private set; } = null!;
 
@@ -70,7 +79,7 @@ public sealed class FinanceTransaction : IAggregateRoot
     public string BankPurpose { get; private set; } = string.Empty;
 
     public FinanceTransactionDetails Details => new(Date, Type, AccountId, AmountMinor, CategoryId,
-        Counterparty, OneoffName, Description, Comment);
+        Counterparty, OneoffName, Description, Comment) { LegalEntityId = LegalEntityId };
 
     /// <summary>
     /// A hand-made operation; <paramref name="account"/>, <paramref name="category"/> and <paramref name="counterparty"/>
@@ -94,6 +103,8 @@ public sealed class FinanceTransaction : IAggregateRoot
             CreatedAt = now,
             UpdatedAt = now,
         };
+        if (details.LegalEntityId != counterparty?.LegalEntity?.Id)
+            throw new InvalidOperationException("The legal entity must be the one named in the details.");
         var check = DomainResult.Combine(transaction.Check(details, account, category, isNew: true),
             transaction.CheckCounterparty(details.Counterparty, counterparty, isNew: true));
         if (check.IsFailure) return check.Error!;
@@ -205,7 +216,7 @@ public sealed class FinanceTransaction : IAggregateRoot
         if (category is not null && transaction.CheckCategory(category, type, keeps: true) is { IsFailure: true } bad)
             return bad.Error!;
         transaction.CategoryId = category?.Id;
-        transaction.SetCounterparty(counterparty?.Link, counterparty is null ? line.OneoffName : string.Empty);
+        transaction.SetCounterparty(counterparty?.Link, line.LegalEntity, counterparty is null ? line.OneoffName : string.Empty);
         transaction.Verification = VerificationOf(transaction.CategoryId, counterparty);
         return transaction;
     }
@@ -219,6 +230,8 @@ public sealed class FinanceTransaction : IAggregateRoot
             return AccountingErrors.Rule("Accounting.Transaction.Source",
                 "Банківську операцію змінюють окремою формою; дата, рахунок і сума в ній захищені.");
         if (details == Details) return false;
+        if (details.LegalEntityId != counterparty?.LegalEntity?.Id)
+            throw new InvalidOperationException("The legal entity must be the one named in the details.");
         var check = DomainResult.Combine(Check(details, account, category, isNew: false),
             CheckCounterparty(details.Counterparty, counterparty, isNew: false));
         if (check.IsFailure) return check.Error!;
@@ -246,11 +259,12 @@ public sealed class FinanceTransaction : IAggregateRoot
         if (counterparty is { Verified: false })
             return AccountingErrors.Rule("Accounting.Transaction.Review",
                 $"Спершу підтвердіть контрагента «{counterparty.Name}» у «Контрагенти».");
-        if (category.Id == CategoryId && link == Counterparty && oneoff == OneoffName
+        if (category.Id == CategoryId && link == Counterparty
+            && counterparty?.LegalEntity?.Id == LegalEntityId && oneoff == OneoffName
             && Verification == VerificationStatus.Verified) return false;
 
         CategoryId = category.Id;
-        SetCounterparty(link, oneoff);
+        SetCounterparty(link, counterparty?.LegalEntity, oneoff);
         Verification = VerificationOf(CategoryId, counterparty);
         Touch(now);
         return true;
@@ -264,7 +278,7 @@ public sealed class FinanceTransaction : IAggregateRoot
     {
         if (Counterparty is null || Counterparty.Kind != Counterparties.CounterpartyKind.Financial)
             throw new InvalidOperationException("Only an operation with a finance counterparty follows it.");
-        SetCounterparty(counterparty.Link, string.Empty);
+        SetCounterparty(counterparty.Link, null, string.Empty);
         if (Status == MovementStatus.Active) Verification = VerificationOf(CategoryId, counterparty);
     }
 
@@ -284,7 +298,7 @@ public sealed class FinanceTransaction : IAggregateRoot
     public DomainResult PromoteOneoff(CounterpartyState counterparty, DateTimeOffset now)
     {
         if (OneoffToPromote() is { IsFailure: true } cannot) return cannot.WithoutValue();
-        SetCounterparty(counterparty.Link, string.Empty);
+        SetCounterparty(counterparty.Link, null, string.Empty);
         Verification = VerificationOf(CategoryId, counterparty);
         Touch(now);
         return DomainResult.Success();
@@ -347,6 +361,8 @@ public sealed class FinanceTransaction : IAggregateRoot
     {
         if (counterparty?.Link != link)
             throw new InvalidOperationException("The counterparty must be the one named in the details.");
+        if (counterparty is { LegalEntity: not null, Link.Kind: not Counterparties.CounterpartyKind.Client })
+            return CounterpartyLegalEntity.NotFound();
         if (counterparty is { Active: false } && (isNew || link != Counterparty))
             return AccountingErrors.Rule("Accounting.Transaction.Counterparty",
                 $"Контрагент «{counterparty.Name}» в архіві. Оберіть іншого.");
@@ -358,10 +374,13 @@ public sealed class FinanceTransaction : IAggregateRoot
         : counterparty is { Verified: false } ? VerificationStatus.NeedsCounterpartyReview
         : VerificationStatus.Verified;
 
-    private void SetCounterparty(CounterpartyLink? link, string oneoffName)
+    private void SetCounterparty(CounterpartyLink? link, CounterpartyLegalEntity? legalEntity, string oneoffName)
     {
         CounterpartyKind = link?.Kind;
         CounterpartyId = link?.Id;
+        LegalEntityId = legalEntity?.Id;
+        LegalEntityName = legalEntity?.Name;
+        LegalEntityTaxCode = legalEntity?.TaxCode;
         OneoffName = oneoffName;
     }
 
@@ -373,7 +392,7 @@ public sealed class FinanceTransaction : IAggregateRoot
         Currency = account.Currency;
         AmountMinor = details.AmountMinor;
         CategoryId = details.CategoryId;
-        SetCounterparty(details.Counterparty, details.OneoffName);
+        SetCounterparty(details.Counterparty, counterparty?.LegalEntity, details.OneoffName);
         Description = details.Description;
         Comment = details.Comment;
         Verification = VerificationOf(CategoryId, counterparty);

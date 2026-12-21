@@ -3,6 +3,7 @@ using Accounting.Domain.Categories;
 using Accounting.Domain.Counterparties;
 using Accounting.Domain.Ledger;
 using Accounting.Domain.Statements;
+using BuildingBlocks.Domain.Identifiers.People;
 
 namespace Accounting.Application.Features.Statements.Shared;
 
@@ -19,6 +20,7 @@ internal sealed record BankParty(CounterpartyState State, FinanceCategory? AutoC
 internal sealed class BankParties
 {
     private readonly Dictionary<string, BankParty> byCode = [];
+    private readonly HashSet<string> ambiguous = [];
     private readonly Dictionary<string, BankParty> byIban = [];
     private readonly Dictionary<string, BankParty> byName = [];
 
@@ -38,8 +40,10 @@ internal sealed class BankParties
         var codes = lines.Select(x => x.Edrpou).Where(x => x.Length > 0).Distinct().ToList();
         foreach (var x in financial.Where(x => x.Edrpou.Length > 0)) result.byCode.TryAdd(x.Edrpou, Of(x));
         if (codes.Count > 0)
-            foreach (var client in await customers.FindByTaxIdsAsync(codes, cancellationToken))
-                result.byCode.TryAdd(client.TaxId.Trim(), External(CounterpartyKind.Client, client));
+            foreach (var owners in (await customers.FindByTaxIdsAsync(codes, cancellationToken)).GroupBy(x => x.TaxId.Trim()))
+                if (owners.DistinctBy(x => x.Id).Count() == 1)
+                    result.byCode.TryAdd(owners.Key, External(CounterpartyKind.Client, owners.First()));
+                else if (!result.byCode.ContainsKey(owners.Key)) result.ambiguous.Add(owners.Key);
         if (codes.Count > 0)
             foreach (var supplier in (await suppliers.ListAsync(cancellationToken)).Where(x => x.Active && x.TaxId.Length > 0))
                 result.byCode.TryAdd(supplier.TaxId.Trim(), External(CounterpartyKind.Supplier, supplier));
@@ -52,13 +56,22 @@ internal sealed class BankParties
     }
 
     /// <summary>By ЄДРПОУ, then IBAN, then the bank name (or, in a card statement without one, the description).</summary>
-    public BankParty? Find(BankStatementLine line) =>
+    public BankParty? Find(BankStatementLine line) => IsAmbiguous(line) ? null :
         (line.Edrpou.Length > 0 ? byCode.GetValueOrDefault(line.Edrpou) : null)
         ?? (line.Iban.Length > 0 ? byIban.GetValueOrDefault(line.Iban) : null)
         ?? byName.GetValueOrDefault(Key(line.BankName.Length > 0 ? line.BankName : line.Purpose));
 
+    /// <summary>The code belongs to several clients (old duplicate cards): a person must choose (CP-004 R-04).</summary>
+    public bool IsAmbiguous(BankStatementLine line) => ambiguous.Contains(line.Edrpou);
+
     private static BankParty External(CounterpartyKind kind, AccountingParty party) =>
-        new(new CounterpartyState(CounterpartyLink.Of(kind, party.Id).Value, party.Name, party.Active, Verified: true), null);
+        new(new CounterpartyState(CounterpartyLink.Of(kind, party.Id).Value, party.Name, party.Active, Verified: true)
+        {
+            LegalEntity = party.LegalEntity is { } x
+                          && CounterpartyLegalEntity.Create(new CustomerLegalEntityId(x.Id), x.Name, x.TaxCode) is { IsSuccess: true } entity
+                ? entity.Value
+                : null,
+        }, null);
 
     private static string Key(string text) => FinanceText.Name(text).ToLowerInvariant();
 }

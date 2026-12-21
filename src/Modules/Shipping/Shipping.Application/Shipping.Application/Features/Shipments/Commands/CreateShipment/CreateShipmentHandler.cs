@@ -32,10 +32,14 @@ public sealed class CreateShipmentHandler(
         if (details.IsFailure) return details.Error!.ToResult<ShipmentDto>();
         var address = await ShipmentAddresses.PickAsync(db, customer.Id, input.AddressId, cancellationToken);
         if (address.IsFailure) return address.Error!.ToResult<ShipmentDto>();
+        var legalEntity = await ShipmentLegalEntities.PickAsync(customers, customer.Id, input.LegalEntityId, null,
+            cancellationToken);
+        if (legalEntity.IsFailure) return legalEntity.Error!.ToResult<ShipmentDto>();
         if (await shipments.WaybillTakenAsync(waybill.Value.Value, null, cancellationToken))
             return ShipmentErrors.WaybillTaken.ToResult<ShipmentDto>();
 
-        var shipment = Shipment.Create(customer.Id, waybill.Value, details.Value, address.Value, request, now);
+        var shipment = Shipment.Create(customer.Id, waybill.Value, details.Value, address.Value, request, now,
+            legalEntity.Value);
         shipments.Add(shipment);
         try
         {

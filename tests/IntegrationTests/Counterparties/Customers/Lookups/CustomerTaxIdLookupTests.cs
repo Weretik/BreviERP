@@ -2,7 +2,6 @@ using Counterparties.Domain.Customers.History;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
-using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByTaxIds;
 using Counterparties.Infrastructure.Persistence.Repositories.Customers;
 
@@ -15,7 +14,7 @@ public sealed class CustomerTaxIdLookupTests : CounterpartiesDatabaseFixture
     [Test]
     public async Task Only_active_clients_with_one_of_the_codes_are_found()
     {
-        Guid wanted;
+        Guid wanted, entity;
         await using (var db = Context())
         {
             var first = Customer.Create("organization", "ТОВ «Агро»", null, "12345678", new UserId(1)).Value;
@@ -25,12 +24,16 @@ public sealed class CustomerTaxIdLookupTests : CounterpartiesDatabaseFixture
             db.Customers.AddRange(first, archived, other);
             await db.SaveChangesAsync();
             wanted = first.PublicId;
+            entity = first.LegalEntities.Single().Id.Value;
         }
 
         await using var read = Context();
         var rows = await new GetCustomersByTaxIdsHandler(new CustomerReadRepository(read))
             .Handle(new GetCustomersByTaxIdsQuery(["12345678", "87654321", "99999999"]), default);
 
-        Assert.That(rows, Is.EqualTo(new[] { new CustomerLookup(wanted, "ТОВ «Агро»", "12345678", true) }));
+        Assert.That(rows, Is.EqualTo(new[]
+        {
+            new CustomerTaxIdMatch(wanted, "ТОВ «Агро»", true, entity, "ТОВ «Агро»", "12345678")
+        }));
     }
 }
