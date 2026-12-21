@@ -5,6 +5,7 @@ namespace Warehouse.Application.Features.Stock.Commands.CreateFabricIssue;
 /// <param name="ExpectedVersion">The pair version the form showed; null skips the check.</param>
 /// <param name="PlanFabricCode">With <paramref name="PlanColorKey"/>: the planned part this line is for; null for additional.</param>
 /// <param name="Layer">Role of an additional line: Upper, Lining, Insulation or Fleece; null when unknown.</param>
+/// <param name="UsedOn">«Фактична витрата»: the day this fabric was really used; null takes the issue date.</param>
 public sealed record FabricIssueLineInput(
     string FabricCode,
     string Color,
@@ -13,4 +14,5 @@ public sealed record FabricIssueLineInput(
     string? PlanFabricCode,
     string? PlanColorKey,
     string? Layer,
-    string? Note);
+    string? Note,
+    DateOnly? UsedOn = null);

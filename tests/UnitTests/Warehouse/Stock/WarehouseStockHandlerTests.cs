@@ -28,7 +28,7 @@ public sealed class WarehouseStockHandlerTests
     private static readonly WarehouseActor Manager = new(2, false, true, false);
     private static readonly WarehouseActor Chief = new(4, false, false, true);
     private static readonly ProductionActor OrderManager = new(2, false, true, false);
-    private static readonly DateOnly Day = new(2026, 11, 4);
+    internal static readonly DateOnly Day = new(2026, 11, 4);
 
     [Test]
     public async Task Receipt_and_reversal_keep_before_change_after()
