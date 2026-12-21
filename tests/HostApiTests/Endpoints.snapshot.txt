@@ -90,6 +90,7 @@ GET api/content/seo-settings | getSiteSeoSettings | policy:access:content-seo-se
 GET api/content/site-pages | getSitePages | policy:access:content-site-pages
 GET api/content/works | getSiteWorks | policy:access:content-works
 GET api/counterparties/customers | getCounterpartyCustomers | policy:access:counterparties
+GET api/counterparties/customers/responsibles | getCounterpartyCustomerResponsibles | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid}/files | getCounterpartyCustomerFiles | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid}/files/{fileId:guid}/content | getCounterpartyCustomerFileContent | policy:access:counterparties,rate-limit:Upload
