@@ -20,4 +20,19 @@ public sealed class CustomerInputValidationTests
         var command = new SaveCustomerContactCommand(Guid.NewGuid(), null, 1, new ContactInput("Synthetic", null, true, false, [null!]), Guid.NewGuid(), new CustomerActor(17, false));
         Assert.That(new SaveCustomerContactValidator().Validate(command).IsValid, Is.False);
     }
+
+    [TestCase("багато", false)]
+    [TestCase("100–40", false)]
+    [TestCase("40–100", true)]
+    [TestCase(null, true)]
+    public void The_employee_count_is_a_number_or_a_range_in_Ukrainian(string? employees, bool valid)
+    {
+        var command = new CreateCustomerCommand(new CustomerInput("organization", "Папір-Мал ТОВ", null, null, [],
+            new CustomerProfileInput("Виробництво паперу", employees)), Guid.NewGuid(), new CustomerActor(17, false));
+
+        var result = new CreateCustomerValidator().Validate(command);
+
+        Assert.That(result.IsValid, Is.EqualTo(valid));
+        if (!valid) Assert.That(result.Errors.Single().ErrorMessage, Does.StartWith("Кількість працівників"));
+    }
 }

@@ -8,6 +8,7 @@ namespace Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmCl
 /// <param name="CreatedAt">When the client was created in KeepinCRM; null when the answer has no such field (CP-002 R-01).</param>
 /// <param name="Contacts">Its contact persons; null when the answer has no contacts field, so none are retired.</param>
 /// <param name="Notes">Its comment, notes and extra fields (CP-002 R-03).</param>
+/// <param name="Profile">Its «Вид діяльності» and «Кількість працівників»; null when it has neither field (CP-002 R-09).</param>
 public sealed record KeepinCrmClientSnapshot(
     string KeepinCrmId,
     string? Company,
@@ -17,4 +18,5 @@ public sealed record KeepinCrmClientSnapshot(
     bool Archived,
     DateTimeOffset? CreatedAt = null,
     IReadOnlyList<KeepinCrmContactSnapshot>? Contacts = null,
-    IReadOnlyList<KeepinCrmNoteSnapshot>? Notes = null);
+    IReadOnlyList<KeepinCrmNoteSnapshot>? Notes = null,
+    KeepinCrmClientProfile? Profile = null);
