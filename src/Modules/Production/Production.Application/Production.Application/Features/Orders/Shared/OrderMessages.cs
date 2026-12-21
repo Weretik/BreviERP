@@ -4,6 +4,8 @@ internal static class OrderMessages
 {
     public const string NotFound = "Завдання не знайдено.";
     public const string QuoteNotFound = "КП не знайдено або воно не ваше.";
+    public const string CustomerRequired = "Оберіть клієнта зі списку контрагентів.";
+    public const string CustomerNotFound = "Оберіть клієнта зі списку контрагентів: цієї картки немає або вона не використовується.";
     public const string QuoteNotForWorkshop = "Передати в цех можна лише КП під запит.";
     public const string QuoteItemNotFound = "Позиції або варіанту тканини немає в цьому КП.";
     public const string CannotCreate = "Створювати завдання може менеджер або адміністратор.";

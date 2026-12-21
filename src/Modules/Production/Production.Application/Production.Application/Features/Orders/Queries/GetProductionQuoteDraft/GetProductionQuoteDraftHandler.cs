@@ -10,7 +10,8 @@ namespace Production.Application.Features.Orders.Queries.GetProductionQuoteDraft
 
 public sealed class GetProductionQuoteDraftHandler(
     Abstractions.Sales.IProductionQuoteReader quotes, QuoteItemResolver resolver,
-    Abstractions.Sales.IProductionEmbroideryReader embroideries, Abstractions.Sales.IProductionModelReader models)
+    Abstractions.Sales.IProductionEmbroideryReader embroideries, Abstractions.Sales.IProductionModelReader models,
+    Abstractions.Sales.IProductionCustomerReader customers)
     : IQueryHandler<GetProductionQuoteDraftQuery, Result<ProductionQuoteDraftResponse>>
 {
     public async ValueTask<Result<ProductionQuoteDraftResponse>> Handle(GetProductionQuoteDraftQuery query,
@@ -42,7 +43,11 @@ public sealed class GetProductionQuoteDraftHandler(
         var embroidery = rows.Where(x => calculations.ContainsKey(x.CalculationId))
             .Select(x => new ProductionQuoteDraftEmbroidery(x.QuoteItemId, calculations[x.CalculationId].ToChoice()))
             .ToArray();
+        var card = quote.CustomerPublicId is { } publicId
+            ? await customers.FindActiveAsync(publicId, cancellationToken)
+            : null;
         return Result.Success(new ProductionQuoteDraftResponse(quote.Id, quote.Number, quote.ClientName,
-            quote.ResponsibleName, items, embroidery, query.Actor.SeesSewingRate));
+            quote.ResponsibleName, items, embroidery, query.Actor.SeesSewingRate,
+            card is null ? null : new ProductionQuoteDraftCustomer(card.PublicId, card.Name)));
     }
 }

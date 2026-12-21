@@ -72,7 +72,8 @@ public sealed class ProductionOrderNumberTests
     private static Task<Result<ProductionOrderResponse>> CreateIn(ProductionTestHarness workshop,
         ProductionDbContext db, CreateProductionOrderInput input) =>
         new CreateProductionOrderHandler(db, workshop.Quotes, workshop.Staff, workshop.Resolver(), workshop.Cards(),
-            workshop.EmbroideryLinks(), workshop.Colors(), workshop.Time).Handle(new(Manager, input), CancellationToken.None)
+            workshop.EmbroideryLinks(), workshop.Colors(), workshop.Time, new OrderCustomers(workshop.Customers, workshop.QuoteLinker))
+            .Handle(new(Manager, input), CancellationToken.None)
             .AsTask();
 
     /// <summary>Another manager's create saves first, between the press's number and its save.</summary>

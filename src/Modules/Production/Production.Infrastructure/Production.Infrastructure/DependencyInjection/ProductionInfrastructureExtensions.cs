@@ -49,6 +49,7 @@ public static class ProductionInfrastructureExtensions
         services.AddOutboxHandler<SendProductionOrderTelegramOutboxHandler>();
         services.AddScoped<QuoteItemResolver>();
         services.AddScoped<OrderCards>();
+        services.AddScoped<Production.Application.Features.Orders.Commands.CreateProductionOrder.OrderCustomers>();
         services.AddScoped<Production.Application.Features.Orders.Shared.Items.ItemDescriptions>();
         services.AddScoped<Production.Application.Features.Orders.Queries.GetProductionEmbroideries.EmbroideryLinks>();
         services.AddScoped<OrderTracking>();
@@ -81,6 +82,7 @@ public static class ProductionInfrastructureExtensions
         services.AddScoped<IProductionQuoteReader, ProductionQuoteReader>();
         services.AddScoped<IProductionEmbroideryReader, ProductionEmbroideryReader>();
         services.AddScoped<IProductionCustomerReader, ProductionCustomerReader>();
+        services.AddScoped<IProductionQuoteLinker, ProductionQuoteLinker>();
 
         // Ports that Crm declares in its Contracts and Production implements (ADR-0019).
         services.AddScoped<IQuoteOrderLinks, QuoteOrderLinks>();
