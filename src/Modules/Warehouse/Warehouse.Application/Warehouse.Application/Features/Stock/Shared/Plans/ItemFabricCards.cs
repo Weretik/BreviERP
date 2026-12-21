@@ -1,6 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.Orders;
 using Warehouse.Application.Abstractions;
 using Warehouse.Domain.Stock;
+using Warehouse.Domain.Stock.Movements;
 using Warehouse.Domain.Stock.Plans;
 using Warehouse.Application.Features.Stock.Shared.Issues;
 using Warehouse.Application.Features.Stock.Shared.Operations;
@@ -21,7 +22,7 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
         var planned = ItemPlans.Apply(item, plan);
         var parts = await reservations.ItemAsync(item, cancellationToken);
         var issues = await db.FabricIssues.AsNoTracking().Include(x => x.Lines).ThenInclude(x => x.Movements)
-            .Where(x => x.ItemId == new ProductionItemId(item.ItemId)).OrderByDescending(x => x.Id).ToListAsync(cancellationToken);
+            .ThenInclude(x => x.Stock).Where(x => x.ItemId == new ProductionItemId(item.ItemId)).OrderByDescending(x => x.Id).ToListAsync(cancellationToken);
         var codes = parts.SelectMany(x => FabricAliases.Members(x.Part.FabricCode)).Distinct().ToArray();
         var lines = codes.Length == 0
             ? []
@@ -62,7 +63,11 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
         x.CreatedAt, x.IsReversed, x.ReversedAt, x.ReversedByName, x.ReverseReason, x.IssuedQuantity, Comparison(x),
         x.Lines.OrderBy(l => l.Id).Select(l => new FabricIssueLineResponse(l.Id, l.Purpose.ToString(), l.PlanFabricCode,
             l.PlanColorKey, l.PlannedMeters, l.StockId.Value, l.FabricCode, l.FabricName, l.Color, l.Meters, l.CoveredMeters,
-            l.Layer?.ToString(), l.Note, l.IsVoided)).ToList());
+            l.Layer?.ToString(), l.Note, l.IsVoided, l.Movements.OrderBy(m => m.Id.Value).Select(Map).ToList())).ToList());
+
+    private static FabricIssueMovementResponse Map(FabricMovement x) => new(x.Id.Value, x.StockId.Value, x.Revision,
+        x.OperationDate, x.Stock.FabricCode, x.Stock.FabricName, x.Stock.Color, -x.Delta, x.Note, x.CreatedByName,
+        x.CreatedAt, x.IsVoided, x.CanRevise);
 
     /// <summary>Plan and fact by planned part: the plan once, the metres of every line of the part summed.</summary>
     public static IReadOnlyList<FabricIssueComparisonResponse> Comparison(FabricIssue issue)

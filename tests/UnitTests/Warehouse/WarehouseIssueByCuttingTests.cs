@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using BuildingBlocks.Domain.Identifiers.People;
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
@@ -191,6 +192,88 @@ public sealed class WarehouseIssueByCuttingTests
     }
 
     [Test]
+    public async Task Actual_usage_spends_the_chosen_pairs_on_their_own_days_and_keeps_the_plan()
+    {
+        using var workshop = Workshop();
+        await Receive(workshop, Chief, "Opening", 20m, date: Day.AddDays(-10));
+        await Receive(workshop, Chief, "Opening", 10m, "Сірий", date: Day.AddDays(-10));
+        await Receive(workshop, Chief, "Opening", 5m, "Жовтий", date: Day.AddDays(-10));
+        var (orderId, itemId, version) = await Order(workshop);
+        var before = await Card(workshop, orderId, itemId);
+
+        // «Фактична витрата» without a cut count: the planned pair, another grey instead of it, and fabric above the plan.
+        var used = await Use(workshop, orderId, itemId, version,
+            L("темно-сірий", "Темно-сірий", 3m) with { UsedOn = Day.AddDays(-2) },
+            L("темно-сірий", "Сірий", 2m) with { UsedOn = Day.AddDays(-1) },
+            L(null, "Жовтий", 1.5m));
+        var stock = await List(workshop, Chief);
+
+        Assert.That(used.IsSuccess, Is.True, string.Join("; ", used.ValidationErrors.Select(x => x.ErrorMessage)));
+        var issue = used.Value.Issues.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue.IssuedQuantity, Is.Null, "actual usage asks for no cut count");
+            Assert.That(issue.Lines.Select(x => x.Purpose), Is.EqualTo(new[] { "Planned", "Replacement", "Additional" }));
+            Assert.That(issue.Lines.SelectMany(x => x.Movements).Select(x => x.OperationDate),
+                Is.EqualTo(new[] { Day.AddDays(-2), Day.AddDays(-1), Day }), "each row keeps its own day");
+            Assert.That(issue.Lines.SelectMany(x => x.Movements).Select(x => (x.Color, x.Meters)),
+                Is.EqualTo(new[] { ("Темно-сірий", 3m), ("Сірий", 2m), ("Жовтий", 1.5m) }));
+            Assert.That(issue.Lines.SelectMany(x => x.Movements).All(x => x.Id > 0 && !x.IsVoided), Is.True);
+            Assert.That(used.Value.Plan.Select(x => (x.ColorKey, x.Planned)),
+                Is.EqualTo(before.Plan.Select(x => (x.ColorKey, x.Planned))), "the plan stays as it was");
+            Assert.That((Pair(stock, "Темно-сірий").Meters, Pair(stock, "Сірий").Meters, Pair(stock, "Жовтий").Meters),
+                Is.EqualTo((17m, 8m, 3.5m)));
+        });
+    }
+
+    [Test]
+    public async Task Correcting_an_actual_usage_row_changes_the_same_movement_and_spends_nothing_twice()
+    {
+        using var workshop = Workshop();
+        await Receive(workshop, Chief, "Opening", 20m, date: Day.AddDays(-10));
+        var (orderId, itemId, version) = await Order(workshop);
+        var operationId = Guid.NewGuid();
+        var used = await Use(workshop, orderId, itemId, version, operationId, L("темно-сірий", "Темно-сірий", 4m));
+        var repeat = await Use(workshop, orderId, itemId, version, operationId, L("темно-сірий", "Темно-сірий", 4m));
+        var movement = used.Value.Issues.Single().Lines.Single().Movements.Single();
+        var row = await IssueRow(workshop, itemId);
+
+        var edited = await Edit(workshop, row, 5m, date: Day.AddDays(-3));
+        var card = await Card(workshop, orderId, itemId);
+        var stock = await List(workshop, Chief);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(repeat.IsSuccess, Is.True, "a lost answer is replayed");
+            Assert.That(row.Id, Is.EqualTo(movement.Id));
+            Assert.That(edited.IsSuccess, Is.True, string.Join("; ", edited.ValidationErrors.Select(x => x.ErrorMessage)));
+            var after = card.Issues.Single().Lines.Single().Movements.Single();
+            Assert.That((after.Id, after.Meters, after.OperationDate, after.Revision),
+                Is.EqualTo((movement.Id, 5m, Day.AddDays(-3), 1)));
+            Assert.That(Pair(stock, "Темно-сірий").Meters, Is.EqualTo(15m), "20 − 5, not 20 − 4 − 5");
+        });
+    }
+
+    [Test]
+    public async Task A_cut_count_when_given_must_be_positive()
+    {
+        var validator = new CreateFabricIssueValidator();
+        CreateFabricIssueCommand Command(int? cut, DateOnly? usedOn = null) => new(Chief, 1, 1,
+            new(Guid.NewGuid(), 1, 0, Day, cut, null, [L("темно-сірий", "Темно-сірий", 1m) with { UsedOn = usedOn }]));
+
+        var withoutCount = await validator.ValidateAsync(Command(null));
+        var zero = await validator.ValidateAsync(Command(0));
+        var ancient = await validator.ValidateAsync(Command(null, new DateOnly(1800, 1, 1)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withoutCount.IsValid, Is.True, string.Join("; ", withoutCount.Errors));
+            Assert.That(zero.IsValid, Is.False);
+            Assert.That(ancient.Errors.Select(x => x.PropertyName), Has.Some.Contains("UsedOn"));
+        });
+    }
+
+    [Test]
     public void The_plan_of_a_cut_is_rounded_half_up_to_hundredths()
     {
         Assert.Multiple(() =>
@@ -199,6 +282,22 @@ public sealed class WarehouseIssueByCuttingTests
             Assert.That(global::Warehouse.Domain.Stock.Plans.FabricItemPlan.ComparisonPlan(6.6m, 1, 3), Is.EqualTo(2.2m));
             Assert.That(global::Warehouse.Domain.Stock.Plans.FabricItemPlan.ComparisonPlan(0.25m, 1, 2), Is.EqualTo(0.13m));
         });
+    }
+
+    private static Task<Result<ProductionItemFabricResponse>> Use(WarehouseTestHarness workshop, int orderId, int itemId,
+        int version, params FabricIssueLineInput[] lines) => Use(workshop, orderId, itemId, version, Guid.NewGuid(), lines);
+
+    /// <summary>«Фактична витрата»: rows without a cut count, each on its own day.</summary>
+    private static async Task<Result<ProductionItemFabricResponse>> Use(WarehouseTestHarness workshop, int orderId,
+        int itemId, int version, Guid operationId, params FabricIssueLineInput[] lines)
+    {
+        workshop.Db.ChangeTracker.Clear();
+        var plan = await workshop.Db.FabricItemPlans.AsNoTracking().Where(x => x.ItemId == new ProductionItemId(itemId))
+            .Select(x => x.Version).SingleOrDefaultAsync();
+        return await new CreateFabricIssueHandler(workshop.Production, workshop.Db, workshop.StockChanges(),
+                workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.ItemFabric(), workshop.History())
+            .Handle(new(Chief, orderId, itemId, new(operationId, version, plan, Day, null, null, lines)),
+                CancellationToken.None);
     }
 
     private static async Task<(int OrderId, int ItemId, int Version)> Order(WarehouseTestHarness workshop)

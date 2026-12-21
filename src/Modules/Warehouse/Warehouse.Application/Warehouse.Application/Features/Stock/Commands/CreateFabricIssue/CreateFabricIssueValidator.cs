@@ -19,7 +19,8 @@ public sealed class CreateFabricIssueValidator : AbstractValidator<CreateFabricI
             RuleFor(x => x.Input.OrderVersion).GreaterThan(0);
             RuleFor(x => x.Input.PlanVersion).GreaterThanOrEqualTo(0);
             RuleFor(x => x.Input.IssuedOn).OperationDate();
-            RuleFor(x => x.Input.IssuedQuantity).GreaterThan(0).WithMessage(StockMessages.IssuedQuantity);
+            RuleFor(x => x.Input.IssuedQuantity).GreaterThan(0).When(x => x.Input.IssuedQuantity is not null)
+                .WithMessage(StockMessages.IssuedQuantity);
             RuleFor(x => x.Input.Note).MaximumLength(FabricIssue.NoteMaxLength);
             RuleFor(x => x.Input.Lines).NotNull().Must(x => x.Count is > 0 and <= FabricIssue.MaxLines)
                 .WithMessage("Додайте від 1 до 20 рядків видачі.");
@@ -36,6 +37,8 @@ public sealed class CreateFabricIssueValidator : AbstractValidator<CreateFabricI
                 line.RuleFor(x => x.Layer).Must(x => x is null || Enum.TryParse<FabricLayer>(x, out var l) && Enum.IsDefined(l))
                     .WithMessage(StockMessages.Layer);
                 line.RuleFor(x => x.Note).MaximumLength(FabricIssueLine.NoteMaxLength);
+                line.RuleFor(x => x.UsedOn!.Value).OperationDate().OverridePropertyName(nameof(FabricIssueLineInput.UsedOn))
+                    .When(x => x.UsedOn is not null);
             }).When(x => x.Input.Lines is not null);
         });
     }
