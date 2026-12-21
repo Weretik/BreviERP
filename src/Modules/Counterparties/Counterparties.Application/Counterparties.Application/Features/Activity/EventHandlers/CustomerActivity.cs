@@ -29,6 +29,7 @@ public sealed class CustomerActivity : IActivityDescriber
         .Add("ЄДРПОУ / ІПН", before.TaxIdentity, after.TaxIdentity)
         .Add("Вид діяльності", before.ActivityType, after.ActivityType)
         .Add("Кількість працівників", before.EmployeeCount, after.EmployeeCount)
+        .Add("Відповідальний менеджер", before.ResponsibleName, after.ResponsibleName)
         .Add("Активний", before.Active, after.Active);
 
     private static string Kind(string kind) => kind == "person" ? "Фізична особа" : "Організація";

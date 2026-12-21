@@ -6,7 +6,8 @@ namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 
 /// <summary>
 /// «Вид діяльності» and «Кількість працівників» among a client's <c>custom_fields</c> (a list of <c>{name, value}</c>
-/// or a map), found by the name in Ukrainian or Russian; a range such as «40–100» is kept as written (CP-002 R-09).
+/// or a map), found by the name in Ukrainian or Russian; a range such as «40–100» is kept as written (CP-002 R-09); and
+/// the client's main responsible (CP-002 R-10).
 /// </summary>
 internal static class KeepinCrmProfileFields
 {
@@ -26,6 +27,10 @@ internal static class KeepinCrmProfileFields
 
         return activity is null && employees is null ? null : new KeepinCrmClientProfile(activity, employees);
     }
+
+    /// <summary>The name of the client's <c>main_responsible</c>; null when it has none (CP-002 R-10).</summary>
+    public static string? Responsible(JsonObject row) =>
+        row["main_responsible"] is JsonObject responsible ? First(responsible, "name", "full_name") : null;
 
     private static IEnumerable<(string Name, string Value)> Fields(JsonNode? fields)
     {

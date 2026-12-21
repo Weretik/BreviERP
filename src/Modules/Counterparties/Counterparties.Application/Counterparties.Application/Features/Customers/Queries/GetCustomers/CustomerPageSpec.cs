@@ -23,6 +23,7 @@ public sealed class CustomerPageSpec : Specification<Customer, CustomerSummary>
                 .Select(i => i.ExternalId).FirstOrDefault(),
             x.Contacts.Where(c => c.Active).OrderByDescending(c => c.IsPrimary).Select(c => c.Name).FirstOrDefault(),
             x.Contacts.Where(c => c.Active).SelectMany(c => c.Channels).Where(v => v.Kind == "phone").Select(v => v.Value).ToList(),
-            x.KeepinSyncedAt, x.ActivityType, x.EmployeeCount.HasValue ? x.EmployeeCount.Value.Value : null));
+            x.KeepinSyncedAt, x.ActivityType, x.EmployeeCount.HasValue ? x.EmployeeCount.Value.Value : null,
+            x.ResponsibleName));
     }
 }

@@ -1,3 +1,6 @@
+using Counterparties.Application.Abstractions.Customers.Staff;
+using Counterparties.Application.Features.Customers.Shared.Responsibles;
+using Counterparties.Infrastructure.Adapters.Identity;
 using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Infrastructure.Database;
 using BuildingBlocks.Infrastructure.DomainEvents;
@@ -49,6 +52,8 @@ public static class CounterpartiesInfrastructureExtensions
         services.AddScoped<ICustomerFileStore, CustomerFileStore>();
         services.AddScoped<ICustomerFileReadRepository, CustomerFileReadRepository>();
         services.AddScoped<ICustomerFileStorage, CustomerFileStorage>();
+        services.AddScoped<ICustomerStaffLookup, CustomerStaffLookup>();
+        services.AddScoped<CustomerResponsibleChoice>();
         services.AddScoped<SupplierRepository>();
         services.AddScoped<ISupplierRepository>(provider => provider.GetRequiredService<SupplierRepository>());
         services.AddScoped<ISupplierReadRepository>(provider => provider.GetRequiredService<SupplierRepository>());

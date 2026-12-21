@@ -13723,6 +13723,31 @@
         }
       }
     },
+    "/api/counterparties/customers/responsibles": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "List possible client responsibles",
+        "description": "Active Brevi staff with the role Manager or Admin, by name, for «Відповідальний менеджер» of a client.",
+        "operationId": "getCounterpartyCustomerResponsibles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerStaffMember"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/counterparties/customers/{customerId}": {
       "get": {
         "tags": [
@@ -24036,7 +24061,9 @@
           "externalIdentities",
           "createdAt",
           "activityType",
-          "employeeCount"
+          "employeeCount",
+          "responsibleUserId",
+          "responsibleName"
         ],
         "type": "object",
         "properties": {
@@ -24106,6 +24133,19 @@
             ]
           },
           "employeeCount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "responsibleName": {
             "type": [
               "null",
               "string"
@@ -24222,6 +24262,16 @@
               },
               {
                 "$ref": "#/components/schemas/CustomerProfileInput"
+              }
+            ]
+          },
+          "responsible": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerResponsibleInput"
               }
             ]
           }
@@ -24366,6 +24416,21 @@
           }
         }
       },
+      "CustomerResponsibleInput": {
+        "required": [
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CustomerSettlementResponse": {
         "required": [
           "startDate",
@@ -24415,6 +24480,22 @@
           }
         }
       },
+      "CustomerStaffMember": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CustomerSummary": {
         "required": [
           "publicId",
@@ -24431,7 +24512,8 @@
           "phones",
           "keepinSyncedAt",
           "activityType",
-          "employeeCount"
+          "employeeCount",
+          "responsibleName"
         ],
         "type": "object",
         "properties": {
@@ -24507,6 +24589,12 @@
             ]
           },
           "employeeCount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleName": {
             "type": [
               "null",
               "string"

@@ -17,4 +17,4 @@ public sealed record CustomersMerged(Customer Survivor, string MergedName) : IDo
 
 /// <summary>The client details an edit can change, kept to show what changed in «Журнал дій».</summary>
 public sealed record CustomerSnapshot(string Kind, string DisplayName, string? LegalName, string? TaxIdentity,
-    bool Active, string? ActivityType = null, string? EmployeeCount = null);
+    bool Active, string? ActivityType = null, string? EmployeeCount = null, string? ResponsibleName = null);

@@ -1,3 +1,4 @@
+using Counterparties.Application.Abstractions.Customers.Staff;
 using Ardalis.Result;
 using BuildingBlocks.Application.KeepinCrm;
 using Counterparties.Application.Abstractions.Customers;
@@ -33,7 +34,8 @@ public sealed class KeepinCrmCounterpartySyncLockTests
 
     private SyncKeepinCrmClientsHandler Clients(IKeepinCrmReadLock readLock) =>
         new(new KeepinCrmClientSync(_clients.Object, Mock.Of<ICustomerKeepinSyncStore>(),
-            new KeepinCrmClientSyncSettings(new UserId(1)), TimeProvider.System,
+            new KeepinCrmClientSyncSettings(new UserId(1)),
+            Mock.Of<ICustomerStaffLookup>(), TimeProvider.System,
             new BuildingBlocks.Infrastructure.DomainEvents.DomainEventSuppression(),
             NullLogger<KeepinCrmClientSync>.Instance), readLock);
 

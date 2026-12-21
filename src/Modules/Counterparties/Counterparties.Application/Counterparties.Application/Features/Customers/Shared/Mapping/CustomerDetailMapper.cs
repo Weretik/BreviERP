@@ -13,6 +13,7 @@ public static class CustomerDetailMapper
             x.PublicId, x.Name, x.Position, x.Active, x.IsPrimary,
             x.Channels.Select(c => new ContactChannelView(c.Kind, c.Value)).ToArray())).ToArray(),
         customer.ExternalIdentities.Select(x => new ExternalIdentityView(x.Source, x.Type, x.ExternalId)).ToArray(),
-        customer.CreatedAt, customer.ActivityType, customer.EmployeeCount?.Value);
+        customer.CreatedAt, customer.ActivityType, customer.EmployeeCount?.Value, customer.ResponsibleUserId?.Value,
+        customer.ResponsibleName);
 
 }
