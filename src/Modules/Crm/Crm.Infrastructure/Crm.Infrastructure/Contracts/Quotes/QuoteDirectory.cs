@@ -32,7 +32,8 @@ internal sealed class QuoteDirectory(ISender sender, ICustomerDirectory customer
             ? await customers.FindInternalIdAsync(publicId, cancellationToken)
             : null;
         return new QuoteInfo(quote.Id, quote.Number, quote.Kind, quote.CompanyName, quote.InternalName,
-            customerId, quote.Responsible.UserId, quote.Responsible.Name, quote.Items.Select(Item).ToArray());
+            customerId, quote.Responsible.UserId, quote.Responsible.Name, quote.Items.Select(Item).ToArray(),
+            quote.CustomerPublicId);
     }
 
     public async Task<IReadOnlyList<string>> NumbersForCustomersAsync(IReadOnlyCollection<Guid> customerPublicIds,

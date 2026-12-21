@@ -7,8 +7,10 @@ public sealed record QuoteReader(int UserId, bool CanSeeAll);
 public sealed record QuoteSummaryInfo(long Id, string Number, string Kind, string? CompanyName, string InternalName,
     string ResponsibleName, DateTimeOffset? LastSentAt);
 
+/// <param name="CustomerPublicId">The client card of the КП; null for a client typed by hand.</param>
 public sealed record QuoteInfo(long Id, string Number, string Kind, string? CompanyName, string InternalName,
-    long? CustomerId, int ResponsibleUserId, string ResponsibleName, IReadOnlyList<QuoteItemInfo> Items);
+    long? CustomerId, int ResponsibleUserId, string ResponsibleName, IReadOnlyList<QuoteItemInfo> Items,
+    Guid? CustomerPublicId = null);
 
 /// <param name="Kind">Sewing, CustomSewing, Ppe, Embroidery or another item kind.</param>
 public sealed record QuoteItemInfo(long Id, string Kind, int? ProductId, string? Code, string Name,

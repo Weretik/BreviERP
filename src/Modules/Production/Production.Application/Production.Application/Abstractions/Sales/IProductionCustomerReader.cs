@@ -12,7 +12,13 @@ public interface IProductionCustomerReader
     /// name and a КП number (CARD-001 R-04). Null when there is no such card.
     /// </summary>
     Task<ProductionCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken);
+
+    /// <summary>The active, not merged client card a new order picks (таблиця п.63); null otherwise.</summary>
+    Task<ProductionCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken);
 }
+
+/// <summary>A client card: the internal id an order stores, its public id and its current name.</summary>
+public sealed record ProductionCustomer(long Id, Guid PublicId, string Name);
 
 public sealed record ProductionCustomerLink(
     IReadOnlyList<long> CustomerIds,

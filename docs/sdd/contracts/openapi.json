@@ -23274,7 +23274,7 @@
         "required": [
           "requestId",
           "quoteId",
-          "clientName",
+          "customerPublicId",
           "orderDate",
           "comment",
           "priceTier",
@@ -23290,8 +23290,9 @@
             "type": "integer",
             "format": "int64"
           },
-          "clientName": {
-            "type": "string"
+          "customerPublicId": {
+            "type": "string",
+            "format": "uuid"
           },
           "orderDate": {
             "type": "string",
@@ -39675,6 +39676,22 @@
           }
         }
       },
+      "ProductionQuoteDraftCustomer": {
+        "required": [
+          "publicId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ProductionQuoteDraftEmbroidery": {
         "required": [
           "quoteItemId",
@@ -39846,7 +39863,8 @@
           "managerName",
           "items",
           "embroideries",
-          "seesSewingRate"
+          "seesSewingRate",
+          "customer"
         ],
         "type": "object",
         "properties": {
@@ -39877,6 +39895,16 @@
           },
           "seesSewingRate": {
             "type": "boolean"
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductionQuoteDraftCustomer"
+              }
+            ]
           }
         }
       },

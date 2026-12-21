@@ -19,10 +19,11 @@ public sealed record ProductionQuoteSummary(
     long Id, string Number, string ClientName, string ResponsibleName, DateTimeOffset? LastSentAt);
 
 /// <param name="ForWorkshop">Only a КП «під запит» goes to the workshop; «для знайомства» does not.</param>
+/// <param name="CustomerPublicId">The client card of the КП; null for a client typed by hand.</param>
 public sealed record ProductionQuote(
     long Id, string Number, bool ForWorkshop, string ClientName, long? CustomerId, int ResponsibleUserId,
     string ResponsibleName, IReadOnlyList<ProductionQuoteItem> Items,
-    IReadOnlyList<ProductionQuoteEmbroidery>? Embroideries = null);
+    IReadOnlyList<ProductionQuoteEmbroidery>? Embroideries = null, Guid? CustomerPublicId = null);
 
 /// <summary>An «Вишивка» row of the КП: the saved calculation it was added from.</summary>
 public sealed record ProductionQuoteEmbroidery(long QuoteItemId, long CalculationId, string Name);

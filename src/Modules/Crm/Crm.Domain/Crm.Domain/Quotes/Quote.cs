@@ -230,6 +230,26 @@ public sealed class Quote : DomainEventSource, IAggregateRoot
         return DomainResult.Success();
     }
 
+    /// <summary>
+    /// A production order made from this КП picked a client card (таблиця п.63): the КП takes the same card and its name
+    /// as the client and the company; the recipient, items, prices and quantities stay. False when it already names them.
+    /// </summary>
+    public bool LinkCustomer(QuoteCustomer customer, string customerName, QuotePerson by, DateTimeOffset now)
+    {
+        var name = customerName.Trim();
+        if (name.Length > QuoteLimits.NameMaxLength) name = name[..QuoteLimits.NameMaxLength].TrimEnd();
+        if (Customer == customer && InternalName == name && CompanyName == name) return false;
+        Remember();
+        var before = CompanyName ?? InternalName;
+        CustomerId = customer.Id;
+        CustomerPublicId = customer.PublicId;
+        InternalName = name;
+        CompanyName = name;
+        Touch(now);
+        Record(QuoteEventKind.Saved, by, $"Клієнт із завдання в цех: {before} → {name}", now);
+        return true;
+    }
+
     /// <summary>Appends one item after the others («Додати в КП»).</summary>
     public DomainResult AddItem(QuoteItem item, DateTimeOffset now)
     {

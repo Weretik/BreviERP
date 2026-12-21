@@ -8,6 +8,7 @@ using Production.Application.Features.Orders.Commands.CreateProductionOrder;
 using Production.Application.Features.Orders.Commands.DeleteProductionOrder;
 using Production.Application.Features.Orders.Commands.ImportProductionOrders;
 using Production.Application.Features.Orders.Commands.UpdateProductionOrder;
+using Production.Application.Features.Orders.Queries.GetProductionQuoteDraft.Results;
 using Production.Application.Features.Orders.Queries.GetProductionEmbroideries;
 using Production.Application.Features.Orders.Queries.GetProductionOrder;
 using Production.Application.Features.Orders.Queries.GetProductionOrderHistory;
@@ -56,6 +57,68 @@ public sealed class ProductionOrderHandlerTests
             Assert.That(result.Value.Items[0].SewingRate, Is.Null, "a manager never sees the rate");
             Assert.That(result.Value.Items[0].ReportUnitPrice, Is.Null, "only Admin sees КП prices");
         });
+    }
+
+    [Test]
+    public async Task An_order_needs_an_active_client_card()
+    {
+        using var workshop = Workshop();
+
+        var result = await Create(workshop, Manager, Input() with { CustomerPublicId = Guid.NewGuid() });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+            Assert.That(result.ValidationErrors.Single().ErrorMessage, Does.Contain("Оберіть клієнта"));
+            Assert.That(workshop.Db.Orders.Count(), Is.Zero);
+            Assert.That(workshop.QuoteLinker.Links, Is.Empty);
+        });
+        Assert.That(new CreateProductionOrderValidator().Validate(new CreateProductionOrderCommand(Manager,
+            Input() with { CustomerPublicId = Guid.Empty })).Errors.Single().ErrorMessage, Does.Contain("Оберіть клієнта"));
+    }
+
+    [Test]
+    public async Task A_quote_typed_by_hand_is_linked_to_the_chosen_card_and_the_order_takes_its_name()
+    {
+        using var workshop = Workshop();
+        var agro = Guid.NewGuid();
+        workshop.Customers.Active[agro] = new ProductionCustomer(42, agro, "ТОВ «Агро»");
+        workshop.Quotes.Quotes[0] = workshop.Quotes.Quotes[0] with { ClientName = "агро вручну", CustomerId = null, CustomerPublicId = null };
+
+        var result = await Create(workshop, Manager, Input() with { CustomerPublicId = agro });
+
+        Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
+        var order = await workshop.Db.Orders.SingleAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That((order.ClientName, order.CustomerId?.Value), Is.EqualTo(("ТОВ «Агро»", (long?)42)));
+            Assert.That(workshop.QuoteLinker.Links, Is.EqualTo(new[] { (10L, agro) }));
+        });
+    }
+
+    [Test]
+    public async Task The_quote_of_the_same_card_and_name_is_left_as_it_is()
+    {
+        using var workshop = Workshop();
+
+        var result = await Create(workshop, Manager, Input());
+
+        Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
+        Assert.That(workshop.QuoteLinker.Links, Is.Empty);
+    }
+
+    [Test]
+    public async Task No_order_is_saved_when_the_quote_cannot_be_linked()
+    {
+        using var workshop = Workshop();
+        var agro = Guid.NewGuid();
+        workshop.Customers.Active[agro] = new ProductionCustomer(42, agro, "ТОВ «Агро»");
+        workshop.QuoteLinker.Refusal = Result.Conflict("КП змінили в іншому вікні. Оновіть сторінку.");
+
+        var result = await Create(workshop, Manager, Input() with { CustomerPublicId = agro });
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        Assert.That(workshop.Db.Orders.Count(), Is.Zero);
     }
 
     [Test]
@@ -151,7 +214,7 @@ public sealed class ProductionOrderHandlerTests
     {
         using var workshop = Workshop();
         var handler = new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
-            workshop.Embroideries, workshop.Models);
+            workshop.Embroideries, workshop.Models, workshop.Customers);
 
         var admin = await handler.Handle(new(Admin, 10), CancellationToken.None);
         var manager = await handler.Handle(new(Manager, 10), CancellationToken.None);
@@ -161,7 +224,21 @@ public sealed class ProductionOrderHandlerTests
             Assert.That(admin.Value.Items.Single().Options.Single().SewingRate, Is.EqualTo(343.25m));
             Assert.That(manager.Value.Items.Single().Options.Single().SewingRate, Is.Null);
             Assert.That(manager.Value.Items.Single().Norm!.TwoColorsMain, Is.EqualTo(2.2m));
+            Assert.That(manager.Value.Customer, Is.EqualTo(new ProductionQuoteDraftCustomer(Geofizyka, "Геофізика")),
+                "the card of the КП is picked in the form (таблиця п.63)");
         });
+    }
+
+    [Test]
+    public async Task Draft_of_a_quote_typed_by_hand_has_no_card_to_pick()
+    {
+        using var workshop = Workshop();
+        workshop.Quotes.Quotes[0] = workshop.Quotes.Quotes[0] with { CustomerId = null, CustomerPublicId = null };
+
+        var draft = await new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
+            workshop.Embroideries, workshop.Models, workshop.Customers).Handle(new(Manager, 10), CancellationToken.None);
+
+        Assert.That((draft.Value.Customer, draft.Value.ClientName), Is.EqualTo(((ProductionQuoteDraftCustomer?)null, "Геофізика")));
     }
 
     [Test]
@@ -183,7 +260,7 @@ public sealed class ProductionOrderHandlerTests
         };
 
         var draft = await new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
-            workshop.Embroideries, workshop.Models).Handle(new(Manager, 10), CancellationToken.None);
+            workshop.Embroideries, workshop.Models, workshop.Customers).Handle(new(Manager, 10), CancellationToken.None);
 
         Assert.That(draft.Value.Items.Single().Options.Single().Layers.Select(x => (x.Purpose, x.Code, x.PerItem)),
             Is.EqualTo(new[] { ("Підкладка", (string?)"FAB-040", 1.9m), ("Утеплювач", "FAB-077", 3.5m) }));
@@ -522,7 +599,7 @@ public sealed class ProductionOrderHandlerTests
         };
 
         var draft = await new GetProductionQuoteDraftHandler(workshop.Quotes, workshop.Resolver(),
-            workshop.Embroideries, workshop.Models).Handle(new(Manager, 10), CancellationToken.None);
+            workshop.Embroideries, workshop.Models, workshop.Customers).Handle(new(Manager, 10), CancellationToken.None);
 
         Assert.That(draft.Value.Embroideries.Select(x => (x.QuoteItemId, x.Calculation.Number)),
             Is.EqualTo(new[] { (101L, "ВШ-0042") }));
@@ -547,7 +624,8 @@ public sealed class ProductionOrderHandlerTests
         [
             new ProductionQuoteItem(100, 5, "MOD-052", "Куртка «Віол»",
                 [new ProductionQuoteOption(1000, 77, 23, "Грета", 1800m, 1500m, 1300m)])
-        ]));
+        ], CustomerPublicId: Geofizyka));
+        workshop.Customers.Active[Geofizyka] = new ProductionCustomer(9, Geofizyka, "Геофізика");
         return workshop;
     }
 
@@ -555,13 +633,17 @@ public sealed class ProductionOrderHandlerTests
         "Темно-сірий", ["Червоний"], null, "Світловідбивна стрічка", null,
         [new ItemApplicationInput("Embroidery", "Спина", "Логотип", "Помаранчевий")]);
 
-    internal static CreateProductionOrderInput Input() => new(Guid.NewGuid(), 10, "Геофізика",
+    /// <summary>The client card of the КП in <see cref="Workshop"/>.</summary>
+    internal static readonly Guid Geofizyka = Guid.Parse("5b1f0c3e-7a2d-4c11-9f0e-2d3c4b5a6f70");
+
+    internal static CreateProductionOrderInput Input() => new(Guid.NewGuid(), 10, Geofizyka,
         new DateOnly(2026, 11, 4), null, "Wholesale", [new CreateProductionItemInput(100, 1000, Details(3))]);
 
     internal static Task<Result<ProductionOrderResponse>> Create(ProductionTestHarness workshop, ProductionActor actor,
         CreateProductionOrderInput input) =>
         new CreateProductionOrderHandler(workshop.Db, workshop.Quotes, workshop.Staff, workshop.Resolver(),
-            workshop.Cards(), workshop.EmbroideryLinks(), workshop.Colors(), workshop.Time).Handle(new(actor, input), CancellationToken.None).AsTask();
+            workshop.Cards(), workshop.EmbroideryLinks(), workshop.Colors(), workshop.Time,
+            new OrderCustomers(workshop.Customers, workshop.QuoteLinker)).Handle(new(actor, input), CancellationToken.None).AsTask();
 
     private static ProductionOrderImportRow Row(string id, int number, string status, string client) => new(id, number,
         "27-10-2026", client, "anastasia@brevi.ua", "Анастасія", status, new DateOnly(2026, 10, 9), null,

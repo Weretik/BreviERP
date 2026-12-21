@@ -149,6 +149,30 @@ public sealed class QuoteRulesTests
     }
 
     [Test]
+    public void A_production_order_links_the_quote_to_the_chosen_card_and_its_name()
+    {
+        var by = new QuotePerson(new UserId(1), "Олена");
+        var quote = Quote.Create(new QuoteNumber(2026, 12, 3), QuoteKind.Request, by,
+            new QuoteHeader("Геофізика вручну", null, "Іван", "Геофізика вручну", null, null), [], DateTimeOffset.UnixEpoch).Value;
+        var version = quote.Version;
+
+        var changed = quote.LinkCustomer(ClientSeven, "ТОВ «Геофізика»", by, DateTimeOffset.UnixEpoch);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(changed, Is.True);
+            Assert.That(quote.Customer, Is.EqualTo(ClientSeven));
+            Assert.That((quote.InternalName, quote.CompanyName), Is.EqualTo(("ТОВ «Геофізика»", "ТОВ «Геофізика»")));
+            Assert.That(quote.RecipientName, Is.EqualTo("Іван"), "the recipient stays");
+            Assert.That(quote.Version, Is.EqualTo(version + 1));
+            Assert.That(quote.NewEvents.Last().Details, Does.Contain("Геофізика вручну → ТОВ «Геофізика»"));
+        });
+        Assert.That(quote.LinkCustomer(ClientSeven, "ТОВ «Геофізика»", by, DateTimeOffset.UnixEpoch), Is.False,
+            "the same card again changes nothing");
+        Assert.That(quote.Version, Is.EqualTo(version + 1));
+    }
+
+    [Test]
     public void CopyKeepsManualPricesAndCompositionButNotTheStatus()
     {
         var option = QuoteItemOption.Create(0, null, new FabricId(5), "Саржа", null, true, new QuotePrice(100m, 120m, true),

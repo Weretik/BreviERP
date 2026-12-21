@@ -27,7 +27,8 @@ internal sealed class ProductionQuoteReader(IQuoteReader quotes) : IProductionQu
             quote.CompanyName ?? quote.InternalName, quote.CustomerId, quote.ResponsibleUserId, quote.ResponsibleName,
             quote.Items.Where(IsSewn).Select(Item).ToArray(),
             quote.Items.Where(x => x is { Kind: "Embroidery", EmbroideryCalculationId: not null })
-                .Select(x => new ProductionQuoteEmbroidery(x.Id, x.EmbroideryCalculationId!.Value, x.Name)).ToArray());
+                .Select(x => new ProductionQuoteEmbroidery(x.Id, x.EmbroideryCalculationId!.Value, x.Name)).ToArray(),
+            quote.CustomerPublicId);
     }
 
     private static bool IsSewn(QuoteItemInfo item) => item.Kind is "Sewing" or "CustomSewing";
