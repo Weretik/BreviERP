@@ -106,6 +106,7 @@ public static class CrmInfrastructureExtensions
 
         // Crm.Contracts for other modules.
         services.AddScoped<IQuoteReader, QuoteDirectory>();
+        services.AddScoped<IQuoteCustomerLinks, QuoteCustomerLinks>();
         services.AddScoped<IEmbroideryCalculationReader, EmbroideryCalculationReader>();
 
         // Ports that Media declares in its Contracts and Crm implements (ADR-0019).

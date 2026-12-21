@@ -11,6 +11,11 @@ internal sealed class ProductionCustomerReader(ICustomerDirectory customers, IQu
     public Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         customers.FindInternalIdAsync(publicId, cancellationToken);
 
+    public async Task<ProductionCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
+        await customers.FindActiveAsync(publicId, cancellationToken) is { } found
+            ? new ProductionCustomer(found.Id, found.PublicId, found.DisplayName)
+            : null;
+
     public async Task<ProductionCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken)
     {
         if (await customers.FindLinkKeysAsync(publicId, cancellationToken) is not { } keys) return null;

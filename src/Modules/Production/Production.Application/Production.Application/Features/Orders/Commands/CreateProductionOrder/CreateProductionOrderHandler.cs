@@ -21,7 +21,7 @@ namespace Production.Application.Features.Orders.Commands.CreateProductionOrder;
 
 public sealed class CreateProductionOrderHandler(
     IProductionDbContext db, IProductionQuoteReader quotes, IProductionStaffReader staff, QuoteItemResolver resolver,
-    OrderCards cards, EmbroideryLinks embroidery, ProductionColors colors, TimeProvider clock)
+    OrderCards cards, EmbroideryLinks embroidery, ProductionColors colors, TimeProvider clock, OrderCustomers customers)
     : ICommandHandler<CreateProductionOrderCommand, Result<ProductionOrderResponse>>
 {
     public async ValueTask<Result<ProductionOrderResponse>> Handle(CreateProductionOrderCommand command,
@@ -44,6 +44,9 @@ public sealed class CreateProductionOrderHandler(
         if (!quote.ForWorkshop) return Result<ProductionOrderResponse>.Conflict(OrderMessages.QuoteNotForWorkshop);
         if (input.Items.Select(x => x.QuoteOptionId).Distinct().Count() != input.Items.Count)
             return Result<ProductionOrderResponse>.Invalid(new ValidationError(OrderMessages.DuplicateItem));
+
+        var customer = await customers.FindAsync(input.CustomerPublicId, cancellationToken);
+        if (!customer.IsSuccess) return Result<ProductionOrderResponse>.Invalid(customer.ValidationErrors.ToArray());
 
         var actorName = await OrderActors.NameAsync(staff, actor.UserId, cancellationToken);
         if (actorName is null) return Result<ProductionOrderResponse>.Forbidden(OrderMessages.ActorUnknown);
@@ -79,10 +82,13 @@ public sealed class CreateProductionOrderHandler(
 
         var now = clock.GetUtcNow();
         var created = ProductionOrder.Create(await OrderNumbers.NextAsync(db, cancellationToken),
-            new OrderOrigin(new QuoteId(quote.Id), quote.Number, CustomerId.FromNullable(quote.CustomerId), new UserId(quote.ResponsibleUserId), quote.ResponsibleName,
+            new OrderOrigin(new QuoteId(quote.Id), quote.Number, new CustomerId(customer.Value.Id), new UserId(quote.ResponsibleUserId), quote.ResponsibleName,
                 request),
-            new OrderHeader(input.ClientName, input.OrderDate, input.Comment), tier, items, actorName, now);
+            new OrderHeader(customer.Value.Name, input.OrderDate, input.Comment), tier, items, actorName, now);
         if (created.IsFailure) return created.Error!.ToResult<ProductionOrderResponse>();
+        // Таблиця п.63: the КП names the same card as the order; a refusal leaves both the КП and the order unsaved.
+        var linked = await customers.LinkQuoteAsync(actor.QuoteReader, quote, customer.Value, cancellationToken);
+        if (!linked.IsSuccess) return OrderCustomers.Failure<ProductionOrderResponse>(linked);
         var order = created.Value;
         order.Record("Створено", $"З КП {quote.Number}", actorName, now);
         // No delivery row yet: a missing row reads as «Не надіслано», and «Надіслати в цех» creates it.

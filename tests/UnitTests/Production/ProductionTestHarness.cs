@@ -1,3 +1,4 @@
+using Ardalis.Result;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -73,6 +74,21 @@ internal sealed class FakeProductionEmbroideryReader : IProductionEmbroideryRead
             .Where(x => ids.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value));
 }
 
+/// <summary>КП linked to a client card by a new order; a test may make Crm refuse.</summary>
+internal sealed class FakeProductionQuoteLinker : IProductionQuoteLinker
+{
+    public List<(long QuoteId, Guid CustomerPublicId)> Links { get; } = [];
+    public Result? Refusal { get; set; }
+
+    public Task<Result> LinkCustomerAsync(ProductionQuoteReaderActor actor, long quoteId, Guid customerPublicId,
+        CancellationToken cancellationToken)
+    {
+        if (Refusal is { } refusal) return Task.FromResult(refusal);
+        Links.Add((quoteId, customerPublicId));
+        return Task.FromResult(Result.Success());
+    }
+}
+
 /// <summary>Crm clients by public id; a test adds the ones its orders use.</summary>
 internal sealed class FakeProductionCustomerReader : IProductionCustomerReader
 {
@@ -83,6 +99,12 @@ internal sealed class FakeProductionCustomerReader : IProductionCustomerReader
 
     public Task<long?> FindInternalIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Ids.TryGetValue(publicId, out var id) ? id : (long?)null);
+
+    /// <summary>Active client cards a new order may pick.</summary>
+    public Dictionary<Guid, ProductionCustomer> Active { get; } = [];
+
+    public Task<ProductionCustomer?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
+        Task.FromResult(Active.GetValueOrDefault(publicId));
 
     public Task<ProductionCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken)
     {
@@ -215,6 +237,7 @@ internal sealed class ProductionTestHarness : IDisposable
     public FakeProductionFabricReader Fabrics { get; } = new();
     public FakeProductionEmbroideryReader Embroideries { get; } = new();
     public FakeProductionCustomerReader Customers { get; } = new();
+    public FakeProductionQuoteLinker QuoteLinker { get; } = new();
     public FakeProductionColorReader ColorList { get; } = new();
     public FakeProductionStaffReader Staff { get; } = new();
     public IProductionStockReader Stock { get; set; } = new EmptyProductionStockReader();

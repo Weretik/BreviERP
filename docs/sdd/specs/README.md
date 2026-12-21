@@ -77,6 +77,7 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Warehouse | [008 «Залишки» booking, free metres, latest movement](warehouse/008-stock-booking-columns/README.md) | implemented 2026-11-12 |
 | Warehouse | [009 «Що замовити» due dates and supplier](warehouse/009-to-order-dates/README.md) | implemented 2026-11-12 |
 | Warehouse | [010 «Звіти» periods and the split of issues](warehouse/010-report-periods/README.md) | implemented 2026-11-12 |
+| Warehouse | [011 «Фактична витрата» of a task item](warehouse/011-actual-usage/README.md) | implemented 2026-12-21 |
 | Ai | [001 «Налаштування ШІ»](ai/001-ai-settings/README.md) | implemented 2026-11-05 |
 | Accounting | [001 «Бухгалтерія»](accounting/001-finance/README.md) | stages 1–3 implemented 2026-11-05 |
 | Accounting | [002 Client debts from the start date (REC-001)](accounting/002-customer-receivables-start/README.md) | implemented 2026-12-20; Admin in brevi-web |

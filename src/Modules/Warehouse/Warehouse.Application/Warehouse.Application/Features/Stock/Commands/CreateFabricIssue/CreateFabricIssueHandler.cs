@@ -81,16 +81,18 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
             return Invalid($"Lines[{shortage.Index}]", StockMessages.Shortage(shortage.Asked - shortage.Held, shortage.Held));
 
         var target = item.Target;
-        var issue = FabricIssue.Create(target, input.IssuedOn, input.Note, actorName, now, issuedQuantity: input.IssuedQuantity,
+        var cut = input.IssuedQuantity ?? plan.Quantity;
+        var issuedOn = input.Lines.Select(x => x.UsedOn ?? input.IssuedOn).Min();
+        var issue = FabricIssue.Create(target, issuedOn, input.Note, actorName, now, issuedQuantity: input.IssuedQuantity,
             operationId: new StockOperationId(input.OperationId), planVersion: plan.Version);
         var left = forms.Where(x => x.Part is not null).Select(x => x.Part!).Distinct().ToDictionary(x => x,
-            x => Math.Min(FabricItemPlan.ComparisonPlan(x.Meters, input.IssuedQuantity, plan.Quantity),
+            x => Math.Min(FabricItemPlan.ComparisonPlan(x.Meters, cut, plan.Quantity),
                 Math.Max(0m, x.Meters - covered.GetValueOrDefault(x.Key))));
         var touched = new List<FabricStock>();
         for (var i = 0; i < forms.Count; i++)
         {
             var (row, pair, part) = forms[i];
-            var details = new FabricMovementDetails(input.IssuedOn, row.Note ?? input.Note, Target: target,
+            var details = new FabricMovementDetails(row.UsedOn ?? input.IssuedOn, row.Note ?? input.Note, Target: target,
                 OperationId: new StockOperationId(input.OperationId));
             var spent = pair.Issue(row.Meters, details, actorName, now);
             if (!spent.IsDone) return Invalid($"Lines[{i}]", StockMessages.TooMuch);
@@ -110,13 +112,15 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
 
             var layer = part?.Layer ?? (row.Layer is null ? null : Enum.Parse<FabricLayer>(row.Layer));
             issue.AddLine(purpose, part?.Key,
-                part is null ? null : FabricItemPlan.ComparisonPlan(part.Meters, input.IssuedQuantity, plan.Quantity),
+                part is null ? null : FabricItemPlan.ComparisonPlan(part.Meters, cut, plan.Quantity),
                 spent.Movements, share, layer, row.Note);
         }
 
         db.FabricIssues.Add(issue);
         var note = history.Note(item.OrderId, item.ItemId,
-            $"Видано {Meters(issue.Lines.Sum(x => x.Meters))} м на {input.IssuedQuantity} шт.", actorName, now);
+            input.IssuedQuantity is { } products
+                ? $"Видано {Meters(issue.Lines.Sum(x => x.Meters))} м на {products} шт."
+                : $"Фактична витрата {Meters(issue.Lines.Sum(x => x.Meters))} м", actorName, now);
         var saved = await SaveAsync(command.Actor, input.OperationId, hash, touched, issue, forms[0].Pair, cancellationToken);
         if (saved is not null) return saved;
         await history.SendAsync(note);

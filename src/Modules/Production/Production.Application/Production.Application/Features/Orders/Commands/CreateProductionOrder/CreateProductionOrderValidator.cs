@@ -1,3 +1,4 @@
+using Production.Application.Features.Orders.Shared;
 using Production.Domain.Orders;
 using Production.Application.Features.Orders.Shared.Validation;
 using Production.Domain.Orders.Enums;
@@ -19,7 +20,7 @@ public sealed class CreateProductionOrderInputValidator : AbstractValidator<Crea
     {
         RuleFor(x => x.RequestId).NotEmpty();
         RuleFor(x => x.QuoteId).GreaterThan(0);
-        RuleFor(x => x.ClientName).ClientName();
+        RuleFor(x => x.CustomerPublicId).NotEmpty().WithMessage(OrderMessages.CustomerRequired);
         RuleFor(x => x.OrderDate).NotEmpty().WithMessage("Вкажіть дату створення.");
         RuleFor(x => x.Comment).MaximumLength(ProductionOrder.CommentMaxLength);
         RuleFor(x => x.PriceTier).Must(x => Enum.TryParse<ReportPriceTier>(x, true, out var tier) && Enum.IsDefined(tier))
