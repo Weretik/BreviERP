@@ -30,7 +30,7 @@ public sealed class ProductionPayrollContractTests
         Assert.Multiple(() =>
         {
             Assert.That(policies, Is.EqualTo(new[] { "access:payroll", "access:timesheet" }));
-            Assert.That(operations, Has.Length.EqualTo(15));
+            Assert.That(operations, Has.Length.EqualTo(16));
             Assert.That(ApiContract.OperationIds, Is.SupersetOf(operations));
         });
     }
