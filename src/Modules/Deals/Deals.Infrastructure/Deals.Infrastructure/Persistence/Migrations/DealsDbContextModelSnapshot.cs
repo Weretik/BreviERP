@@ -62,6 +62,17 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("KeepinCrmUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LegalEntityName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("LegalEntityTaxCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -92,7 +103,7 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.Property<string>("SearchText")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("text")
-                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"Title\", '') || ' ' || coalesce(\"CustomerName\", '')), '’', ''''), 'ʼ', '''')", true);
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"Title\", '') || ' ' || coalesce(\"CustomerName\", '') || ' ' || coalesce(\"LegalEntityName\", '') || ' ' || coalesce(\"LegalEntityTaxCode\", '')), '’', ''''), 'ʼ', '''')", true);
 
                     b.Property<string>("StageName")
                         .HasMaxLength(300)

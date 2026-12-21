@@ -8,13 +8,15 @@ namespace Shipping.Api.Endpoints.Shipments.CreateShipment;
 /// <param name="Comment">An optional note: what was sent.</param>
 /// <param name="AddressId">One of the client's delivery addresses; the shipment keeps a copy of it.</param>
 /// <param name="RequestId">New for every form: a repeat returns the first shipment.</param>
+/// <param name="LegalEntityId">Which of the client's legal entities received it; empty when not chosen (CP-004).</param>
 public sealed record CreateShipmentRequest(
     string? WaybillNumber,
     DateOnly SentOn,
     int Seats,
     string? Comment,
     Guid AddressId,
-    Guid? RequestId)
+    Guid? RequestId,
+    Guid? LegalEntityId = null)
 {
-    public ShipmentInput ToInput() => new(WaybillNumber, SentOn, Seats, Comment, AddressId);
+    public ShipmentInput ToInput() => new(WaybillNumber, SentOn, Seats, Comment, AddressId, LegalEntityId);
 }

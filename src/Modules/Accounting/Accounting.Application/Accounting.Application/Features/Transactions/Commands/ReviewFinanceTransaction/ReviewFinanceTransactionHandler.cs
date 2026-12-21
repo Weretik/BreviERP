@@ -31,10 +31,15 @@ public sealed class ReviewFinanceTransactionHandler(IAccountingDbContext db, IAc
             cancellationToken);
         if (category is null) return Result.NotFound(AccountingMessages.CategoryNotFound);
 
-        var states = await CounterpartyStates.LoadAsync(new CounterpartyReaders(db, customers, suppliers),
+        var readers = new CounterpartyReaders(db, customers, suppliers);
+        var states = await CounterpartyStates.LoadAsync(readers,
             [link, transaction.Counterparty], cancellationToken);
         var counterparty = states.Of(link);
         if (link is not null && counterparty is null) return Result.NotFound(AccountingMessages.CounterpartyNotFound);
+        var withEntity = await CounterpartyLegalEntities.ChooseAsync(readers, counterparty, command.Counterparty?.LegalEntityId, transaction.Counterparty, transaction.LegalEntity,
+            cancellationToken);
+        if (withEntity.IsFailure) return withEntity.Error!.ToResult<FinanceTransactionResponse>();
+        counterparty = withEntity.Value;
 
         var names = (await FinanceNames.LoadAsync(db, cancellationToken)).With(states);
         var before = AuditTrail.Snapshot(transaction, names);

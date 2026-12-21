@@ -11,6 +11,8 @@ public sealed class DealInputValidator : AbstractValidator<DealInput>
             .MaximumLength(Deal.TitleMaxLength).WithMessage($"Назва угоди може мати до {Deal.TitleMaxLength} символів.");
         RuleFor(x => x.CustomerId).NotEqual(Guid.Empty).When(x => x.CustomerId is not null)
             .WithMessage("Невідомий клієнт.");
+        RuleFor(x => x.LegalEntityId).NotEqual(Guid.Empty).When(x => x.LegalEntityId is not null)
+            .WithMessage("Невідома юрособа.");
         RuleFor(x => x.ResponsibleUserId).GreaterThan(0).When(x => x.ResponsibleUserId is not null)
             .WithMessage("Невідомий відповідальний.");
         RuleFor(x => x.FunnelName).MaximumLength(Deal.NameMaxLength)

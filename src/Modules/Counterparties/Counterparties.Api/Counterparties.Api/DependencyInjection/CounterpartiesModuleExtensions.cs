@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Validation;
+using Counterparties.Api.Endpoints.CustomerNames;
 using Counterparties.Api.Endpoints.Customers;
 using Counterparties.Api.Endpoints.Suppliers;
 using Counterparties.Application;
@@ -20,5 +21,5 @@ public static class CounterpartiesModuleExtensions
 
     /// <summary>Maps the Counterparties module's HTTP endpoints.</summary>
     public static IEndpointRouteBuilder MapCounterpartiesEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapCustomerContactsEndpoints().MapCustomerFilesEndpoints().MapCustomersEndpoints().MapSuppliersEndpoints();
+        app.MapCustomerContactsEndpoints().MapCustomerFilesEndpoints().MapCustomerNamesEndpoints().MapCustomersEndpoints().MapSuppliersEndpoints();
 }

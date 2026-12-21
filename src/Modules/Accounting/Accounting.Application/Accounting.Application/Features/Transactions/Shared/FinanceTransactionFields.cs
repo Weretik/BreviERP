@@ -4,6 +4,7 @@ using Accounting.Domain.Categories;
 using Accounting.Domain.Counterparties;
 using Accounting.Domain.Transactions;
 using Accounting.Application;
+using BuildingBlocks.Domain.Identifiers.People;
 
 namespace Accounting.Application.Features.Transactions.Shared;
 
@@ -23,8 +24,9 @@ public sealed record FinanceTransactionFields(
     {
         var link = FinanceCounterpartyLinkInput.LinkOf(Counterparty);
         if (link.IsFailure) return link.Error!;
-        return FinanceTransactionDetails.Of(Date, Type, FinanceAccountId.From(AccountId), AmountMinor,
+        var details = FinanceTransactionDetails.Of(Date, Type, FinanceAccountId.From(AccountId), AmountMinor,
             FinanceCategoryId.From(CategoryId), link.Value, OneoffName, Description, Comment);
+        return details.Map(x => x with { LegalEntityId = CustomerLegalEntityId.FromNullable(Counterparty?.LegalEntityId) });
     }
 
     /// <summary>The chosen account and category; <c>Missing</c> is the message when one of them is gone.</summary>
@@ -54,8 +56,11 @@ public sealed class FinanceTransactionFieldsValidator : AbstractValidator<Financ
     }
 }
 
-/// <summary>The counterparty picked in a form: its kind and id as text.</summary>
-public sealed record FinanceCounterpartyLinkInput(CounterpartyKind Kind, string Id)
+/// <summary>
+/// The counterparty picked in a form: its kind and id as text, and for a client which of its legal entities paid or was
+/// paid (CP-004); a filter ignores the entity.
+/// </summary>
+public sealed record FinanceCounterpartyLinkInput(CounterpartyKind Kind, string Id, Guid? LegalEntityId = null)
 {
     public DomainResult<CounterpartyLink> ToLink() => CounterpartyLink.Of(Kind, Id);
 
@@ -74,5 +79,7 @@ public sealed class FinanceCounterpartyLinkInputValidator : AbstractValidator<Fi
     {
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.Id).NotEmpty().MaximumLength(CounterpartyLink.IdMaxLength);
+        RuleFor(x => x.LegalEntityId).Must((x, id) => id is null || id != Guid.Empty && x.Kind == CounterpartyKind.Client)
+            .WithMessage("Юрособу обирають лише для клієнта.");
     }
 }

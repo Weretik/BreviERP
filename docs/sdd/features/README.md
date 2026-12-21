@@ -54,7 +54,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 ## Counterparties
 
-- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history, the card's files «Файли» (CP-003); `/api/counterparties/customers`.
+- [Clients](counterparties/customers.md) — customers and contacts from KeepinCRM: CRUD, merge, requestId replay, KeepinCRM refresh of the whole card (contacts, notes, creation date), the card's change history, the card's files «Файли» (CP-003), several legal entities and alternative names «Юридичні особи та назви» (CP-004); `/api/counterparties/customers`.
 - [Suppliers](counterparties/suppliers.md) — CRUD, list reads and KeepinCRM refresh; delete is 409 while a fabric or accessory names the supplier; `/api/counterparties/suppliers`.
 
 ## Crm

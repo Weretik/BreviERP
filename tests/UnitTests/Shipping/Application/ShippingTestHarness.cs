@@ -17,6 +17,16 @@ internal sealed class FakeCustomers : ICustomerLookup
 {
     public Dictionary<Guid, ShippingCustomer> Active { get; } = [];
     public Dictionary<Guid, CustomerId> Inactive { get; } = [];
+    public Dictionary<Guid, CustomerId[]> MergedInto { get; } = [];
+    public List<(CustomerId Customer, ShippingLegalEntity Entity)> LegalEntities { get; } = [];
+
+    public async Task<IReadOnlyList<CustomerId>> FindCardIdsAsync(Guid publicId, CancellationToken cancellationToken) =>
+        await FindIdAsync(publicId, cancellationToken) is { } id ? [id, .. MergedInto.GetValueOrDefault(publicId, [])] : [];
+
+    public Task<ShippingLegalEntity?> FindLegalEntityAsync(CustomerId customerId, CustomerLegalEntityId legalEntityId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(LegalEntities.Where(x => x.Customer == customerId && x.Entity.Id == legalEntityId)
+            .Select(x => x.Entity).SingleOrDefault());
 
     public Task<CustomerId?> FindIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult(Active.TryGetValue(publicId, out var x) ? x.Id

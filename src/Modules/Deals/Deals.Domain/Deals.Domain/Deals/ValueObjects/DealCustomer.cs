@@ -6,21 +6,27 @@ namespace Deals.Domain.Deals.ValueObjects;
 /// </summary>
 public readonly record struct DealCustomer
 {
-    private DealCustomer(Guid? publicId, string? name)
+    private DealCustomer(Guid? publicId, string? name, DealLegalEntity? legalEntity)
     {
         PublicId = publicId;
         Name = name;
+        LegalEntity = legalEntity;
     }
 
     public Guid? PublicId { get; }
     public string? Name { get; }
 
+    /// <summary>Which of the client's legal entities the deal is with; null when it was not chosen (CP-004).</summary>
+    public DealLegalEntity? LegalEntity { get; }
+
     public bool IsLinked => PublicId is not null;
 
-    public static DomainResult<DealCustomer> Create(Guid? publicId, string? name)
+    public static DomainResult<DealCustomer> Create(Guid? publicId, string? name, DealLegalEntity? legalEntity = null)
     {
         var text = Deal.Clean(name);
         if (text?.Length > Deal.NameMaxLength) return DealErrors.NameTooLong;
-        return new DealCustomer(publicId == Guid.Empty ? null : publicId, text);
+        if (publicId == Guid.Empty) publicId = null;
+        if (publicId is null && legalEntity is not null) return DealErrors.CustomerRequired;
+        return new DealCustomer(publicId, text, legalEntity);
     }
 }

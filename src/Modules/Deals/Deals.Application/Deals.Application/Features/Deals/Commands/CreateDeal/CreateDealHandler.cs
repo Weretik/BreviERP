@@ -20,10 +20,7 @@ public sealed class CreateDealHandler(IDealRepository deals, IDealsDbContext db,
         var request = RequestKeys.Of(command.RequestId, command with { RequestId = null });
         if (await SavedAsync(request, cancellationToken) is { } saved) return saved;
 
-        if (command.Input.CustomerId is not { } customerId) return DealErrors.CustomerRequired.ToResult<DealDetailDto>();
-        var customer = await customers.FindActiveAsync(customerId, cancellationToken);
-        if (customer is null) return DealErrors.CustomerNotFound.ToResult<DealDetailDto>();
-        var client = DealCustomer.Create(customer.PublicId, Cut(customer.Name));
+        var client = await new DealClients(customers).ResolveAsync(command.Input, null, cancellationToken);
         if (client.IsFailure) return client.Error!.ToResult<DealDetailDto>();
 
         var choices = new DealChoices(db, staff);
@@ -65,7 +62,4 @@ public sealed class CreateDealHandler(IDealRepository deals, IDealsDbContext db,
         if (saved.DeletedAt is not null) return DealErrors.NotFound.ToResult<DealDetailDto>();
         return Result.Success((await DealCards.ReadAsync(db, saved.Id, cancellationToken))!);
     }
-
-    /// <summary>A client's name longer than the snapshot column is cut, as the import does.</summary>
-    private static string Cut(string name) => name.Length <= Deal.NameMaxLength ? name : name[..Deal.NameMaxLength];
 }

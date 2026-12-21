@@ -50,6 +50,8 @@ public sealed class BookBankStatementHandler(IAccountingDbContext db, IAccountin
                 }
         }
 
+        if (lines.Find(x => x.AmbiguousClient) is { } ambiguous)
+            return StatementMessages.AmbiguousClient(ambiguous).ToResult<BankStatementResponse>();
         var now = clock.GetUtcNow();
         var readers = new CounterpartyReaders(db, customers, suppliers);
         var states = await CounterpartyStates.LoadAsync(readers, lines.Select(x => x.Counterparty), cancellationToken);

@@ -9,11 +9,15 @@ namespace Deals.Application.Features.Deals.Queries.GetDeal;
 /// <param name="SalaryBase">The sum the manager's salary is counted from: <paramref name="Total"/> without the retro bonus.</param>
 /// <param name="Version">Send it back with «Редагувати»; a stale one answers 409 (DEAL-002 R-03).</param>
 /// <param name="ChangedInBrevi">An imported deal changed in Brevi: KeepinCRM no longer refreshes it (DEAL-002 D4).</param>
+/// <param name="LegalEntityName">The client's legal entity the deal is with, as saved with the deal; null when not chosen (CP-004).</param>
 public sealed record DealDetailDto(
     Guid Id,
     string Title,
     Guid? CustomerId,
     string? CustomerName,
+    Guid? LegalEntityId,
+    string? LegalEntityName,
+    string? LegalEntityTaxCode,
     int? ResponsibleUserId,
     string? ResponsibleName,
     string? FunnelName,

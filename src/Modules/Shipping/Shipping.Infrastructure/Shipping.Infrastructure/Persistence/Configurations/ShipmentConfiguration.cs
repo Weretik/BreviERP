@@ -21,6 +21,8 @@ public sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
             b.Property(x => x.Comment).HasMaxLength(ShipmentDetails.CommentMaxLength).HasColumnName("Comment");
         });
         builder.ComplexProperty(x => x.Address, b => AddressContentMapping.Map(b, "Address"));
+        builder.Property(x => x.LegalEntityName).HasMaxLength(ShipmentLegalEntity.NameMaxLength);
+        builder.Property(x => x.LegalEntityTaxCode).HasMaxLength(ShipmentLegalEntity.TaxCodeMaxLength);
         builder.Property(x => x.State).HasConversion<short>();
         builder.Property(x => x.StatusCode).HasMaxLength(WaybillStatus.CodeMaxLength);
         builder.Property(x => x.StatusText).HasMaxLength(WaybillStatus.TextMaxLength);

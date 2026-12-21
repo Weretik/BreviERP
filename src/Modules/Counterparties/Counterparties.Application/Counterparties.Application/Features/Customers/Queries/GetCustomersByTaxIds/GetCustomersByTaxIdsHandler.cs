@@ -1,13 +1,11 @@
-using Counterparties.Domain.Customers;
-using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
 using Counterparties.Application.Abstractions.Customers;
 
 namespace Counterparties.Application.Features.Customers.Queries.GetCustomersByTaxIds;
 
 public sealed class GetCustomersByTaxIdsHandler(ICustomerReadRepository repository)
-    : IQueryHandler<GetCustomersByTaxIdsQuery, IReadOnlyList<CustomerLookup>>
+    : IQueryHandler<GetCustomersByTaxIdsQuery, IReadOnlyList<CustomerTaxIdMatch>>
 {
-    public async ValueTask<IReadOnlyList<CustomerLookup>> Handle(GetCustomersByTaxIdsQuery query,
+    public async ValueTask<IReadOnlyList<CustomerTaxIdMatch>> Handle(GetCustomersByTaxIdsQuery query,
         CancellationToken cancellationToken)
     {
         if (query.TaxIds.Count == 0) return [];

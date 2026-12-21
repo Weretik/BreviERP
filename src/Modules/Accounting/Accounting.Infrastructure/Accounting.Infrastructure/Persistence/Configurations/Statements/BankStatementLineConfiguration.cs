@@ -35,6 +35,8 @@ internal sealed class BankStatementLineConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.CounterpartyId).HasMaxLength(CounterpartyLink.IdMaxLength);
         builder.Property(x => x.CounterpartyName).HasMaxLength(FinanceCounterpartyDetails.NameMaxLength).IsRequired();
         builder.Property(x => x.CategoryId).HasConversion(AccountingConverters.CategoryId);
+        builder.Property(x => x.LegalEntityName).HasMaxLength(CounterpartyLegalEntity.NameMaxLength);
+        builder.Property(x => x.LegalEntityTaxCode).HasMaxLength(CounterpartyLegalEntity.TaxCodeMaxLength);
         builder.Property(x => x.OneoffName).HasMaxLength(FinanceTransactionDetails.OneoffNameMaxLength).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(FinanceTransactionDetails.DescriptionMaxLength).IsRequired();
         builder.Property(x => x.Comment).HasMaxLength(FinanceTransactionDetails.CommentMaxLength).IsRequired();
@@ -42,6 +44,7 @@ internal sealed class BankStatementLineConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.TransactionId).HasConversion(AccountingConverters.TransactionId);
         builder.Property(x => x.TransferId).HasConversion(AccountingConverters.TransferId);
         builder.Ignore(x => x.Counterparty);
+        builder.Ignore(x => x.LegalEntity);
         builder.Ignore(x => x.HasParty);
         builder.Ignore(x => x.WillBook);
 

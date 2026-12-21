@@ -121,7 +121,8 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
             return CustomerErrors.MergeExternalIdentityConflict();
         if (Contacts.Count + victim.Contacts.Count > CustomerErrors.MaxContacts ||
             ExternalIdentities.Count + victim.ExternalIdentities.Count > CustomerErrors.MaxExternalIdentities
-            || ActiveNotes.Count + victim.ActiveNotes.Count > MaxNotes || ActiveFiles.Count + victim.ActiveFiles.Count > MaxFiles)
+            || ActiveNotes.Count + victim.ActiveNotes.Count > MaxNotes || ActiveFiles.Count + victim.ActiveFiles.Count > MaxFiles
+            || LegalEntities.Count + victim.LegalEntities.Count > MaxLegalEntities || Aliases.Count + victim.Aliases.Count >= MaxAliases)
             return CustomerErrors.MergeLimitsExceeded();
         foreach (var contact in victim.Contacts) { contact.ClearPrimary(); contact.MoveTo(Id); }
         foreach (var identity in victim.ExternalIdentities) identity.MoveTo(Id);
@@ -133,6 +134,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         _notes.AddRange(victim.Notes);
         victim._notes.Clear();
         MoveFilesFrom(victim);
+        MoveNamesFrom(victim, DateTimeOffset.UtcNow);
         victim.MergedIntoId = Id;
         victim.Active = false;
         victim.Touch();
@@ -161,6 +163,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         LegalName = cleanLegalName.Value;
         TaxIdentity = cleanTaxIdentity.Value;
         Active = active;
+        FollowCardFields(DateTimeOffset.UtcNow);
         return DomainResult.Success();
     }
 

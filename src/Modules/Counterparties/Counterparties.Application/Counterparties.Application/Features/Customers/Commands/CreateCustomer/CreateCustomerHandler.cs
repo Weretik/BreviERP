@@ -1,7 +1,7 @@
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.ExternalIdentities;
-using Counterparties.Domain.Customers.Identifiers;
+using Counterparties.Domain.Customers.LegalEntities;
 using BuildingBlocks.Domain.Identifiers.People;
 using Counterparties.Application.Features.Customers.Shared.Mapping;
 using Counterparties.Application.Features.Customers.Shared.Responsibles;
@@ -26,6 +26,9 @@ public sealed class CreateCustomerHandler(ICustomerMutationStore store, Customer
                 responsible: responsible?.Value);
             if (created.IsFailure) return created.Error!.ToResult<CustomerDetail>();
             var customer = created.Value;
+            if (customer.TaxIdentity is { } code
+                && await session.FindTaxCodeHolderAsync(code, customer.PublicId, ct) is { } holder)
+                return LegalEntityErrors.TaxCodeTaken(code, holder).ToResult<CustomerDetail>();
             foreach (var input in command.Input.ExternalIdentities)
             {
                 var identity = CustomerExternalIdentity.Create(input.Source, input.Type, input.ExternalId);

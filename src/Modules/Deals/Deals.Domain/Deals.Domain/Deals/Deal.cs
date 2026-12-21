@@ -39,6 +39,11 @@ public sealed partial class Deal : IAggregateRoot
     /// <summary>The client's name when the deal was saved: from «Клієнти» when linked, else from the source.</summary>
     public string? CustomerName { get; private set; }
 
+    /// <summary>The client's legal entity the deal is with, as it was when chosen (CP-004 R-05); null when not chosen.</summary>
+    public CustomerLegalEntityId? LegalEntityId { get; private set; }
+    public string? LegalEntityName { get; private set; }
+    public string? LegalEntityTaxCode { get; private set; }
+
     /// <summary>The Brevi employee responsible for the deal (DEAL-003 D3); null for a KeepinCRM name that matched no one.</summary>
     public UserId? ResponsibleUserId { get; private set; }
 
@@ -78,6 +83,9 @@ public sealed partial class Deal : IAggregateRoot
         Title = details.Title;
         CustomerPublicId = details.Customer.PublicId;
         CustomerName = details.Customer.Name;
+        LegalEntityId = details.Customer.LegalEntity?.Id;
+        LegalEntityName = details.Customer.LegalEntity?.Name;
+        LegalEntityTaxCode = details.Customer.LegalEntity?.TaxCode;
         ResponsibleUserId = details.Responsible.UserId;
         ResponsibleName = details.Responsible.Name;
         FunnelName = details.FunnelName;
@@ -106,6 +114,7 @@ public sealed partial class Deal : IAggregateRoot
         Title == details.Title
         && CustomerPublicId == details.Customer.PublicId
         && CustomerName == details.Customer.Name
+        && LegalEntityId == details.Customer.LegalEntity?.Id
         && ResponsibleUserId == details.Responsible.UserId
         && ResponsibleName == details.Responsible.Name
         && FunnelName == details.FunnelName

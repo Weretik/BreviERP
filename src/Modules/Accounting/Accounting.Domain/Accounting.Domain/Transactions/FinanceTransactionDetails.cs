@@ -2,6 +2,7 @@ using Accounting.Domain.Accounts;
 using Accounting.Domain.Categories;
 using Accounting.Domain.Counterparties;
 using Accounting.Domain.Movements;
+using BuildingBlocks.Domain.Identifiers.People;
 
 namespace Accounting.Domain.Transactions;
 
@@ -20,6 +21,9 @@ public sealed record FinanceTransactionDetails(
     string Description,
     string Comment)
 {
+    /// <summary>The client's legal entity chosen for the operation (CP-004); null when not chosen.</summary>
+    public CustomerLegalEntityId? LegalEntityId { get; init; }
+
     public const int OneoffNameMaxLength = 250;
     public const int DescriptionMaxLength = 250;
     public const int CommentMaxLength = 1500;

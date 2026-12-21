@@ -20,7 +20,7 @@ public sealed class EditDealHandler(IDealRepository deals, IDealsDbContext db, I
         if (deal is null) return DealErrors.NotFound.ToResult<DealDetailDto>();
         if (deal.Version != command.Version) return DealErrors.Stale.ToResult<DealDetailDto>();
 
-        var client = await ClientAsync(deal, command.Input.CustomerId, cancellationToken);
+        var client = await new DealClients(customers).ResolveAsync(command.Input, deal, cancellationToken);
         if (client.IsFailure) return client.Error!.ToResult<DealDetailDto>();
 
         var choices = new DealChoices(db, staff);
@@ -48,16 +48,5 @@ public sealed class EditDealHandler(IDealRepository deals, IDealsDbContext db, I
         }
 
         return Result.Success((await DealCards.ReadAsync(db, deal.Id, cancellationToken))!);
-    }
-
-    private async Task<DomainResult<DealCustomer>> ClientAsync(Deal deal, Guid? customerId,
-        CancellationToken cancellationToken)
-    {
-        if (customerId is not { } id) return DealCustomer.Create(null, deal.CustomerName);
-        if (id == deal.CustomerPublicId) return DealCustomer.Create(id, deal.CustomerName);
-        var customer = await customers.FindActiveAsync(id, cancellationToken);
-        if (customer is null) return DealErrors.CustomerNotFound;
-        var name = customer.Name.Length <= Deal.NameMaxLength ? customer.Name : customer.Name[..Deal.NameMaxLength];
-        return DealCustomer.Create(customer.PublicId, name);
     }
 }

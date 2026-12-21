@@ -1,4 +1,5 @@
 using Counterparties.Domain.Customers.Contacts;
+using Counterparties.Domain.Customers.LegalEntities;
 
 namespace Counterparties.Domain.Customers.History;
 
@@ -28,6 +29,26 @@ internal static class CustomerChangeDiff
         Add(changes, "E-mail", before?.Emails, after.Emails);
         Add(changes, "Активний", Flag(before?.Active), Flag(after.Active));
         Add(changes, "Основний", Flag(before?.IsPrimary), Flag(after.IsPrimary));
+        return changes;
+    }
+
+    public static IReadOnlyList<CustomerFieldChange> LegalEntity(LegalEntityDetails? before, bool? wasPrimary,
+        LegalEntityDetails after, bool isPrimary)
+    {
+        var changes = Entity(before, after);
+        Add(changes, "Основна", Flag(wasPrimary), Flag(isPrimary));
+        return changes;
+    }
+
+    public static IReadOnlyList<CustomerFieldChange> RemovedLegalEntity(LegalEntityDetails before) => Entity(before, null);
+
+    private static List<CustomerFieldChange> Entity(LegalEntityDetails? before, LegalEntityDetails? after)
+    {
+        var changes = new List<CustomerFieldChange>();
+        Add(changes, "Назва", before?.Name, after?.Name);
+        Add(changes, "ЄДРПОУ / ІПН", before?.TaxCode, after?.TaxCode);
+        Add(changes, "IBAN", before?.Iban, after?.Iban);
+        Add(changes, "Адреса", before?.Address, after?.Address);
         return changes;
     }
 

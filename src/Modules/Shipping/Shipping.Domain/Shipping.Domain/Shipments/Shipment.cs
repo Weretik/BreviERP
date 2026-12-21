@@ -46,6 +46,11 @@ public sealed class Shipment : DomainEventSource, IAggregateRoot
     /// <summary>The delivery address as it was when the shipment was saved or last changed.</summary>
     public AddressContent Address { get; private set; }
 
+    /// <summary>The client's legal entity it was sent to, as it was when chosen (CP-004 R-05); null when not chosen.</summary>
+    public CustomerLegalEntityId? LegalEntityId { get; private set; }
+    public string? LegalEntityName { get; private set; }
+    public string? LegalEntityTaxCode { get; private set; }
+
     public TrackingState State { get; private set; }
     public string? StatusCode { get; private set; }
     public string? StatusText { get; private set; }
@@ -66,7 +71,7 @@ public sealed class Shipment : DomainEventSource, IAggregateRoot
     public bool IsFinal => TrackingStates.IsFinal(State);
 
     public static Shipment Create(CustomerId customerId, WaybillNumber waybill, ShipmentDetails details,
-        AddressContent address, RequestKey? request, DateTimeOffset now)
+        AddressContent address, RequestKey? request, DateTimeOffset now, ShipmentLegalEntity? legalEntity = null)
     {
         var shipment = new Shipment(ShipmentId.New(now), customerId, now)
         {
@@ -76,21 +81,24 @@ public sealed class Shipment : DomainEventSource, IAggregateRoot
             RequestId = request?.Id,
             RequestHash = request?.Hash
         };
+        shipment.SetLegalEntity(legalEntity);
         shipment.Raise(new ShipmentRecorded(shipment.Id, ShipmentChange.Added, shipment.Snapshot()));
         return shipment;
     }
 
     /// <summary>A person's change (R-04); false when nothing differs. A received shipment stays as it is.</summary>
     public DomainResult<bool> Edit(WaybillNumber waybill, ShipmentDetails details, AddressContent address,
-        DateTimeOffset now)
+        DateTimeOffset now, ShipmentLegalEntity? legalEntity = null)
     {
         if (State == TrackingState.Received) return ShipmentErrors.Received;
         var before = Snapshot();
-        if (WaybillNumber == waybill.Value && Details == details && Address == address) return false;
+        if (WaybillNumber == waybill.Value && Details == details && Address == address
+            && LegalEntityId == legalEntity?.Id) return false;
         if (WaybillNumber != waybill.Value) ForgetStatus();
         WaybillNumber = waybill.Value;
         Details = details;
         Address = address;
+        SetLegalEntity(legalEntity);
         UpdatedAt = now;
         Version++;
         Raise(new ShipmentRecorded(Id, ShipmentChange.Changed, Snapshot(), before));
@@ -123,7 +131,14 @@ public sealed class Shipment : DomainEventSource, IAggregateRoot
     /// <summary>Not final and sent within <see cref="TrackingDays"/> days: the task asks Nova Poshta about it.</summary>
     public bool NeedsTracking(DateOnly today) => !IsFinal && Details.SentOn >= today.AddDays(-TrackingDays);
 
-    public ShipmentSnapshot Snapshot() => new(WaybillNumber, Details, Address);
+    public ShipmentSnapshot Snapshot() => new(WaybillNumber, Details, Address, LegalEntityName);
+
+    private void SetLegalEntity(ShipmentLegalEntity? legalEntity)
+    {
+        LegalEntityId = legalEntity?.Id;
+        LegalEntityName = legalEntity?.Name;
+        LegalEntityTaxCode = legalEntity?.TaxCode;
+    }
 
     private void ForgetStatus()
     {

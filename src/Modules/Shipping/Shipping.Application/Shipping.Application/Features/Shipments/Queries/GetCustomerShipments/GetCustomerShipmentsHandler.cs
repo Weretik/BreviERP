@@ -5,16 +5,17 @@ using Shipping.Application.Features.Shipments.Shared.Reading;
 
 namespace Shipping.Application.Features.Shipments.Queries.GetCustomerShipments;
 
-/// <summary>Reads the client's shipments as a projection, paged in SQL on the (CustomerId, SentOn) index.</summary>
+/// <summary>Reads the shipments of the client and of the clients merged into it (CP-004 R-06) as a projection, paged in SQL on the (CustomerId, SentOn) index.</summary>
 public sealed class GetCustomerShipmentsHandler(ICustomerLookup customers, INovaPoshtaSettings settings, IShippingDbContext db)
     : IQueryHandler<GetCustomerShipmentsQuery, Result<ShipmentsPageDto>>
 {
     public async ValueTask<Result<ShipmentsPageDto>> Handle(GetCustomerShipmentsQuery query,
         CancellationToken cancellationToken)
     {
-        if (await customers.FindIdAsync(query.CustomerId, cancellationToken) is not { } customerId)
+        var cards = (await customers.FindCardIdsAsync(query.CustomerId, cancellationToken)).ToList();
+        if (cards.Count == 0)
             return Result.NotFound(ShipmentMessages.CustomerNotFound);
-        var rows = Filter(db.Shipments.AsNoTracking().Where(x => x.CustomerId == customerId), query.Filter);
+        var rows = Filter(db.Shipments.AsNoTracking().Where(x => cards.Contains(x.CustomerId)), query.Filter);
         var total = await rows.CountAsync(cancellationToken);
         var page = await rows.OrderByDescending(x => x.Details.SentOn).ThenByDescending(x => x.CreatedAt)
             .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).Select(ShipmentDto.Projection)

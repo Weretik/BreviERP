@@ -1,6 +1,8 @@
 using Counterparties.Infrastructure.Persistence;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Contacts;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Counterparties.Application.Abstractions.Customers;
 
@@ -19,7 +21,19 @@ internal sealed class CustomerWriteSession(CounterpartiesDbContext db) : ICustom
         await db.Entry(customer).Collection(x => x.Notes).LoadAsync(cancellationToken);
         // CP-003: a merge moves the files that are not deleted.
         await db.Entry(customer).Collection(x => x.Files).Query().Where(x => x.DeletedAt == null).LoadAsync(cancellationToken);
+        // CP-004: the primary entity follows the card's own fields, and a merge moves the entities and names.
+        await db.Entry(customer).Collection(x => x.LegalEntities).LoadAsync(cancellationToken);
+        await db.Entry(customer).Collection(x => x.Aliases).LoadAsync(cancellationToken);
         return customer;
+    }
+
+    public async Task<string?> FindTaxCodeHolderAsync(string taxCode, Guid exceptPublicId, CancellationToken cancellationToken)
+    {
+        var key = BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes($"counterparties:tax-code:{taxCode}")));
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+        return await db.Customers.AsNoTracking()
+            .Where(x => x.MergedIntoId == null && x.PublicId != exceptPublicId && x.LegalEntities.Any(e => e.TaxCode == taxCode))
+            .OrderBy(x => x.Id).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
     }
 
     public void Add(Customer customer) => db.Customers.Add(customer);

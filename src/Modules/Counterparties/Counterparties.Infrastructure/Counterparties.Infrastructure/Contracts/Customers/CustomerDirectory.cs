@@ -6,7 +6,6 @@ using Counterparties.Application.Features.Customers.Queries.GetCustomerLinkKeys;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerPhones;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
-using Counterparties.Application.Features.Customers.Queries.GetCustomersByTaxIds;
 
 namespace Counterparties.Infrastructure.Contracts.Customers;
 
@@ -36,13 +35,6 @@ internal sealed class CustomerDirectory(ISender sender) : ICustomerDirectory
 
     public async Task<IReadOnlyList<string>?> FindPhoneNumbersAsync(Guid publicId, CancellationToken cancellationToken) =>
         publicId == Guid.Empty ? null : await sender.Send(new GetCustomerPhonesQuery(publicId), cancellationToken);
-
-    public async Task<IReadOnlyList<CustomerInfo>> FindByTaxIdsAsync(IReadOnlyCollection<string> taxIds,
-        CancellationToken cancellationToken)
-    {
-        if (taxIds.Count == 0) return [];
-        return (await sender.Send(new GetCustomersByTaxIdsQuery(taxIds), cancellationToken)).Select(Info).ToArray();
-    }
 
     public async Task<CustomerRef?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
         publicId == Guid.Empty ? null : await sender.Send(new GetActiveCustomerQuery(publicId), cancellationToken);

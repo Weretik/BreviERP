@@ -39,6 +39,9 @@ public static class DealErrors
     public static Error CustomerNotFound { get; } = Error.NotFound("Deals.Deal.Customer.NotFound",
         "Клієнта не знайдено або він неактивний. Оберіть іншого клієнта.");
 
+    public static Error LegalEntityNotFound { get; } = Error.NotFound("Deals.Deal.LegalEntity.NotFound",
+        "Юрособу не знайдено в картці цього клієнта. Оберіть іншу.");
+
     public static Error ClosedBeforeOpened { get; } = Error.Validation("Deals.Deal.ClosedAt.BeforeOpened",
         "Дата закриття угоди не може бути раніше дати відкриття.", "closedAt");
 

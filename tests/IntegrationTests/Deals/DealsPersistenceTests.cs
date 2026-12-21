@@ -54,6 +54,9 @@ public sealed class DealsPersistenceTests
         public Task<DealCustomerMatch?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
             Task.FromResult(publicId == Id ? new DealCustomerMatch(Id, "ТОВ «Брев»") : null);
 
+        public Task<DealLegalEntityMatch?> FindLegalEntityAsync(Guid customerId, Guid legalEntityId,
+            CancellationToken cancellationToken) => Task.FromResult<DealLegalEntityMatch?>(null);
+
         public Task<DealCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken) =>
             Task.FromResult(publicId == Id ? new DealCustomerLink([Id], ["ТОВ «Брев»"]) : null);
     }
@@ -64,6 +67,9 @@ public sealed class DealsPersistenceTests
 
         public Task<DealCustomerMatch?> FindActiveAsync(Guid publicId, CancellationToken cancellationToken) =>
             Task.FromResult<DealCustomerMatch?>(null);
+
+        public Task<DealLegalEntityMatch?> FindLegalEntityAsync(Guid customerId, Guid legalEntityId,
+            CancellationToken cancellationToken) => Task.FromResult<DealLegalEntityMatch?>(null);
 
         public Task<DealCustomerLink?> FindLinkAsync(Guid publicId, CancellationToken cancellationToken) =>
             Task.FromResult<DealCustomerLink?>(publicId == Id ? new DealCustomerLink([Id], ["Іван"]) : null);

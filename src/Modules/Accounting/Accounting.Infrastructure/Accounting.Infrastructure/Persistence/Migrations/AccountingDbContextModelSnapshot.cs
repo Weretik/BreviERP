@@ -472,6 +472,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AmbiguousClient")
+                        .HasColumnType("boolean");
+
                     b.Property<long?>("AmountMinor")
                         .HasColumnType("bigint");
 
@@ -560,6 +563,17 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LegalEntityName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("LegalEntityTaxCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<string>("OneoffName")
                         .IsRequired()
@@ -686,6 +700,17 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<string>("Fingerprint")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LegalEntityName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("LegalEntityTaxCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<string>("OneoffName")
                         .IsRequired()

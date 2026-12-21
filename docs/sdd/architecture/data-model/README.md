@@ -41,6 +41,8 @@ BreviERP PostgreSQL
 │   ├── CustomerNotes                  # «Нотатки» of the card
 │   ├── CustomerChanges                # «Історія змін» of the card
 │   ├── CustomerFiles                  # «Файли» of the card (bytes on the CDN)
+│   ├── CustomerLegalEntities          # legal entities of the card (CP-004)
+│   ├── CustomerAliases                # alternative names of the card (CP-004)
 │   ├── MutationRequests               # client write replay and audit (requestId)
 │   ├── Suppliers                      # suppliers («Постачальники»)
 │   └── OutboxMessages                 # events for «Журнал дій»

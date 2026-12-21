@@ -39,6 +39,11 @@ public sealed class UpdateBankLineHandler(IAccountingDbContext db, IAccountingCu
         if (link.IsFailure) return link.Error!.ToResult<BankStatementLineResponse>();
         var (counterparty, gone) = await CounterpartyStates.ResolveAsync(readers, link.Value, cancellationToken);
         if (gone is not null) return Result.NotFound(gone);
+        var saved = statement.Lines.FirstOrDefault(x => x.Id == lineId);
+        var chosen = await CounterpartyLegalEntities.ChooseAsync(readers, counterparty, command.Counterparty?.LegalEntityId, saved?.Counterparty, saved?.LegalEntity,
+            cancellationToken);
+        if (chosen.IsFailure) return chosen.Error!.ToResult<BankStatementLineResponse>();
+        counterparty = chosen.Value;
 
         var edited = statement.EditLine(lineId, category, counterparty, command.OneoffName, command.Description,
             command.Comment, command.Excluded);

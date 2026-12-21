@@ -13668,6 +13668,535 @@
         }
       }
     },
+    "/api/counterparties/customers/{customerId}/names": {
+      "get": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Get customer legal entities and names",
+        "description": "Legal entities (the primary one first) and alternative names of a client. Every staff member with access to «Контрагенти», «Угоди», «Відправки» or «Фінансові операції», for every client: the forms there choose the entity.",
+        "operationId": "getCounterpartyCustomerNames",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNamesView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/names/legal-entities": {
+      "post": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Add customer legal entity",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). One ЄДРПОУ/ІПН belongs to one client: 409 names the card that has it. The first entity is primary. requestId replays the same answer.",
+        "operationId": "createCounterpartyLegalEntity",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLegalEntityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/names/legal-entities/{legalEntityId}": {
+      "put": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Update customer legal entity",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). One ЄДРПОУ/ІПН belongs to one client: 409 names the card that has it. The first entity is primary. requestId replays the same answer.",
+        "operationId": "updateCounterpartyLegalEntity",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "legalEntityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLegalEntityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Delete customer legal entity",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). Deals, payments and shipments keep the name and code they were made with; the oldest other entity becomes primary. requestId replays the same answer.",
+        "operationId": "deleteCounterpartyLegalEntity",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "legalEntityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expectedRevision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/names/aliases": {
+      "post": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Add customer alternative name",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). A name is not repeated inside the card. requestId replays the same answer.",
+        "operationId": "createCounterpartyCustomerAlias",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerAliasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/counterparties/customers/{customerId}/names/aliases/{aliasId}": {
+      "put": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Update customer alternative name",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). A name is not repeated inside the card. requestId replays the same answer.",
+        "operationId": "updateCounterpartyCustomerAlias",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "aliasId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerAliasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CustomerNames"
+        ],
+        "summary": "Delete customer alternative name",
+        "description": "Action Edit of «Контрагенти»; Admin or Manager (owned clients). requestId replays the same answer.",
+        "operationId": "deleteCounterpartyCustomerAlias",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "aliasId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expectedRevision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/counterparties/customers": {
       "get": {
         "tags": [
@@ -20903,6 +21432,7 @@
           "Ready",
           "NeedsCategory",
           "NewCounterparty",
+          "AmbiguousClient",
           "Transfer",
           "Duplicate",
           "Error"
@@ -21051,6 +21581,7 @@
           "transferAccountId",
           "transferAccountName",
           "counterparty",
+          "legalEntity",
           "categoryId",
           "categoryRootId",
           "categoryRootName",
@@ -21160,6 +21691,16 @@
               },
               {
                 "$ref": "#/components/schemas/FinanceCounterpartyRefResponse"
+              }
+            ]
+          },
+          "legalEntity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FinanceLegalEntityResponse"
               }
             ]
           },
@@ -22590,6 +23131,13 @@
             "items": {
               "$ref": "#/components/schemas/DealLineInput"
             }
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -23769,6 +24317,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -23873,6 +24428,22 @@
           },
           "pagedInfo": {
             "$ref": "#/components/schemas/PagedInfo"
+          }
+        }
+      },
+      "CustomerAliasView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -24309,6 +24880,27 @@
                 "$ref": "#/components/schemas/CustomerResponsibleInput"
               }
             ]
+          }
+        }
+      },
+      "CustomerNamesView": {
+        "required": [
+          "legalEntities",
+          "aliases"
+        ],
+        "type": "object",
+        "properties": {
+          "legalEntities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityView"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAliasView"
+            }
           }
         }
       },
@@ -24757,6 +25349,9 @@
           "title",
           "customerId",
           "customerName",
+          "legalEntityId",
+          "legalEntityName",
+          "legalEntityTaxCode",
           "responsibleUserId",
           "responsibleName",
           "funnelName",
@@ -24794,6 +25389,25 @@
             "format": "uuid"
           },
           "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "legalEntityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalEntityTaxCode": {
             "type": [
               "null",
               "string"
@@ -25085,6 +25699,8 @@
           "title",
           "customerId",
           "customerName",
+          "legalEntityId",
+          "legalEntityName",
           "responsibleUserId",
           "responsibleName",
           "funnelName",
@@ -25115,6 +25731,19 @@
             "format": "uuid"
           },
           "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "legalEntityName": {
             "type": [
               "null",
               "string"
@@ -25379,6 +26008,13 @@
             "items": {
               "$ref": "#/components/schemas/DealLineInput"
             }
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -29754,6 +30390,13 @@
           },
           "id": {
             "type": "string"
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -30085,6 +30728,29 @@
             ]
           },
           "afterJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FinanceLegalEntityResponse": {
+        "required": [
+          "id",
+          "name",
+          "taxCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taxCode": {
             "type": [
               "null",
               "string"
@@ -30619,6 +31285,7 @@
           "categoryRootName",
           "subcategoryName",
           "counterparty",
+          "legalEntity",
           "oneoffName",
           "description",
           "comment",
@@ -30691,6 +31358,16 @@
               },
               {
                 "$ref": "#/components/schemas/FinanceCounterpartyRefResponse"
+              }
+            ]
+          },
+          "legalEntity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FinanceLegalEntityResponse"
               }
             ]
           },
@@ -34322,6 +34999,83 @@
           "amountMinor": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "LegalEntityInput": {
+        "required": [
+          "name",
+          "taxCode",
+          "iban",
+          "address",
+          "isPrimary"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "iban": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LegalEntityView": {
+        "required": [
+          "id",
+          "name",
+          "taxCode",
+          "iban",
+          "address",
+          "isPrimary"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "iban": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isPrimary": {
+            "type": "boolean"
           }
         }
       },
@@ -47412,6 +48166,27 @@
           }
         }
       },
+      "SaveCustomerAliasRequest": {
+        "required": [
+          "requestId",
+          "expectedRevision",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "SaveCustomerContactRequest": {
         "required": [
           "requestId",
@@ -47620,6 +48395,27 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SaveLegalEntityRequest": {
+        "required": [
+          "requestId",
+          "expectedRevision",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "input": {
+            "$ref": "#/components/schemas/LegalEntityInput"
           }
         }
       },
@@ -50602,6 +51398,9 @@
           "seats",
           "comment",
           "address",
+          "legalEntityId",
+          "legalEntityName",
+          "legalEntityTaxCode",
           "state",
           "statusText",
           "scheduledOn",
@@ -50635,6 +51434,25 @@
           },
           "address": {
             "$ref": "#/components/schemas/ShipmentAddressDto"
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "legalEntityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalEntityTaxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
             "type": "string"
@@ -53739,6 +54557,13 @@
           "addressId": {
             "type": "string",
             "format": "uuid"
+          },
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -55540,6 +56365,9 @@
     },
     {
       "name": "CustomerFiles"
+    },
+    {
+      "name": "CustomerNames"
     },
     {
       "name": "Customers"

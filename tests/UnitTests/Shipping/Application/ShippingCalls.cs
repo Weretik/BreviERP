@@ -71,7 +71,7 @@ internal static class ShippingCalls
         ShipmentInput input)
     {
         await using var db = h.NewContext();
-        return await new UpdateShipmentHandler(new ShipmentRepository(db), db, h.Time)
+        return await new UpdateShipmentHandler(new ShipmentRepository(db), h.Customers, db, h.Time)
             .Handle(new UpdateShipmentCommand(id, input), CancellationToken.None);
     }
 

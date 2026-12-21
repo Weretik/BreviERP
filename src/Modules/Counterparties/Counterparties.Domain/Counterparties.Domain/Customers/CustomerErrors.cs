@@ -85,5 +85,5 @@ public static class CustomerErrors
 
     public static Error MergeLimitsExceeded() =>
         Error.Conflict("crm.merge_limits_exceeded",
-            $"Після об'єднання буде більше {MaxContacts} контактів, {MaxExternalIdentities} зовнішніх ідентифікаторів, {Customer.MaxNotes} нотаток або {Customer.MaxFiles} файлів.");
+            $"Після об'єднання буде більше {MaxContacts} контактів, {MaxExternalIdentities} зовнішніх ідентифікаторів, {Customer.MaxNotes} нотаток, {Customer.MaxFiles} файлів, {Customer.MaxLegalEntities} юросіб або {Customer.MaxAliases} інших назв.");
 }

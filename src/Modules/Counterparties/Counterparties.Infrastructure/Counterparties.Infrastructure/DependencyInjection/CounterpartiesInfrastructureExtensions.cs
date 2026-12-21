@@ -12,6 +12,7 @@ using Counterparties.Infrastructure.Persistence.Repositories.CustomerFiles;
 using Counterparties.Application.Abstractions.Suppliers;
 using Counterparties.Application.Features.Activity.EventHandlers;
 using Counterparties.Contracts.Customers;
+using Counterparties.Contracts.Customers.LegalEntities;
 using Counterparties.Contracts.Suppliers;
 using Counterparties.Infrastructure.Contracts.Customers;
 using Counterparties.Infrastructure.Contracts.Suppliers;
@@ -62,6 +63,7 @@ public static class CounterpartiesInfrastructureExtensions
 
         // Counterparties.Contracts for other modules (ADR-0006).
         services.AddScoped<ICustomerDirectory, CustomerDirectory>();
+        services.AddScoped<ICustomerLegalEntityDirectory, CustomerLegalEntityDirectory>();
         services.AddScoped<ISupplierDirectory, SupplierDirectory>();
         services.AddScoped<ISupplierRegistry, SupplierRegistry>();
         return services;

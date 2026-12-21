@@ -30,7 +30,8 @@ public sealed class ShipmentActivity : IActivityDescriber
         .Add("Місць", before.Details.Seats, after.Details.Seats)
         .Add("Коментар", before.Details.Comment, after.Details.Comment)
         .Add("Адреса", before.Address.Title, after.Address.Title)
-        .Add("Отримувач", before.Address.RecipientName, after.Address.RecipientName);
+        .Add("Отримувач", before.Address.RecipientName, after.Address.RecipientName)
+        .Add("Юрособа", before.LegalEntity, after.LegalEntity);
 
     private static ActivityDescription Of(string action, ShipmentRecorded e, string? summary,
         IReadOnlyList<ActivityChangeItem> changes) =>

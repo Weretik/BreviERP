@@ -18,6 +18,9 @@ public static class ShipmentErrors
     public static Error AddressRequired { get; } = Error.Validation("Shipping.Shipment.Address.Required",
         "Оберіть адресу доставки клієнта. Якщо її немає, спершу додайте адресу.", "addressId");
 
+    public static Error LegalEntityNotFound { get; } = Error.NotFound("Shipping.Shipment.LegalEntity.NotFound",
+        "Юрособу не знайдено в картці цього клієнта. Оберіть іншу.");
+
     public static Error WaybillTaken { get; } = Error.Conflict("Shipping.Shipment.Waybill.Taken",
         "Ця ТТН уже є в CRM. Перевірте номер.");
 
