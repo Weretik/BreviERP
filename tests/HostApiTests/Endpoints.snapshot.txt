@@ -165,6 +165,7 @@ GET api/production/reports | getWorkshopReport | policy:access:workshop-reports,
 GET api/production/settings | getWorkshopSettings | policy:access:workshop-settings
 GET api/production/staff | getWorkshopStaff | policy:access:workshop-staff
 GET api/production/timesheet | getTimesheetDay | policy:access:timesheet
+GET api/production/timesheet/months/{month} | getTimesheetMonth | policy:access:timesheet
 GET api/production/work | getWorkLog | policy:access:work-log
 GET api/production/work/choices | getWorkChoices | policy:access:work-log
 GET api/profile | getMyProfile | policy:OwnProfile

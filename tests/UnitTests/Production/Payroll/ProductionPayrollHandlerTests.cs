@@ -17,6 +17,7 @@ using Production.Application.Features.PayrollParameters.Shared;
 using Production.Application.Features.Reports.Shared;
 using Production.Application.Features.Timesheet.Commands.SaveTimesheetDay;
 using Production.Application.Features.Timesheet.Queries.GetTimesheetDay;
+using Production.Application.Features.Timesheet.Queries.GetTimesheetMonth;
 using Production.Application.Features.Timesheet.Shared;
 using Production.Application.Features.Work.Commands.CreateProductionWork;
 using Production.Application.Features.Work.Commands.VoidProductionWork;
@@ -167,13 +168,40 @@ public sealed class ProductionPayrollHandlerTests
             Assert.That(first.Value.Rows.Single(x => x.EmployeeId == master).Minutes, Is.Null, "not marked yet");
             Assert.That(changed.Value.Changes.Select(x => (x.BeforeMinutes, x.AfterMinutes)),
                 Is.EqualTo(new (int?, int)[] { (null, 480), (480, 240), (null, 0) }));
-            Assert.That(changed.Value.Month.Days.Single().People, Is.EqualTo(2));
+            Assert.That(changed.Value.Month.Days.Single().People, Is.EqualTo(1), "0 hours is an absence");
             Assert.That(changed.Value.Month.Employees.Sum(x => x.Minutes), Is.EqualTo(240));
             Assert.That(stale.Status, Is.EqualTo(ResultStatus.Conflict));
             Assert.That(future.Status, Is.EqualTo(ResultStatus.Invalid));
             Assert.That(byManager.Status, Is.EqualTo(ResultStatus.Forbidden));
             Assert.That(validator.Validate(new SaveTimesheetDayCommand(Chief, new(Day, [new(seamstress, 50, null)])))
                 .IsValid, Is.False, "15-minute steps only");
+        });
+    }
+
+    [Test]
+    public async Task Timesheet_month_shows_each_date_and_counts_only_worked_days()
+    {
+        using var workshop = Workshop(out var seamstress, out var master);
+        await SaveDay(workshop, Chief, new(Day, [new(seamstress, 480, null), new(master, 0, null)]));
+        await SaveDay(workshop, Chief, new(Day.AddDays(-1), [new(seamstress, 240, null)]));
+        await SaveDay(workshop, Chief, new(Day.AddMonths(-1), [new(seamstress, 480, null)]));
+        var handler = new GetTimesheetMonthHandler(workshop.Db, workshop.Time);
+
+        var month = await handler.Handle(new(Chief, Month), CancellationToken.None);
+        var byManager = await handler.Handle(new(Manager, Month), CancellationToken.None);
+        var validator = new GetTimesheetMonthValidator();
+
+        var worked = month.Value.Rows.Single(x => x.EmployeeId == seamstress);
+        var absent = month.Value.Rows.Single(x => x.EmployeeId == master);
+        Assert.Multiple(() =>
+        {
+            Assert.That(worked.Marks.Select(x => (x.Date, x.Minutes)),
+                Is.EqualTo(new[] { (Day.AddDays(-1), 240), (Day, 480) }), "only the chosen month");
+            Assert.That((worked.Days, worked.Minutes), Is.EqualTo((2, 720)));
+            Assert.That((absent.Days, absent.Marks.Single().Minutes), Is.EqualTo((0, 0)), "0 is an absence");
+            Assert.That(month.Value.IsMonthClosed, Is.False);
+            Assert.That(byManager.Status, Is.EqualTo(ResultStatus.Forbidden));
+            Assert.That(validator.Validate(new GetTimesheetMonthQuery(Chief, "2026-13")).IsValid, Is.False);
         });
     }
 

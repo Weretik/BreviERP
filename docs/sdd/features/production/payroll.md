@@ -1,6 +1,6 @@
 # Timesheet and payroll («Робочий час», «Зарплата», stage 6)
 
-«Робочий час»: the head of the workshop marks the hours of each worker per day in steps of 15 minutes; every change is kept. «Зарплата»: for a month, what each worker earned from «Журнал робіт» (sewing, cutting, bonus, master and chief shares, embroidery, adjustments), was paid and is still due; all shares come from «Параметри ціноутворення». Every record is paid at the rate kept with it, the same «Робота» shows; a new item rate reaches open months only by «Перерахувати» ([PRD-D71](../../specs/production/012-task-fabric-work-print/README.md)); Admin closes it, which keeps the calculation (and the month's [report](reports.md)) and locks work, hours and pay in it; an unchosen master or chief does not block closing. The head of the workshop sees it and sets roles and embroidery; payments, adjustments, «Видано» and closing are for Admin. «Імпорт виплат» (`importPayrollPayments`, Admin, preview first) moves the payments of the old «Цех» with dates, months, kinds and voids, author «Перенесення зі старого «Цеху»», so October and November paid there are not due again ([PRD-D79](../../specs/production/012-task-fabric-work-print/README.md)). SDD: [stage 6](../../specs/production/006-timesheet-payroll/README.md); [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/production.md).
+«Робочий час»: the head of the workshop marks the hours of each worker per day in steps of 15 minutes; every change is kept. «Табель робочого часу» (`getTimesheetMonth`) shows a month as workers by dates; «Днів» counts dates with hours above 0 ([PRD-D80](../../specs/production/006-timesheet-payroll/README.md)). «Зарплата»: for a month, what each worker earned from «Журнал робіт» (sewing, cutting, bonus, master and chief shares, embroidery, adjustments), was paid and is still due; all shares come from «Параметри ціноутворення». Every record is paid at the rate kept with it, the same «Робота» shows; a new item rate reaches open months only by «Перерахувати» ([PRD-D71](../../specs/production/012-task-fabric-work-print/README.md)); Admin closes it, which keeps the calculation (and the month's [report](reports.md)) and locks work, hours and pay in it; an unchosen master or chief does not block closing. The head of the workshop sees it and sets roles and embroidery; payments, adjustments, «Видано» and closing are for Admin. «Імпорт виплат» (`importPayrollPayments`, Admin, preview first) moves the payments of the old «Цех» with dates, months, kinds and voids, author «Перенесення зі старого «Цеху»», so October and November paid there are not due again ([PRD-D79](../../specs/production/012-task-fabric-work-print/README.md)). SDD: [stage 6](../../specs/production/006-timesheet-payroll/README.md); [contract](../../contracts/openapi.json), [tables](../../architecture/data-model/production.md).
 
 ## Code structure
 
@@ -13,7 +13,7 @@ src/Modules/Production/
     Payroll/PayrollMoney.cs          # payment, adjustment, «Видано»
     Payroll/PayrollCalculation.cs    # the pay of a month and its warnings
   Production.Application/Production.Application/
-    Features/Timesheet/              # Queries/GetTimesheetDay, Commands/SaveTimesheetDay; Shared/ responses, TimesheetDays
+    Features/Timesheet/              # Queries/GetTimesheetDay and GetTimesheetMonth, Commands/SaveTimesheetDay; Shared/ responses, TimesheetDays
     Features/Payroll/
       Queries/                       # GetPayrollMonth, GetPayrollEmployee, GetPayrollYear
       Commands/                      # SetPayrollRoles, SetPayrollEmbroidery; Create/VoidPayrollPayment, Create/VoidPayrollAdjustment,
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Tests
 
-- `tests/UnitTests/Production/Payroll/ProductionPayrollHandlerTests.cs` — calculation, warnings, access, payments, closing lock, reopen, timesheet history and versions.
+- `tests/UnitTests/Production/Payroll/ProductionPayrollHandlerTests.cs` — calculation, warnings, access, payments, closing lock, reopen, timesheet history and versions, the month grid.
 - `tests/UnitTests/Production/Payroll/PayrollPaymentImportTests.cs` — old payments: preview, import once, nothing due, all-or-nothing, closed month.
 - `tests/UnitTests/Production/Payroll/ProductionPayrollContractTests.cs` — DTOs and operations against the contract.
 
