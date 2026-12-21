@@ -9,6 +9,7 @@ namespace Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmCl
 /// <param name="Contacts">Its contact persons; null when the answer has no contacts field, so none are retired.</param>
 /// <param name="Notes">Its comment, notes and extra fields (CP-002 R-03).</param>
 /// <param name="Profile">Its «Вид діяльності» and «Кількість працівників»; null when it has neither field (CP-002 R-09).</param>
+/// <param name="ResponsibleName">The name of its main responsible; null when it has none (CP-002 R-10).</param>
 public sealed record KeepinCrmClientSnapshot(
     string KeepinCrmId,
     string? Company,
@@ -19,4 +20,5 @@ public sealed record KeepinCrmClientSnapshot(
     DateTimeOffset? CreatedAt = null,
     IReadOnlyList<KeepinCrmContactSnapshot>? Contacts = null,
     IReadOnlyList<KeepinCrmNoteSnapshot>? Notes = null,
-    KeepinCrmClientProfile? Profile = null);
+    KeepinCrmClientProfile? Profile = null,
+    string? ResponsibleName = null);

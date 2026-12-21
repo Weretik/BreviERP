@@ -26,6 +26,10 @@ public static class CustomerErrors
         Error.Validation("crm.customer_employee_count_invalid",
             "Вкажіть число або діапазон, наприклад 25 або 40–100.", "employeeCount");
 
+    public static Error ResponsibleNotFound() =>
+        Error.Validation("crm.customer_responsible_not_found",
+            "Оберіть відповідального менеджера зі списку активних співробітників.", "responsibleUserId");
+
     public static Error ContactNotFound() =>
         Error.NotFound("crm.contact_not_found", "Контакт не знайдено. Оновіть сторінку.");
 

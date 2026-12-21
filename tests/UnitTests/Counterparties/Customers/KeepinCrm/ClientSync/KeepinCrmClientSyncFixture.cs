@@ -1,6 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using BuildingBlocks.Infrastructure.DomainEvents;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
+using Counterparties.Application.Abstractions.Customers.Staff;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Source;
 using Counterparties.Domain.Customers;
@@ -8,7 +9,7 @@ using Counterparties.Domain.Customers.Identifiers;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.ClientSync;
 
 /// <summary>Clients, an in-memory sync store and a fixed clock for the KeepinCRM client sync tests.</summary>
 internal static class KeepinCrmClientSyncFixture
@@ -38,8 +39,21 @@ internal static class KeepinCrmClientSyncFixture
     {
         var source = new Mock<IKeepinCrmClientSource>();
         source.Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(clients);
-        return new KeepinCrmClientSync(source.Object, store, new KeepinCrmClientSyncSettings(Owner), new FixedTime(),
-            new DomainEventSuppression(), NullLogger<KeepinCrmClientSync>.Instance);
+        return new KeepinCrmClientSync(source.Object, store, new KeepinCrmClientSyncSettings(Owner), new StaffLookup(),
+            new FixedTime(), new DomainEventSuppression(), NullLogger<KeepinCrmClientSync>.Instance);
+    }
+
+    /// <summary>Brevi managers: two people, and a name two accounts share.</summary>
+    public static readonly CustomerStaffMember[] Staff =
+        [new(17, "Олена Коваль"), new(18, "Анастасія Мельник"), new(21, "Ірина Бондар"), new(22, "Ірина Бондар")];
+
+    public sealed class StaffLookup : ICustomerStaffLookup
+    {
+        public Task<IReadOnlyList<CustomerStaffMember>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CustomerStaffMember>>(Staff);
+
+        public Task<CustomerStaffMember?> FindActiveAsync(int userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Staff.FirstOrDefault(x => x.Id == userId));
     }
 
     public sealed class Store(List<Customer> customers, params long[] inUse) : ICustomerKeepinSyncStore

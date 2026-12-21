@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.Fields;
 
 /// <summary>A KeepinCRM GET /clients page in its different shapes (CRM-002, CP-002 SC-06).</summary>
 [TestFixture]

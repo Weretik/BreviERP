@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Source;
 using Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
-using static UnitTests.Counterparties.Customers.KeepinCrm.KeepinCrmClientSyncFixture;
+using static UnitTests.Counterparties.Customers.KeepinCrm.ClientSync.KeepinCrmClientSyncFixture;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.Fields;
 
 /// <summary>«Вид діяльності» and «Кількість працівників» come from the client's KeepinCRM custom fields (CP-002 R-09).</summary>
 [TestFixture]

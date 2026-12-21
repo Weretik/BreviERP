@@ -41,7 +41,8 @@ internal static class KeepinCrmClientParser
                 createdAt,
                 KeepinCrmContactParser.Parse(row),
                 KeepinCrmNoteParser.Parse(row, createdAt),
-                KeepinCrmProfileFields.Parse(row)));
+                KeepinCrmProfileFields.Parse(row),
+                KeepinCrmProfileFields.Responsible(row)));
         }
 
         var totalPages = Child(Child(payload, "pagination"), "total_pages") is JsonValue total

@@ -1,8 +1,8 @@
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
-using static UnitTests.Counterparties.Customers.KeepinCrm.KeepinCrmClientSyncFixture;
+using static UnitTests.Counterparties.Customers.KeepinCrm.ClientSync.KeepinCrmClientSyncFixture;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.ClientSync;
 
 /// <summary>KeepinCRM → Brevi clients (CRM-KC): match by KeepinCRM ID, hide missing, transfer deletes unlinked.</summary>
 [TestFixture]

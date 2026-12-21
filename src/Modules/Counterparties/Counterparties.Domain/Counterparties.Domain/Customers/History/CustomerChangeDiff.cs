@@ -14,6 +14,7 @@ internal static class CustomerChangeDiff
         Add(changes, "ЄДРПОУ / ІПН", before?.TaxIdentity, after.TaxIdentity);
         Add(changes, "Вид діяльності", before?.ActivityType, after.ActivityType);
         Add(changes, "Кількість працівників", before?.EmployeeCount, after.EmployeeCount);
+        Add(changes, "Відповідальний менеджер", before?.ResponsibleName, after.ResponsibleName);
         Add(changes, "Активний", Flag(before?.Active), Flag(after.Active));
         return changes;
     }

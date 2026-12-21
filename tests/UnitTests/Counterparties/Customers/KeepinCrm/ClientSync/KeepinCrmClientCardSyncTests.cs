@@ -4,9 +4,9 @@ using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClient
 using Counterparties.Domain.Customers.ExternalIdentities;
 using Counterparties.Domain.Customers.History;
 using BuildingBlocks.Domain.Identifiers.People;
-using static UnitTests.Counterparties.Customers.KeepinCrm.KeepinCrmClientSyncFixture;
+using static UnitTests.Counterparties.Customers.KeepinCrm.ClientSync.KeepinCrmClientSyncFixture;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.ClientSync;
 
 /// <summary>The whole KeepinCRM card: creation date, contact persons, notes, Brevi edits, no duplicates (CP-002).</summary>
 [TestFixture]

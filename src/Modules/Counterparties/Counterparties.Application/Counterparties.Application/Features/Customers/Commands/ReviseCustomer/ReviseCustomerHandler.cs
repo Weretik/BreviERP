@@ -4,12 +4,13 @@ using Counterparties.Domain.Customers.ExternalIdentities;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
 using Counterparties.Application.Features.Customers.Shared.Mapping;
+using Counterparties.Application.Features.Customers.Shared.Responsibles;
 using Counterparties.Application.Abstractions.Customers;
 using Counterparties.Application.Abstractions.Customers.Views;
 using BuildingBlocks.Application;
 namespace Counterparties.Application.Features.Customers.Commands.ReviseCustomer;
 
-public sealed class ReviseCustomerHandler(ICustomerMutationStore store) : ICommandHandler<ReviseCustomerCommand, Result<CustomerDetail>>
+public sealed class ReviseCustomerHandler(ICustomerMutationStore store, CustomerResponsibleChoice responsibles) : ICommandHandler<ReviseCustomerCommand, Result<CustomerDetail>>
 {
     public async ValueTask<Result<CustomerDetail>> Handle(ReviseCustomerCommand command, CancellationToken cancellationToken)
     {
@@ -20,8 +21,10 @@ public sealed class ReviseCustomerHandler(ICustomerMutationStore store) : IComma
             if (customer is null || !command.Actor.CanAccess(customer)) return Result.NotFound();
             var profile = command.Input.Profile?.ToProfile();
             if (profile is { IsFailure: true }) return profile.Error!.ToResult<CustomerDetail>();
+            var responsible = await responsibles.ResolveAsync(command.Input.Responsible, customer, ct);
+            if (responsible is { IsFailure: true }) return responsible.Error!.ToResult<CustomerDetail>();
             var revised = customer.Revise(command.Actor.Author, command.ExpectedRevision, command.Input.Kind, command.Input.DisplayName,
-                command.Input.LegalName, command.Input.TaxIdentity, command.Active, profile?.Value);
+                command.Input.LegalName, command.Input.TaxIdentity, command.Active, profile?.Value, responsible?.Value);
             if (revised.IsFailure) return revised.Error!.ToResult<CustomerDetail>();
             foreach (var input in command.Input.ExternalIdentities)
             {

@@ -4,7 +4,7 @@ using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.History;
 using Counterparties.Domain.Customers.Sources;
 
-namespace UnitTests.Counterparties.Customers.KeepinCrm;
+namespace UnitTests.Counterparties.Customers.KeepinCrm.ClientSync;
 
 /// <summary>The root's rules for data that comes from KeepinCRM (CP-002 R-01–R-05).</summary>
 [TestFixture]

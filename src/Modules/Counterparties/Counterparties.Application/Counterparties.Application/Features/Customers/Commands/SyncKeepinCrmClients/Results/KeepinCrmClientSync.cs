@@ -1,3 +1,5 @@
+using Counterparties.Application.Abstractions.Customers.Staff;
+using Counterparties.Application.Features.Customers.Shared.Responsibles;
 using BuildingBlocks.Application.DomainEvents;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Mapping;
@@ -18,6 +20,7 @@ public sealed class KeepinCrmClientSync(
     IKeepinCrmClientSource source,
     ICustomerKeepinSyncStore store,
     KeepinCrmClientSyncSettings settings,
+    ICustomerStaffLookup staff,
     TimeProvider timeProvider,
     IDomainEventSuppression domainEvents,
     ILogger<KeepinCrmClientSync> logger)
@@ -29,6 +32,7 @@ public sealed class KeepinCrmClientSync(
             throw new KeepinCrmClientsUnavailableException("KeepinCRM не повернув клієнтів. Дані в Brevi не змінено.");
 
         var now = timeProvider.GetUtcNow();
+        var responsibles = new CustomerResponsibleMatcher(await staff.ListAsync(cancellationToken));
         var customers = await store.ListWithDetailsAsync(cancellationToken);
         var linked = new Dictionary<string, Customer>();
         var unlinked = new List<Customer>();
@@ -59,7 +63,7 @@ public sealed class KeepinCrmClientSync(
                 linked[snapshot.KeepinCrmId] = customer;
             }
 
-            if (!cards.TryGetValue(customer, out var card)) cards[customer] = card = new KeepinCrmClientCard(logger);
+            if (!cards.TryGetValue(customer, out var card)) cards[customer] = card = new KeepinCrmClientCard(logger, responsibles);
             card.Apply(customer, snapshot, KeepinCrmClientIdentity.IdOf(customer) == snapshot.KeepinCrmId, now);
         }
 

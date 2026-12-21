@@ -11,6 +11,9 @@ using Counterparties.Application.Features.Customers.Shared.Inputs;
 using Counterparties.Application.Abstractions.Customers;
 using Counterparties.Infrastructure.Persistence.Repositories.Customers;
 using Counterparties.Application.Abstractions.Customers.Views;
+using Counterparties.Application.Abstractions.Customers.Staff;
+using Counterparties.Application.Features.Customers.Shared.Responsibles;
+using Moq;
 namespace IntegrationTests.Counterparties.Customers;
 
 [NonParallelizable]
@@ -18,13 +21,14 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
 {
     private static readonly CustomerActor Manager = new(17, false);
     private static readonly CustomerActor Admin = new(1, true);
+    private static readonly CustomerResponsibleChoice Responsibles = new(Mock.Of<ICustomerStaffLookup>());
     private static CustomerInput Input(string name = "Synthetic client", bool external = false) => new("organization", name, null, "SYNTHETIC",
         external ? [new("fixture", "client", "source-1")] : []);
 
     private async Task<CustomerDetail> Create(CustomerActor? actor = null, CustomerInput? input = null)
     {
         await using var db = Context();
-        var result = await new CreateCustomerHandler(new CustomerMutationStore(db))
+        var result = await new CreateCustomerHandler(new CustomerMutationStore(db), Responsibles)
             .Handle(new(input ?? Input(), Guid.NewGuid(), actor ?? Manager), default);
         Assert.That(result.IsSuccess, Is.True, string.Join(",", result.Errors));
         return result.Value;
@@ -53,7 +57,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         await using var db = Context();
         var foreign = new CustomerActor(19, false);
         var detail = await new GetCustomerHandler(new CustomerReadRepository(db)).Handle(new(customer.PublicId, foreign), default);
-        var update = await new ReviseCustomerHandler(new CustomerMutationStore(db))
+        var update = await new ReviseCustomerHandler(new CustomerMutationStore(db), Responsibles)
             .Handle(new(customer.PublicId, 1, Input("Unauthorized"), true, Guid.NewGuid(), foreign), default);
         Assert.That(detail.Status, Is.EqualTo(ResultStatus.NotFound));
         Assert.That(update.Status, Is.EqualTo(ResultStatus.NotFound));
@@ -66,7 +70,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         var request = Guid.NewGuid();
         var command = new CreateCustomerCommand(Input(external: true), request, Manager);
         await using var db = Context();
-        var handler = new CreateCustomerHandler(new CustomerMutationStore(db));
+        var handler = new CreateCustomerHandler(new CustomerMutationStore(db), Responsibles);
         var first = await handler.Handle(command, default);
         var repeat = await handler.Handle(command, default);
         var changed = await handler.Handle(command with { Input = Input("Different") }, default);
@@ -86,7 +90,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         async Task<Result<CustomerDetail>> Save()
         {
             await using var context = Context();
-            return await new CreateCustomerHandler(new CustomerMutationStore(context)).Handle(command, default);
+            return await new CreateCustomerHandler(new CustomerMutationStore(context), Responsibles).Handle(command, default);
         }
         var results = await Task.WhenAll(Save(), Save());
         Assert.That(results.All(x => x.IsSuccess), Is.True);
@@ -102,7 +106,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         async Task<Result<CustomerDetail>> Save()
         {
             await using var context = Context();
-            return await new CreateCustomerHandler(new CustomerMutationStore(context))
+            return await new CreateCustomerHandler(new CustomerMutationStore(context), Responsibles)
                 .Handle(new(Input(external: true), Guid.NewGuid(), Manager), default);
         }
         var results = await Task.WhenAll(Save(), Save());
@@ -120,7 +124,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         var oldOwner = new CustomerActor(18, false);
         var command = new CreateCustomerCommand(Input("Victim"), Guid.NewGuid(), oldOwner);
         await using var db = Context();
-        var writer = new CreateCustomerHandler(new CustomerMutationStore(db));
+        var writer = new CreateCustomerHandler(new CustomerMutationStore(db), Responsibles);
         var victim = await writer.Handle(command, default);
         var merge = await new MergeCustomersHandler(new CustomerMutationStore(db))
             .Handle(new(survivor.PublicId, victim.Value.PublicId, 1, 1, "Verified duplicate", Guid.NewGuid(), Admin), default);
@@ -154,7 +158,7 @@ public sealed class CustomerPersistenceTests : CounterpartiesDatabaseFixture
         async Task<Result<CustomerDetail>> Save(string name)
         {
             await using var db = Context();
-            return await new ReviseCustomerHandler(new CustomerMutationStore(db))
+            return await new ReviseCustomerHandler(new CustomerMutationStore(db), Responsibles)
                 .Handle(new(customer.PublicId, 1, Input(name), true, Guid.NewGuid(), Manager), default);
         }
         var results = await Task.WhenAll(Save("One"), Save("Two"));

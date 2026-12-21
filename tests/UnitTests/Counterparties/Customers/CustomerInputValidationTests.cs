@@ -35,4 +35,18 @@ public sealed class CustomerInputValidationTests
         Assert.That(result.IsValid, Is.EqualTo(valid));
         if (!valid) Assert.That(result.Errors.Single().ErrorMessage, Does.StartWith("Кількість працівників"));
     }
+
+    [TestCase(0, false)]
+    [TestCase(17, true)]
+    [TestCase(null, true)]
+    public void The_responsible_is_a_chosen_account_or_none(int? userId, bool valid)
+    {
+        var command = new CreateCustomerCommand(new CustomerInput("organization", "Папір-Мал ТОВ", null, null, [],
+            Responsible: new CustomerResponsibleInput(userId)), Guid.NewGuid(), new CustomerActor(17, false));
+
+        var result = new CreateCustomerValidator().Validate(command);
+
+        Assert.That(result.IsValid, Is.EqualTo(valid));
+        if (!valid) Assert.That(result.Errors.Single().ErrorMessage, Is.EqualTo("Оберіть відповідального менеджера зі списку."));
+    }
 }
