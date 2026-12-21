@@ -24034,7 +24034,9 @@
           "canMerge",
           "contacts",
           "externalIdentities",
-          "createdAt"
+          "createdAt",
+          "activityType",
+          "employeeCount"
         ],
         "type": "object",
         "properties": {
@@ -24096,6 +24098,18 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "activityType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "employeeCount": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -24200,6 +24214,16 @@
             "items": {
               "$ref": "#/components/schemas/ExternalIdentityInput"
             }
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfileInput"
+              }
+            ]
           }
         }
       },
@@ -24321,6 +24345,27 @@
           }
         }
       },
+      "CustomerProfileInput": {
+        "required": [
+          "activityType",
+          "employeeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "activityType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "employeeCount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CustomerSettlementResponse": {
         "required": [
           "startDate",
@@ -24384,7 +24429,9 @@
           "keepinCrmId",
           "contactName",
           "phones",
-          "keepinSyncedAt"
+          "keepinSyncedAt",
+          "activityType",
+          "employeeCount"
         ],
         "type": "object",
         "properties": {
@@ -24452,6 +24499,18 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "activityType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "employeeCount": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

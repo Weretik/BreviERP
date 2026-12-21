@@ -5,6 +5,7 @@ using Counterparties.Domain.Customers.ExternalIdentities;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
 using Counterparties.Domain.Customers.History;
+using Counterparties.Domain.Customers.Profile;
 
 namespace Counterparties.Domain.Customers;
 
@@ -34,26 +35,29 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
 
     /// <param name="author">Who creates it; the owner when omitted. The KeepinCRM sync writes an «Imported» line.</param>
     public static DomainResult<Customer> Create(string kind, string displayName, string? legalName, string? taxIdentity,
-        UserId owner, ChangeAuthor? author = null)
+        UserId owner, ChangeAuthor? author = null, CustomerProfile? profile = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(owner.Value);
         var customer = new Customer { OwnerId = owner };
         var details = customer.SetDetails(kind, displayName, legalName, taxIdentity, true);
         if (details.IsFailure) return details.Error!;
+        if (profile is { } given) customer.ApplyProfile(given);
         var by = author ?? ChangeAuthor.Staff(owner);
         customer.Raise(new CustomerSaved(customer, null));
         customer.RecordDetails(by, by.IsKeepinCrm ? CustomerChangeActions.Imported : CustomerChangeActions.Created, null);
         return customer;
     }
 
+    /// <param name="profile">«Вид діяльності» and «Кількість працівників»; null keeps them (CP-002 R-09).</param>
     public DomainResult Revise(ChangeAuthor author, long expectedRevision, string kind, string displayName, string? legalName,
-        string? taxIdentity, bool active)
+        string? taxIdentity, bool active, CustomerProfile? profile = null)
     {
         var current = CheckRevision(expectedRevision);
         if (current.IsFailure) return current;
         var before = Snapshot();
         var details = SetDetails(kind, displayName, legalName, taxIdentity, active);
         if (details.IsFailure) return details;
+        if (profile is { } given) ApplyProfile(given);
         Raise(new CustomerSaved(this, before));
         RecordDetails(author, CustomerChangeActions.Changed, before);
         Touch();
@@ -136,7 +140,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         return DomainResult.Success();
     }
 
-    public CustomerSnapshot Snapshot() => new(Kind, DisplayName, LegalName, TaxIdentity, Active);
+    public CustomerSnapshot Snapshot() => new(Kind, DisplayName, LegalName, TaxIdentity, Active, ActivityType, EmployeeCount?.Value);
 
     private DomainResult SetDetails(string kind, string name, string? legalName, string? taxIdentity, bool active)
     {

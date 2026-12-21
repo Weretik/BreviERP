@@ -16,8 +16,10 @@ public sealed class CreateCustomerHandler(ICustomerMutationStore store) : IComma
         return await store.ExecuteAsync("CreateCustomer", command.RequestId, command.Actor, command, async (session, ct) =>
         {
 
+            var profile = command.Input.Profile?.ToProfile();
+            if (profile is { IsFailure: true }) return profile.Error!.ToResult<CustomerDetail>();
             var created = Customer.Create(command.Input.Kind, command.Input.DisplayName, command.Input.LegalName,
-                command.Input.TaxIdentity, new UserId(command.Actor.UserId));
+                command.Input.TaxIdentity, new UserId(command.Actor.UserId), profile: profile?.Value);
             if (created.IsFailure) return created.Error!.ToResult<CustomerDetail>();
             var customer = created.Value;
             foreach (var input in command.Input.ExternalIdentities)

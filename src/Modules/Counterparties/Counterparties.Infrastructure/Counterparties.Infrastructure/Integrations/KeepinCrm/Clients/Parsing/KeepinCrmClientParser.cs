@@ -40,7 +40,8 @@ internal static class KeepinCrmClientParser
                 row["archived"] is JsonValue archived && archived.GetValueKind() == JsonValueKind.True,
                 createdAt,
                 KeepinCrmContactParser.Parse(row),
-                KeepinCrmNoteParser.Parse(row, createdAt)));
+                KeepinCrmNoteParser.Parse(row, createdAt),
+                KeepinCrmProfileFields.Parse(row)));
         }
 
         var totalPages = Child(Child(payload, "pagination"), "total_pages") is JsonValue total

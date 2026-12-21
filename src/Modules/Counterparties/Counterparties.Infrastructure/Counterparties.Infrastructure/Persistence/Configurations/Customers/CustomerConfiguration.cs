@@ -4,6 +4,7 @@ using Counterparties.Domain.Customers.Contacts;
 using Counterparties.Domain.Customers.ExternalIdentities;
 using Counterparties.Domain.Customers.Identifiers;
 using BuildingBlocks.Domain.Identifiers.People;
+using Counterparties.Domain.Customers.Profile;
 using Counterparties.Domain.Customers.Sources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -31,7 +32,14 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.HasIndex(x => new { x.OwnerId, x.Active, x.UpdatedAt });
         b.HasIndex(x => x.NormalizedName);
         b.HasIndex(x => x.TaxIdentity);
-        b.HasSearchText(nameof(Customer.NormalizedName), nameof(Customer.TaxIdentity));
+        // CP-002 R-09: the list's search finds a client by «Вид діяльності» too.
+        b.HasSearchText(nameof(Customer.NormalizedName), nameof(Customer.TaxIdentity), nameof(Customer.ActivityType));
+        b.Property(x => x.ActivityType).HasMaxLength(CustomerProfile.ActivityMaxLength);
+        b.Property(x => x.EmployeeCount).HasMaxLength(EmployeeCount.MaxLength)
+            .HasConversion(x => x.HasValue ? x.Value.Value : null, x => x == null ? null : EmployeeCount.FromStored(x));
+        b.Property(x => x.ProfileSourceFingerprint).HasMaxLength(64)
+            .HasConversion(x => x.HasValue ? x.Value.Value : null, x => x == null ? null : new SourceFingerprint(x));
+        b.Ignore(x => x.Profile);
         b.HasMany(x => x.Contacts).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.ExternalIdentities).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.SourceFingerprint).HasMaxLength(64)

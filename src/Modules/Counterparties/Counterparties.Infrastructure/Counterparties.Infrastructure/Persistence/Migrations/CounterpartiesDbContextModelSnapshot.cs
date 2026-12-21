@@ -176,6 +176,10 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ActivityType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -183,6 +187,10 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("EmployeeCount")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTimeOffset?>("KeepinSyncedAt")
                         .HasColumnType("timestamp with time zone");
@@ -207,6 +215,10 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ProfileSourceFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
@@ -217,7 +229,7 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.Property<string>("SearchText")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("text")
-                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"NormalizedName\", '') || ' ' || coalesce(\"TaxIdentity\", '')), '’', ''''), 'ʼ', '''')", true);
+                        .HasComputedColumnSql("replace(replace(lower(coalesce(\"NormalizedName\", '') || ' ' || coalesce(\"TaxIdentity\", '') || ' ' || coalesce(\"ActivityType\", '')), '’', ''''), 'ʼ', '''')", true);
 
                     b.Property<string>("SourceFingerprint")
                         .HasMaxLength(64)

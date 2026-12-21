@@ -1,6 +1,7 @@
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Source;
 using Counterparties.Domain.Customers;
+using Counterparties.Domain.Customers.Profile;
 using Counterparties.Domain.Customers.Sources;
 
 namespace Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Mapping;
@@ -21,6 +22,7 @@ internal sealed class KeepinCrmClientCard(ILogger logger)
         {
             var client = KeepinCrmClientTarget.From(snapshot);
             Count(snapshot, customer.SyncDetails(client.Kind, client.Name, client.Active));
+            if (snapshot.Profile is { } profile) SyncProfile(customer, snapshot, profile);
         }
 
         var seen = new HashSet<string>();
@@ -41,6 +43,20 @@ internal sealed class KeepinCrmClientCard(ILogger logger)
             if (kept.IsFailure) Skip(snapshot, kept.Error!);
             else if (kept.Value) Changed = true;
         }
+    }
+
+    /// <summary>A «Кількість працівників» Brevi cannot accept is skipped; the activity is still taken (CP-002 R-09).</summary>
+    private void SyncProfile(Customer customer, KeepinCrmClientSnapshot snapshot, KeepinCrmClientProfile source)
+    {
+        var profile = CustomerProfile.Create(KeepinCrmClientTarget.Clean(source.ActivityType), source.EmployeeCount);
+        if (profile.IsFailure)
+        {
+            Skip(snapshot, profile.Error!);
+            profile = CustomerProfile.Create(KeepinCrmClientTarget.Clean(source.ActivityType), null);
+        }
+
+        if (profile.IsFailure) Skip(snapshot, profile.Error!);
+        else Count(snapshot, customer.SyncProfile(profile.Value));
     }
 
     private void Count(KeepinCrmClientSnapshot snapshot, DomainResult<SourceSyncOutcome> result)

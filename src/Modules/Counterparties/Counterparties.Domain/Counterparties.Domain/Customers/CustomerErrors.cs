@@ -22,6 +22,10 @@ public static class CustomerErrors
     public static Error KindInvalid() =>
         Error.Validation("crm.customer_kind_invalid", "Виберіть: організація або особа.", "kind");
 
+    public static Error EmployeeCountInvalid() =>
+        Error.Validation("crm.customer_employee_count_invalid",
+            "Вкажіть число або діапазон, наприклад 25 або 40–100.", "employeeCount");
+
     public static Error ContactNotFound() =>
         Error.NotFound("crm.contact_not_found", "Контакт не знайдено. Оновіть сторінку.");
 
