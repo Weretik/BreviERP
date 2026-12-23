@@ -35,7 +35,7 @@ public sealed record ProductionActor(int UserId, bool IsAdmin, bool IsManager, b
     /// <summary>«Журнал робіт» and «Робота» of an item: the people who see the sewing rate (PRD-D37).</summary>
     public bool SeesWork => SeesSewingRate;
 
-    /// <summary>Records and «Сторно» of work: Admin and the head of the workshop on a «Нове» order.</summary>
+    /// <summary>Records and cancels work: Admin and the head of the workshop on a «Нове» order.</summary>
     public bool CanRecordWork(ProductionOrder order) => CanTrack(order);
 
     /// <summary>

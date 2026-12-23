@@ -11,7 +11,7 @@ public sealed class VoidProductionWorkValidator : AbstractValidator<VoidProducti
         RuleFor(x => x.Actor).ValidActor();
         RuleFor(x => x.WorkId).GreaterThan(0);
         RuleFor(x => x.Input).NotNull();
-        RuleFor(x => x.Input.Reason).NotEmpty().WithMessage("Вкажіть причину сторно.")
+        RuleFor(x => x.Input.Reason).NotEmpty().WithMessage("Вкажіть причину скасування.")
             .MaximumLength(ProductionWork.ReasonMaxLength).When(x => x.Input is not null);
     }
 }

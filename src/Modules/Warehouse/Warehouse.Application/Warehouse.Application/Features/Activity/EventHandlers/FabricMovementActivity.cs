@@ -39,6 +39,6 @@ public sealed class FabricMovementActivity : IActivityDescriber
         FabricMovementKind.Issue => "Видача",
         FabricMovementKind.Return => "Повернення на склад",
         FabricMovementKind.Adjustment => "Коригування",
-        _ => "Сторно",
+        _ => "Скасування",
     };
 }

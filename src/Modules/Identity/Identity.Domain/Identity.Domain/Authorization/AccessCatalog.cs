@@ -174,7 +174,7 @@ public static class AccessCatalog
 
         new(FabricStock, WarehouseGroup, "Залишки, рух тканини і витрата за період", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),
-            Labels: new(Create: "Прихід, видача, залишки на початок, коригування", Edit: "Сторно, анулювання, відновлення",
+            Labels: new(Create: "Прихід, видача, залишки на початок, коригування", Edit: "Скасування, анулювання, відновлення",
                 Delete: "Видаляти рядок")),
         new(FabricBooking, WarehouseGroup, "Що замовити: тканина (бронь)", V,
             Grant((RoleNames.Admin, V), (RoleNames.Manager, V), (RoleNames.WorkshopChief, V))),

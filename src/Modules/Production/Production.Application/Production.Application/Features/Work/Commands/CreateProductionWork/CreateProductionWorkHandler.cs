@@ -37,35 +37,26 @@ public sealed class CreateProductionWorkHandler(IProductionDbContext db, IProduc
             .SingleOrDefaultAsync(x => x.Id == new WorkshopEmployeeId(input.EmployeeId) && x.IsActive, cancellationToken);
         if (employee is null) return Invalid(nameof(input.EmployeeId), WorkMessages.EmployeeNotFound);
         var kind = Enum.Parse<ProductionWorkKind>(input.Kind);
-        if (!input.OverPlan)
-        {
-            var done = (await cards.DoneAsync([item.Id], cancellationToken))[item.Id];
-            var remaining = Math.Max(0, item.Quantity - (kind == ProductionWorkKind.Sewing ? done.Sewn : done.Cut));
-            if (input.Quantity > remaining)
-                return Result<ProductionItemWorkResponse>.Conflict(
-                    WorkMessages.OverPlan(kind == ProductionWorkKind.Sewing ? "пошити" : "покроїти", remaining));
-        }
-
         var actorName = await OrderActors.NameAsync(staff, command.Actor.UserId, cancellationToken);
         if (actorName is null) return Result<ProductionItemWorkResponse>.Forbidden(WorkMessages.CannotRecord);
-        var work = ProductionWork.Create(new WorkTarget(order.Id, item.Id, employee.Id, employee.FullName),
-            new WorkFacts(kind, input.Quantity, input.WorkDate, input.OverPlan, input.Reason, input.Comment,
-                item.SewingRate.Value), actorName, clock.GetUtcNow(), request: request);
-        if (work.IsFailure) return work.Error!.ToResult<ProductionItemWorkResponse>();
         var now = clock.GetUtcNow();
+        var done = (await cards.DoneAsync([item.Id], cancellationToken))[item.Id];
+        var work = order.RecordWork(item.Id, done, new WorkEntry(employee.Id, employee.FullName, kind, input.Quantity,
+            input.WorkDate, input.OverPlan, input.Reason, input.Comment), actorName, now, request);
+        if (work.IsFailure) return work.Error!.ToResult<ProductionItemWorkResponse>();
         if (!await PayrollMonths.MarkChangedAsync(db, input.WorkDate, actorName, now, cancellationToken))
             return Result<ProductionItemWorkResponse>.Conflict(PayrollMessages.Closed);
         db.Work.Add(work.Value);
         try
         {
-            if (await PayrollMonths.SaveAsync(db, cancellationToken) is { IsSuccess: false } saved
-                && await RepeatOfAsync(request, cancellationToken) is null)
-                return Result<ProductionItemWorkResponse>.Conflict([.. saved.Errors]);
+            await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.IsRace())
         {
-            // The same press arrived twice at once: the other request saved this work.
-            if (await RepeatOfAsync(request, cancellationToken) is not { } savedSame) throw;
+            // The same press arrived twice at once: the other request saved this work. Otherwise someone else recorded
+            // work of this order or changed the payroll month first, so what is left has to be read again.
+            if (await RepeatOfAsync(request, cancellationToken) is not { } savedSame)
+                return Result<ProductionItemWorkResponse>.Conflict(WorkMessages.Raced);
             if (!savedSame) return RequestKeys.Conflict<ProductionItemWorkResponse>();
         }
 

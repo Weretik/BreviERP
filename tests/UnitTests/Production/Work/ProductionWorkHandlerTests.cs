@@ -48,7 +48,7 @@ public sealed class ProductionWorkHandlerTests
             Assert.That(sewn.Value.Sewn, Is.EqualTo(2));
             Assert.That(sewn.Value.Rows[0].Rate, Is.EqualTo(343.25m));
             Assert.That(tooMany.Status, Is.EqualTo(ResultStatus.Conflict));
-            Assert.That(tooMany.Errors.Single(), Does.Contain("1 шт."));
+            Assert.That(tooMany.Errors.Single(), Is.EqualTo("Залишилось пошити 1 шт. із 3. Більше — лише з позначкою «Робота понад кількість у позиції»."));
             Assert.That(over.Value.Sewn, Is.EqualTo(2), "over-plan work does not count to the plan");
             Assert.That(over.Value.Rows, Has.Count.EqualTo(2));
             Assert.That(cut.Value.Cut, Is.EqualTo(3));
