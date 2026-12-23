@@ -59,7 +59,7 @@
     <PackageVersion Include="SkiaSharp" Version="4.156.1" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.1" />
     <PackageVersion Include="Slugify.Core" Version="5.2.0" />
-    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageVersion Include="TranslitKit" Version="1.0.3" />
     <PackageVersion Include="Unidecode.NET" Version="2.2.1" />
     <PackageVersion Include="Vogen" Version="8.0.7" />
