@@ -12,7 +12,7 @@ namespace Production.Application.Features.Work.Shared;
 public sealed class WorkCards(IProductionDbContext db)
 {
     /// <summary>Pieces of the plan done by kind (records not cancelled and not over plan), per item.</summary>
-    public async Task<Dictionary<ProductionItemId, (int Sewn, int Cut)>> DoneAsync(IReadOnlyCollection<ProductionItemId> itemIds,
+    public async Task<Dictionary<ProductionItemId, WorkDone>> DoneAsync(IReadOnlyCollection<ProductionItemId> itemIds,
         CancellationToken cancellationToken)
     {
         var rows = await db.Work.AsNoTracking()
@@ -20,7 +20,7 @@ public sealed class WorkCards(IProductionDbContext db)
             .GroupBy(x => new { x.ItemId, x.Kind })
             .Select(g => new { g.Key.ItemId, g.Key.Kind, Quantity = g.Sum(x => x.Quantity) })
             .ToListAsync(cancellationToken);
-        return itemIds.ToDictionary(id => id, id => (
+        return itemIds.ToDictionary(id => id, id => new WorkDone(
             rows.Where(x => x.ItemId == id && x.Kind == ProductionWorkKind.Sewing).Sum(x => x.Quantity),
             rows.Where(x => x.ItemId == id && x.Kind == ProductionWorkKind.Cutting).Sum(x => x.Quantity)));
     }

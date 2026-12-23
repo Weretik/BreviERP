@@ -33,5 +33,5 @@ public sealed class PayrollActivity : IActivityDescriber
         new(voided ? ActivityActions.Voided : ActivityActions.Created, subject, title,
             id.ToString(CultureInfo.InvariantCulture),
             $"{employee} · {month.ToString("MM.yyyy", CultureInfo.InvariantCulture)}",
-            voided ? "Сторновано: " + summary : summary, [], "Production");
+            voided ? "Скасовано: " + summary : summary, [], "Production");
 }

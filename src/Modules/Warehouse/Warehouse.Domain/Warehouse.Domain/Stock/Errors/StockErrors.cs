@@ -7,7 +7,7 @@ namespace Warehouse.Domain.Stock.Errors;
 public static class StockErrors
 {
     public static Error CannotRevise() =>
-        Error.Conflict("warehouse.cannot_revise", "Сторно і сторнований рух не змінюють.");
+        Error.Conflict("warehouse.cannot_revise", "Скасування і скасований рух не змінюють.");
 
     public static Error OutOfRange() =>
         Error.Validation("warehouse.meters_out_of_range", "Метраж перевищує допустимий ліміт.", "meters");

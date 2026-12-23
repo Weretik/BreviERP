@@ -7609,7 +7609,7 @@
         "tags": [
           "ProductionWork"
         ],
-        "summary": "«Сторно» of a record with a reason",
+        "summary": "Cancels a work record with a reason",
         "operationId": "voidProductionWork",
         "parameters": [
           {

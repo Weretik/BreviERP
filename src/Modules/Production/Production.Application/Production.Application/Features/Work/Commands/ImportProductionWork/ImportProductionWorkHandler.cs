@@ -50,7 +50,7 @@ public sealed class ImportProductionWorkHandler(IProductionDbContext db)
                 : !employees.TryGetValue(ProductionText.Key(row.EmployeeName), out _)
                     ? "Працівника немає в «Працівники цеху»: спершу перенесіть працівників."
                     : row.VoidedAt is not null && string.IsNullOrWhiteSpace(row.VoidReason)
-                        ? "Сторно без причини."
+                        ? "Скасований запис без причини."
                         : null;
             if (error is not null)
             {

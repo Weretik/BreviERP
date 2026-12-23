@@ -32,12 +32,12 @@ public sealed class ReverseFabricIssueHandler(IWarehouseProductionReader product
 
         var now = changes.Now;
         var details = new FabricMovementDetails(DateOnly.FromDateTime(now.UtcDateTime),
-            $"Сторно видачі: {command.Input.Reason.Trim()}", Target: issue.Target);
+            $"Скасування видачі: {command.Input.Reason.Trim()}", Target: issue.Target);
         foreach (var movement in issue.Lines.SelectMany(x => x.Movements).Where(x => !x.IsReversed && !x.IsVoided))
             movement.Stock.Reverse(movement, details, actorName, now);
         issue.Reverse(command.Input.Reason, actorName, now);
         var note = history.Note(issue.OrderId.Value, issue.ItemId.Value,
-            $"Сторно видачі {CreateFabricIssueHandler.Meters(issue.Lines.Sum(x => x.Meters))} м", actorName, now);
+            $"Скасування видачі {CreateFabricIssueHandler.Meters(issue.Lines.Sum(x => x.Meters))} м", actorName, now);
         var saved = await changes.SaveAsync(cancellationToken);
         if (!saved.IsSuccess) return Result<ProductionItemFabricResponse>.Conflict([.. saved.Errors]);
         await history.SendAsync(note);

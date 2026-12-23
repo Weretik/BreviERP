@@ -13,9 +13,8 @@ internal static class WorkMessages
     public const string FutureDate = "Дата роботи не може бути пізніше сьогодні.";
     public const string Month = "Місяць у форматі РРРР-ММ.";
     public const string Reason = "Для роботи понад план оберіть причину.";
-
-    public static string OverPlan(string kind, int remaining) =>
-        $"За позицією залишилось {kind} {remaining} шт. Більше оформіть як роботу понад план з причиною.";
+    public const string Raced =
+        "Поки ви заповнювали форму, у завданні записали іншу роботу або змінили місяць зарплати. Перевірте залишок і збережіть ще раз.";
 }
 
 /// <summary>The calendar day in Kyiv: work dates and the forecast start are workshop days.</summary>

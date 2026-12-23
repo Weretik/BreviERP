@@ -53,7 +53,7 @@ public sealed class ImportPayrollPaymentsHandler(IProductionDbContext db, TimePr
                     ? "Працівника немає в «Працівники цеху»: спершу перенесіть працівників."
                 : month > current ? PayrollMessages.FutureMonth
                 : closed.Contains(month) ? PayrollErrors.MonthClosed().Message
-                : row.VoidedAt is not null && string.IsNullOrWhiteSpace(row.VoidReason) ? "Сторно без причини."
+                : row.VoidedAt is not null && string.IsNullOrWhiteSpace(row.VoidReason) ? "Скасований запис без причини."
                 : null;
             if (error is not null)
             {

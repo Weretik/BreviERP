@@ -28,6 +28,10 @@ public static class OverPlanReasons
 /// <summary>Who did the work and for which item, as it was when the work was recorded.</summary>
 public sealed record WorkTarget(ProductionOrderId OrderId, ProductionItemId ItemId, WorkshopEmployeeId EmployeeId, string EmployeeName);
 
+/// <summary>New work as the head of the workshop enters it; the rate and the limit come from the item of the order.</summary>
+public sealed record WorkEntry(WorkshopEmployeeId EmployeeId, string EmployeeName, ProductionWorkKind Kind, int Quantity,
+    DateOnly WorkDate, bool OverPlan, string? Reason, string? Comment);
+
 /// <summary>What was done.</summary>
 public sealed record WorkFacts(ProductionWorkKind Kind, int Quantity, DateOnly WorkDate, bool OverPlan, string? Reason,
     string? Comment, decimal Rate);
@@ -35,7 +39,7 @@ public sealed record WorkFacts(ProductionWorkKind Kind, int Quantity, DateOnly W
 /// <summary>
 /// «Журнал робіт»: a worker sewed or cut some pieces of an item on a day (PRD-D34). The sewing rate of the item is kept
 /// as it was, so a later rate change does not change the pay of past work. A record is never edited or deleted: a wrong
-/// one is cancelled by «Сторно» with a reason (PRD-D36).
+/// one is cancelled by «Скасувати» with a reason (PRD-D36).
 /// </summary>
 public sealed class ProductionWork : DomainEventSource, IAggregateRoot
 {
@@ -46,15 +50,23 @@ public sealed class ProductionWork : DomainEventSource, IAggregateRoot
 
     private ProductionWork() { }
 
+    /// <summary>New work of an item; only its order records it (<see cref="ProductionOrder.RecordWork"/>).</summary>
+    internal static DomainResult<ProductionWork> Record(ProductionOrderId orderId, ProductionItem item, WorkEntry entry,
+        string actorName, DateTimeOffset now, RequestKey? request) =>
+        Create(new WorkTarget(orderId, item.Id, entry.EmployeeId, entry.EmployeeName),
+            new WorkFacts(entry.Kind, entry.Quantity, entry.WorkDate, entry.OverPlan, entry.Reason, entry.Comment,
+                item.SewingRate ?? 0), actorName, now, request: request);
+
+    /// <summary>A record as given, without the limit of the item: the history moved from the old «Цех» (PRD-D40).</summary>
     public static DomainResult<ProductionWork> Create(WorkTarget target, WorkFacts facts, string actorName,
         DateTimeOffset now, string? legacyId = null, RequestKey? request = null)
     {
         if (facts.Quantity is <= 0 or > MaxQuantity)
-            return Error.Validation("production.work_quantity", $"Кількість — від 1 до {MaxQuantity}.", "quantity");
+            return ProductionWorkErrors.QuantityOutOfRange();
         if (facts.Rate <= 0)
-            return Error.Conflict("production.work_no_rate", "У позиції немає розцінки пошиття. Вкажіть її в картці позиції перед обліком роботи.");
+            return ProductionWorkErrors.NoRate();
         if (facts.OverPlan && !OverPlanReasons.IsKnown(facts.Reason))
-            return Error.Validation("production.work_over_plan_reason", "Для роботи понад план оберіть причину.", "reason");
+            return ProductionWorkErrors.OverPlanReason();
         var comment = OrderText.Check(facts.Comment, CommentMaxLength, "comment");
         return comment.IsFailure
             ? comment.Error!
@@ -121,16 +133,16 @@ public sealed class ProductionWork : DomainEventSource, IAggregateRoot
     /// </summary>
     public DomainResult ChangeRate(decimal rate)
     {
-        if (IsVoided) return Error.Conflict("production.work_already_voided", "Цей запис уже сторновано.");
+        if (IsVoided) return ProductionWorkErrors.AlreadyVoided();
         if (rate <= 0)
-            return Error.Conflict("production.work_no_rate", "У позиції немає розцінки пошиття. Вкажіть її в картці позиції перед обліком роботи.");
+            return ProductionWorkErrors.NoRate();
         Rate = decimal.Round(rate, 2, MidpointRounding.AwayFromZero);
         return DomainResult.Success();
     }
 
     public DomainResult Void(string reason, string actorName, DateTimeOffset now)
     {
-        if (IsVoided) return Error.Conflict("production.work_already_voided", "Цей запис уже сторновано.");
+        if (IsVoided) return ProductionWorkErrors.AlreadyVoided();
         var text = OrderText.Check(reason, ReasonMaxLength, "reason", required: true);
         if (text.IsFailure) return text;
         VoidReason = OrderText.Required(reason, ReasonMaxLength);

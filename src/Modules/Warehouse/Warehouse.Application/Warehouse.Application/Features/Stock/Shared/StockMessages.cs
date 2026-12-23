@@ -23,12 +23,12 @@ internal static class StockMessages
     public const string OperationDate = "Дата операції — реальна дата від 01.01.1900 до 31.12.2100.";
     public const string OperationId = "Оновіть сторінку складу перед збереженням операції.";
     public const string Reason = "Причина — від 3 до 500 символів.";
-    public const string CannotReverse = "Цей рух не можна сторнувати: видачу на завдання сторнують цілою видачею.";
-    public const string AlreadyReversed = "Рух уже сторновано.";
+    public const string CannotReverse = "Цей рух не можна скасувати: видачу на завдання скасовують цілою видачею.";
+    public const string AlreadyReversed = "Рух уже скасовано.";
     public const string CannotIssue = "Видає тканину начальник цеху або адміністратор у новому завданні.";
     public const string PlanPartNotFound = "У плані позиції немає такого кольору.";
     public const string IssueNotFound = "Видачу не знайдено.";
-    public const string IssueAlreadyReversed = "Видачу вже сторновано.";
+    public const string IssueAlreadyReversed = "Видачу вже скасовано.";
     public const string TooMuch = "Забагато метрів.";
 
     /// <summary>«Не вистачає 2 м: на складі 12 м.» — an issue to an order never spends more than the stock holds.</summary>
@@ -41,7 +41,7 @@ internal static class StockMessages
     public const string ItemNotFound = "Завдання не знайдено.";
     public const string OrderStale = "Завдання вже змінили. Оновіть сторінку.";
     public const string CannotRevise =
-        "Сторно і сторнований рух не змінюють.";
+        "Скасування і скасований рух не змінюють.";
     public const string Voided = "Рух скасовано. Спершу скасуйте останню правку, щоб повернути його.";
     public const string RevisionStale = "Рух уже змінили. Оновіть сторінку.";
     public const string NothingToRestore = "Немає правки, яку можна скасувати.";
@@ -55,7 +55,7 @@ internal static class StockMessages
     public const string DuplicatePlan = "Плановий компонент указано в іншого кольору цієї тканини.";
     public const string Layer = "Роль тканини: основна, підкладка, утеплювач або фліс.";
     public const string MultiSourceTarget =
-        "Цей рядок видачі списано з кількох складських рядків: тканину чи колір у ньому не змінюють. Сторнуйте видачу і видайте наново.";
+        "Цей рядок видачі списано з кількох складських рядків: тканину чи колір у ньому не змінюють. Скасуйте видачу і видайте наново.";
     public const string NothingToRefresh = "Норма не змінилася: план той самий.";
     public const string NotIssuedToItem = "Цієї тканини в цьому кольорі на позицію не видавали: повертати нічого.";
     public const string CannotReturn = "Повертати тканину на склад може начальник цеху або адміністратор.";

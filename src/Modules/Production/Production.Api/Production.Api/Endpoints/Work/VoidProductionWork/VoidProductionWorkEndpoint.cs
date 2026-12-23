@@ -4,12 +4,12 @@ using BuildingBlocks.Api.Errors;
 
 namespace Production.Api.Endpoints.Work.VoidProductionWork;
 
-/// <summary>«Сторно» of a record with a reason.</summary>
+/// <summary>Cancels a work record with a reason.</summary>
 internal static class VoidProductionWorkEndpoint
 {
     public static void Map(RouteGroupBuilder group) =>
         group.MapPost("work/{workId:int}/void", HandleAsync).WithName("voidProductionWork")
-            .WithSummary("«Сторно» of a record with a reason")
+            .WithSummary("Cancels a work record with a reason")
             .RequireAccessAction(AccessActionAttribute.Edit)
             .Produces<ProductionItemWorkResponse>();
 
