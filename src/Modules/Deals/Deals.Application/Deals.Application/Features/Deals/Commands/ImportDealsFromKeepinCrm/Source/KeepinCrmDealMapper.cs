@@ -1,3 +1,4 @@
+using Deals.Application.Features.Deals.Shared;
 using Deals.Application.Abstractions.KeepinCrm;
 
 namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
@@ -11,7 +12,7 @@ namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Sou
 public static class KeepinCrmDealMapper
 {
     public static DomainResult<(DealDetails Details, IReadOnlyList<DealLineContent> Lines)> Map(
-        KeepinCrmAgreement agreement, KeepinCrmCustomerMatch? customer, KeepinCrmResponsibleMatcher staff,
+        KeepinCrmAgreement agreement, KeepinCrmCustomerMatch? customer, DealResponsibleNameMatcher staff,
         DateTimeOffset fallbackOpenedAt)
     {
         ArgumentNullException.ThrowIfNull(agreement);
