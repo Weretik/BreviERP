@@ -11,6 +11,7 @@ using Production.Application.Features.Orders.Commands.DeleteProductionOrderFile;
 using Production.Application.Features.Orders.Commands.ImportProductionOrders;
 using Production.Application.Features.Orders.Commands.ImportProductionProgress;
 using Production.Application.Features.Orders.Commands.ImportProductionReportPrices;
+using Production.Application.Features.Orders.Queries.GetProductionOrder;
 using Production.Application.Features.Orders.Commands.ReopenProductionOrder;
 using Production.Application.Features.Orders.Commands.SendProductionOrderTelegram;
 using Production.Application.Features.Orders.Commands.SetProductionItemStages;
@@ -24,6 +25,8 @@ using Production.Application.Features.Orders.Shared.Validation;
 using Production.Application.Features.Settings.Commands.SendWorkshopTelegramTest;
 using Production.Application.Features.Settings.Commands.UpdateWorkshopSettings;
 using Production.Application.Features.Settings.Queries.GetWorkshopSettings;
+using Production.Domain.Orders;
+using Production.Domain.Orders.Enums;
 using Production.Application.Features.Orders.Commands.ImportProductionOrders.Rows;
 using Production.Application.Features.Orders.Commands.ImportProductionProgress.Rows;
 using Production.Application.Features.Orders.Commands.ImportProductionReportPrices.Rows;
@@ -100,6 +103,32 @@ public sealed class ProductionTrackingHandlerTests
             Assert.That(order.Items[0].ShipmentUnconfirmed, Is.False, "a new item is not shipped at all");
             Assert.That(shipped.Value.Items[0].ShipmentUnconfirmed, Is.False, "a real shipment gives the quantity");
             Assert.That(shipped.Value.Items[0].ShippedQuantity, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task A_closed_old_order_counts_as_shipped_in_full_without_new_shipments()
+    {
+        using var workshop = ProductionOrderHandlerTests.Workshop();
+        var order = await Order(workshop);
+        var saved = await workshop.Db.Orders.Include(x => x.Items).Include(x => x.Shipments).SingleAsync();
+        saved.SetItemStages(saved.Items[0].Id, [ProductionStage.Shipped], "Начальник", workshop.Time.GetUtcNow());
+        saved.SetTransferredStatus(ProductionOrderStatus.Closed);
+        await workshop.Db.SaveChangesAsync();
+
+        var card = await new GetProductionOrderHandler(workshop.Cards())
+            .Handle(new(Chief, order.Id), CancellationToken.None);
+        var row = (await new GetProductionOrdersHandler(workshop.Db, workshop.Models, workshop.Customers, workshop.Time)
+            .Handle(new GetProductionOrdersQuery(null, null, null, null), CancellationToken.None)).Value.Items.Single();
+
+        Assert.Multiple(() =>
+        {
+            var item = card.Value.Items[0];
+            Assert.That((item.ShippedQuantity, item.ShipmentUnconfirmed, item.Shipments.Count),
+                Is.EqualTo((item.Quantity, false, 0)));
+            Assert.That(row.ShippedQuantity, Is.EqualTo(row.TotalQuantity));
+            Assert.That((row.Items.Single().ShippedQuantity, row.Items.Single().ShipmentUnconfirmed),
+                Is.EqualTo((item.Quantity, false)));
         });
     }
 
