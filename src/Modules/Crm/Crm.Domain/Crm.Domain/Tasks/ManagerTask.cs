@@ -198,6 +198,23 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
         _steps.AddRange(draft.Steps.Select((x, i) => new ManagerTaskStep(i, x.Text.Trim(), x.IsDone)));
     }
 
+    /// <summary>
+    /// Links a task that has no client to the card it is about (CARD-001): history says so, nothing else changes, and a
+    /// task still following KeepinCRM keeps following it. False when the task already has a client.
+    /// </summary>
+    public bool LinkCustomer(ManagerTaskCustomer customer, DateTimeOffset now)
+    {
+        if (CustomerPublicId is not null) return false;
+        var followsKeepinCrm = KeepinCrmSyncedVersion == Version;
+        CustomerPublicId = customer.PublicId;
+        CustomerName = customer.Name;
+        _newEvents.Add(new ManagerTaskEvent(ManagerTaskEventKind.CustomerLinked, ManagerTaskPerson.Automatic, now,
+            customer.Name));
+        Touch(now);
+        if (followsKeepinCrm) KeepinCrmSyncedVersion = Version;
+        return true;
+    }
+
     private void Touch(DateTimeOffset now)
     {
         UpdatedAt = now;

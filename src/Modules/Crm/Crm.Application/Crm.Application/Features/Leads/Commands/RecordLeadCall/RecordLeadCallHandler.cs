@@ -8,6 +8,7 @@ using Crm.Application.Features.Leads.Shared;
 using Crm.Application.Features.Leads.Shared.Access;
 using Crm.Application.Features.Leads.Shared.Calling;
 using Crm.Application.Features.Leads.Shared.Persistence;
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Leads;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Leads.Enums;
@@ -22,7 +23,8 @@ namespace Crm.Application.Features.Leads.Commands.RecordLeadCall;
 /// «Подзвонити» task is marked done, and a next contact makes a new one for the actor on that time. A free lead is
 /// taken by the caller first; somebody else's lead is refused.
 /// </summary>
-public sealed class RecordLeadCallHandler(ILeadStore store, ITaskStaffReader staff, TimeProvider clock)
+public sealed class RecordLeadCallHandler(ILeadStore store, ITaskStaffReader staff, ICrmCustomerReader customers,
+    TimeProvider clock)
     : ICommandHandler<RecordLeadCallCommand, Result<LeadDetailResponse>>
 {
     private static readonly TimeSpan PastTolerance = TimeSpan.FromMinutes(5);
@@ -65,7 +67,8 @@ public sealed class RecordLeadCallHandler(ILeadStore store, ITaskStaffReader sta
         foreach (var open in await store.OpenTasksAsync(lead.Id.Value, cancellationToken))
             open.ChangeStatus(ManagerTaskStatus.Done, taskPerson, now);
         if (call.NextContactAt is { } nextAt)
-            store.ManagerTasks.Add(LeadCallTask.Create(lead, call, taskPerson, nextAt, now));
+            store.ManagerTasks.Add(LeadCallTask.Create(lead, call, taskPerson, nextAt, now,
+                await ClientOfAsync(lead.Company, cancellationToken)));
 
         if (await store.TrySaveAsync(cancellationToken))
             return Result.Success(await store.DetailAsync(lead, now, cancellationToken));
@@ -77,6 +80,12 @@ public sealed class RecordLeadCallHandler(ILeadStore store, ITaskStaffReader sta
         var saved = await store.LoadAsync(lead.Id.Value, cancellationToken);
         return Result.Success(await store.DetailAsync(saved!, now, cancellationToken));
     }
+
+    /// <summary>The one client card that has the company name; null when there is none or more than one.</summary>
+    private async Task<ManagerTaskCustomer?> ClientOfAsync(string company, CancellationToken cancellationToken) =>
+        (await customers.FindActiveByNamesAsync([company], cancellationToken)).GetValueOrDefault(company) is { } client
+            ? new ManagerTaskCustomer(client.Ids.PublicId, client.Name)
+            : null;
 
     /// <summary>Null when this request recorded no call yet; else whether the call came from the same data.</summary>
     private async Task<bool?> RepeatOfAsync(long leadId, RequestKey? request, CancellationToken cancellationToken) =>

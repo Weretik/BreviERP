@@ -17,6 +17,7 @@ using Crm.Application.Abstractions.Leads;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Leads.Enums;
 using Crm.Domain.Tasks.Enums;
+using IntegrationTests.Crm.Support;
 
 namespace IntegrationTests.Crm;
 
@@ -78,7 +79,7 @@ public sealed class LeadPersistenceTests : CrmDatabaseFixture
         string result, DateTimeOffset? next = null, string? comment = null, Guid? requestId = null)
     {
         await using var db = Context();
-        return await new RecordLeadCallHandler(db, _staff, _clock).Handle(
+        return await new RecordLeadCallHandler(db, _staff, new FakeCrmCustomers(), _clock).Handle(
             new RecordLeadCallCommand(actor, lead.Id,
                 new RecordLeadCallInput(await ResultId(result), comment, next, lead.Version, requestId)),
             default);

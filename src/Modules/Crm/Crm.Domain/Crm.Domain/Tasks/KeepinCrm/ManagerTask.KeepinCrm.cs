@@ -52,7 +52,7 @@ public sealed partial class ManagerTask
         if (IsChangedInBrevi) return KeepinCrmRefreshOutcome.ChangedInBrevi;
 
         var before = KeepinFingerprint();
-        var draft = DraftOf(card);
+        var draft = KeepingLink(DraftOf(card));
         var after = (draft.Title.Trim(), string.IsNullOrWhiteSpace(draft.Description) ? null : draft.Description.Trim(),
             draft.Assignee.UserId, draft.Assignee.Name, draft.DueAt.ToUniversalTime(), draft.IsUrgent,
             StatusOf(card), card.CompletedAt?.ToUniversalTime(), draft.CustomerPublicId,
@@ -85,6 +85,12 @@ public sealed partial class ManagerTask
     /// <summary>A client wins over a lead: one KeepinCRM client id is never both.</summary>
     private static LeadId? LeadOf(ManagerTaskKeepinCard card) =>
         card.CustomerPublicId is null ? card.LeadId : null;
+
+    /// <summary>A KeepinCRM card without a client does not take away the client Brevi linked (CARD-001).</summary>
+    private ManagerTaskDraft KeepingLink(ManagerTaskDraft draft) =>
+        draft.CustomerPublicId is null && CustomerPublicId is not null
+            ? draft with { CustomerPublicId = CustomerPublicId, CustomerName = CustomerName }
+            : draft;
 
     private static ManagerTaskDraft DraftOf(ManagerTaskKeepinCard card) =>
         new(card.Title, card.Description, card.Assignee, card.DueAt, card.IsUrgent, card.CustomerPublicId,

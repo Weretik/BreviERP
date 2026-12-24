@@ -32,6 +32,13 @@ public sealed class FakeCrmCustomers : ICrmCustomerReader
     public Task<IReadOnlyList<Guid>> FindLinkedPublicIdsAsync(Guid publicId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Guid>>([publicId, .. Merged.GetValueOrDefault(publicId, [])]);
 
+    public Task<IReadOnlyDictionary<string, CrmCustomer>> FindActiveByNamesAsync(IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, CrmCustomer>>(names.Distinct(StringComparer.Ordinal)
+            .Select(name => (name, found: _byPublicId.Values.Where(x => x.Name == name).Take(2).ToList()))
+            .Where(x => x.found.Count == 1)
+            .ToDictionary(x => x.name, x => x.found[0], StringComparer.Ordinal));
+
     public Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<string, QuoteCustomer>>(keepinIds.Where(_byKeepinId.ContainsKey).Distinct()

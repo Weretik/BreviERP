@@ -48,6 +48,8 @@ using Crm.Infrastructure.Integrations.Pdf;
 using Crm.Application.Abstractions.Quotes.Products;
 using Crm.Application.Abstractions.Quotes.Sending;
 using BuildingBlocks.Infrastructure.Database;
+using BuildingBlocks.Infrastructure.Seeding;
+using Crm.Infrastructure.Persistence.Seeding.Tasks;
 
 namespace Crm.Infrastructure.DependencyInjection;
 
@@ -85,6 +87,7 @@ public static class CrmInfrastructureExtensions
         services.AddQuoteGmail(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IDatabaseMigrator, DbMigrator<CrmDbContext>>();
+        services.AddScoped<ISeeder, TaskCustomerLinkSeeder>();
         services.AddOutbox<CrmDbContext>();
         services.AddOutboxHandler<NotifySiteRequestOutboxHandler>();
 

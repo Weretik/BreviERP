@@ -8,6 +8,8 @@
 
 Client card ([CARD-001](../../specs/crm/008-counterparty-cards/README.md)): `GET /api/crm/tasks?customerPublicId=&from=&to=&filter=All` lists open and done tasks of one client created in a Kyiv-day period, also those of clients merged into the card (`ICrmCustomerReader.FindLinkedPublicIdsAsync`). From the card (правка 19.12 п.54) a person with «Мій день» Edit gives himself a task about the client (`POST /api/crm/my-day/tasks` with `customerPublicId`) and changes it (`PUT /api/crm/my-day/tasks/{id}`, `ManagerTask.EditOwn`: only a task whose author and assignee are the signed-in user; title, description, due time and client, while urgency, steps and status stay; a task given by somebody else is 403, a stale version 409).
 
+Old tasks without a client (правка 54): a task shows on a card only when it stores the client. At every deploy, after the migrations, `TaskCustomerLinkSeeder` sends `LinkTasksToCustomersCommand`, which links each task without a client to the one active client card that has its company name: the lead's company for a lead's task, else the whole title or its part after «:» («Подзвонити: ТОВ „…“»). Quotes, punctuation, case and the place of the legal form are ignored; display, legal, legal entity and alternative names count, merged clients lead to the card that absorbed them, and two different legal forms are two companies. No match, several cards or an archived card leave the task as it is; the deploy log lists such task ids. No copy is made: `ManagerTask.LinkCustomer` adds the history line `CustomerLinked` and a task is never linked twice this way, so a client removed by hand stays removed. A linked task still follows KeepinCRM, which cannot take the link away. A new «Подзвонити» task of a lead call takes the client the same way when it is created.
+
 ## Code structure
 
 ```text
@@ -24,6 +26,7 @@ src/Modules/Crm/
   Crm.Application/Crm.Application/Features/Tasks/
     Commands/                      CreateTask EditTask ChangeTaskStatus SetTaskUrgent MarkTaskStep DeleteTask
                                    ImportTasksFromKeepinCrm (+ Source/: records, mapper, staff matcher; TSK-002)
+                                   LinkTasksToCustomers (at deploy, правка 54)
     Queries/                       GetTasks GetTaskBoard GetTaskOverview GetTask GetTaskAssignees
     Shared/Access/                 TaskActor (`access:manager-tasks:view` sees all), Ukrainian messages
     Shared/Persistence/            load/visible/save helpers
@@ -32,6 +35,7 @@ src/Modules/Crm/
   Crm.Infrastructure/Crm.Infrastructure/Persistence/
     Tasks/                         three tables, cascade steps and events
     CrmDbContext.cs                implements ITaskStore
+    Seeding/Tasks/                 TaskCustomerLinkSeeder (правка 54)
   Crm.Infrastructure/Crm.Infrastructure/Integrations/KeepinCrm/Tasks/   TSK-002: GET /tasks source on the shared KeepinCrmPageClient, parser, options
   Crm.Infrastructure/Crm.Infrastructure/Adapters/Counterparties/KeepinCrmTaskCustomerLinks.cs   TSK-002: KeepinCRM client id → client (ICustomerDirectory)
   Crm.Infrastructure/Crm.Infrastructure/Persistence/Repositories/KeepinCrmTaskLeadLinks.cs      TSK-002: KeepinCRM client id → lead
@@ -45,6 +49,7 @@ src/Modules/Crm/Crm.Infrastructure/Crm.Infrastructure/Adapters/Identity/TaskStaf
 
 ## Tests
 
+- `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter "FullyQualifiedName~TaskCustomerLink|FullyQualifiedName~CustomerNamesLookup"` and `tests/UnitTests --filter CompanyNameKeyTests` — old tasks linked to clients.
 - `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Crm.Tasks"` — lanes, statuses, validators, contract.
 - `dotnet test tests/IntegrationTests/IntegrationTests.csproj --filter ManagerTaskPersistenceTests` — handlers over PostgreSQL (`BREVIERP_CRM_TEST_CONNECTION`).
 - `dotnet test tests/UnitTests/UnitTests.csproj --filter "FullyQualifiedName~UnitTests.Crm.Tasks.KeepinCrm"` and `tests/IntegrationTests --filter KeepinCrmTaskImportPersistenceTests` — KeepinCRM import (TSK-002).

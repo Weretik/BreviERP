@@ -39,6 +39,13 @@ public interface ICustomerDirectory
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// The one active client each name means, for a record of another module that has only the name (CARD-001). A name
+    /// that no card or more than one card has is left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, CustomerRef>> FindActiveByNamesAsync(IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// What other modules may have stored for a client card: the client and every client merged into it, by internal
     /// id, public id and trimmed name (CARD-001 R-04), with its legal entities and alternative names that no other card
     /// has (CP-004 R-04). Null when there is no such card.

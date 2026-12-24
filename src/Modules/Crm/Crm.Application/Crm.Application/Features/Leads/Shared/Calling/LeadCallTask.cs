@@ -7,9 +7,14 @@ namespace Crm.Application.Features.Leads.Shared.Calling;
 /// <summary>The «Подзвонити» task of a call with a next contact (R-08).</summary>
 public static class LeadCallTask
 {
+    /// <param name="customer">The client card the company already has, so the task shows on it (CARD-001).</param>
     public static ManagerTask Create(Lead lead, LeadCall call, ManagerTaskPerson assignee, DateTimeOffset dueAt,
-        DateTimeOffset now) =>
-        ManagerTask.ForLeadCall(lead.Id, Draft(lead, call, assignee, dueAt), assignee, now);
+        DateTimeOffset now, ManagerTaskCustomer? customer) =>
+        ManagerTask.ForLeadCall(lead.Id, Draft(lead, call, assignee, dueAt) with
+        {
+            CustomerPublicId = customer?.PublicId,
+            CustomerName = customer?.Name,
+        }, assignee, now);
 
     private static ManagerTaskDraft Draft(Lead lead, LeadCall call, ManagerTaskPerson assignee, DateTimeOffset dueAt)
     {

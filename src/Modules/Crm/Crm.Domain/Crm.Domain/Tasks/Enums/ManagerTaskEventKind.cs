@@ -11,4 +11,7 @@ public enum ManagerTaskEventKind
     UrgentChanged,
     StepChecked,
     StepUnchecked,
+
+    /// <summary>A task without a client was linked to the client its company name means (CARD-001).</summary>
+    CustomerLinked,
 }
