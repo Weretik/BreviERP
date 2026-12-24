@@ -1,3 +1,4 @@
+using Deals.Application.Features.Deals.Shared;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
 using Deals.Domain.Deals;
@@ -9,7 +10,7 @@ namespace UnitTests.Deals.Application.KeepinCrm;
 public sealed class KeepinCrmDealMapperTests
 {
     private static readonly DateTimeOffset Fallback = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly KeepinCrmResponsibleMatcher NoStaff = new([]);
+    private static readonly DealResponsibleNameMatcher NoStaff = new([]);
 
     [Test]
     public void Missing_title_total_and_creation_time_get_safe_values()
@@ -78,7 +79,7 @@ public sealed class KeepinCrmDealMapperTests
     [Test]
     public void TheResponsibleIsFoundWhateverTheWordOrderCaseAndApostrophe()
     {
-        var matcher = new KeepinCrmResponsibleMatcher([
+        var matcher = new DealResponsibleNameMatcher([
             new(7, "Юлія Мар’яненко"), new(8, "Олег Коваль"), new(9, "Коваль Олег")
         ]);
 
