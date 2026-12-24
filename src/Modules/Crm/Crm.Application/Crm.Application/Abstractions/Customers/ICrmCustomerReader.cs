@@ -17,6 +17,10 @@ public interface ICrmCustomerReader
     /// </summary>
     Task<IReadOnlyList<Guid>> FindLinkedPublicIdsAsync(Guid publicId, CancellationToken cancellationToken);
 
+    /// <summary>The one active client each company name means; a name of no card or of several is left out.</summary>
+    Task<IReadOnlyDictionary<string, CrmCustomer>> FindActiveByNamesAsync(IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken);
+
     /// <summary>Active, not merged clients by KeepinCRM client id, for the transfer of old КП (R-25).</summary>
     Task<IReadOnlyDictionary<string, QuoteCustomer>> FindActiveByKeepinIdsAsync(IReadOnlyCollection<string> keepinIds,
         CancellationToken cancellationToken);

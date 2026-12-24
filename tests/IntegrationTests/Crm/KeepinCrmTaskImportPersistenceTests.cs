@@ -137,6 +137,9 @@ public sealed class KeepinCrmTaskImportPersistenceTests : CrmDatabaseFixture
             IReadOnlyCollection<string> keepinIds, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<IReadOnlyDictionary<string, CustomerRef>> FindActiveByNamesAsync(IReadOnlyCollection<string> names,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

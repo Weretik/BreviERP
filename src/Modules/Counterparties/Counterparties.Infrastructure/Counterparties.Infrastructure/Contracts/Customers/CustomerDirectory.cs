@@ -6,6 +6,7 @@ using Counterparties.Application.Features.Customers.Queries.GetCustomerLinkKeys;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerLookup;
 using Counterparties.Application.Features.Customers.Queries.GetCustomerPhones;
 using Counterparties.Application.Features.Customers.Queries.GetCustomersByKeepinIds;
+using Counterparties.Application.Features.Customers.Queries.GetCustomersByNames;
 
 namespace Counterparties.Infrastructure.Contracts.Customers;
 
@@ -45,6 +46,15 @@ internal sealed class CustomerDirectory(ISender sender) : ICustomerDirectory
         if (keepinIds.Count == 0) return new Dictionary<string, CustomerRef>();
         var rows = await sender.Send(new GetCustomersByKeepinIdsQuery(keepinIds), cancellationToken);
         return rows.Where(x => x.Active).ToDictionary(x => x.KeepinId, x => new CustomerRef(x.Id, x.PublicId, x.DisplayName));
+    }
+
+    public async Task<IReadOnlyDictionary<string, CustomerRef>> FindActiveByNamesAsync(IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken)
+    {
+        if (names.Count == 0) return new Dictionary<string, CustomerRef>();
+        var rows = await sender.Send(new GetCustomersByNamesQuery(names), cancellationToken);
+        return rows.ToDictionary(x => x.Key, x => new CustomerRef(x.Value.Id, x.Value.PublicId, x.Value.DisplayName),
+            StringComparer.Ordinal);
     }
 
     public async Task<CustomerLinkKeys?> FindLinkKeysAsync(Guid publicId, CancellationToken cancellationToken) =>
