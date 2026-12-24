@@ -41,9 +41,9 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         var customer = new Customer { OwnerId = owner };
         var details = customer.SetDetails(kind, displayName, legalName, taxIdentity, true);
         if (details.IsFailure) return details.Error!;
-        if (profile is { } given) customer.ApplyProfile(given);
-        if (responsible is { } chosen) customer.ApplyResponsible(chosen);
         var by = author ?? ChangeAuthor.Staff(owner);
+        if (profile is { } given) customer.ApplyProfile(given, by);
+        if (responsible is { } chosen) customer.ApplyResponsible(chosen);
         customer.Raise(new CustomerSaved(customer, null));
         customer.RecordDetails(by, by.IsKeepinCrm ? CustomerChangeActions.Imported : CustomerChangeActions.Created, null);
         return customer;
@@ -59,7 +59,7 @@ public sealed partial class Customer : BaseEntity<CustomerId>, IAggregateRoot
         var before = Snapshot();
         var details = SetDetails(kind, displayName, legalName, taxIdentity, active);
         if (details.IsFailure) return details;
-        if (profile is { } given) ApplyProfile(given);
+        if (profile is { } given) ApplyProfile(given, author);
         if (responsible is { } chosen) ApplyResponsible(chosen);
         Raise(new CustomerSaved(this, before));
         RecordDetails(author, CustomerChangeActions.Changed, before);

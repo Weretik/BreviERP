@@ -213,6 +213,9 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("ActivityTypeKeptByStaff")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -224,6 +227,9 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
                     b.Property<string>("EmployeeCount")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("EmployeeCountKeptByStaff")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset?>("KeepinSyncedAt")
                         .HasColumnType("timestamp with time zone");
@@ -247,10 +253,6 @@ namespace Counterparties.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer");
-
-                    b.Property<string>("ProfileSourceFingerprint")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");

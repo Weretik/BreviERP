@@ -37,8 +37,6 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.Property(x => x.ActivityType).HasMaxLength(CustomerProfile.ActivityMaxLength);
         b.Property(x => x.EmployeeCount).HasMaxLength(EmployeeCount.MaxLength)
             .HasConversion(x => x.HasValue ? x.Value.Value : null, x => x == null ? null : EmployeeCount.FromStored(x));
-        b.Property(x => x.ProfileSourceFingerprint).HasMaxLength(64)
-            .HasConversion(x => x.HasValue ? x.Value.Value : null, x => x == null ? null : new SourceFingerprint(x));
         b.Ignore(x => x.Profile);
         // CP-002 R-10: a staff id without a foreign key (Identity is another module) and its name as saved.
         b.Property(x => x.ResponsibleUserId).HasConversion(x => x.HasValue ? x.Value.Value : (int?)null,
