@@ -82,6 +82,7 @@ public sealed class GetProductionOrdersHandler(IProductionDbContext db, IProduct
         return [.. rows.Select(row => details.TryGetValue(row.Id, out var items) && items.Count == row.Items.Count
             ? row with
             {
+                ShippedQuantity = items.Sum(pair => pair.Order.ShippedQuantity(pair.Item.Id)),
                 Items = [.. row.Items.Zip(items, (summary, pair) => (Summary: summary, Pair: pair,
                     Over: over.GetValueOrDefault(pair.Item.Id, WorkOverPlan.None))).Select(x => x.Summary with
                 {

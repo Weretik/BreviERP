@@ -34,7 +34,7 @@ public sealed class DealQueriesTests
     private async Task<DealsPageDto> ListAsync(GetDealsQuery query)
     {
         await using var db = _harness.NewContext();
-        var result = await new GetDealsHandler(db, new FakeDealCustomerLookup()).Handle(query, CancellationToken.None);
+        var result = await new GetDealsHandler(db, new FakeDealCustomerLookup(), _harness.Staff).Handle(query, CancellationToken.None);
         Assert.That(result.IsSuccess, Is.True);
         return result.Value;
     }
@@ -47,7 +47,7 @@ public sealed class DealQueriesTests
         lookup.Links[card] = new DealCustomerLink([card, Client], [" Марія Коваль".Trim()]);
         await using var db = _harness.NewContext();
 
-        var page = (await new GetDealsHandler(db, lookup).Handle(new GetDealsQuery(CustomerId: card),
+        var page = (await new GetDealsHandler(db, lookup, _harness.Staff).Handle(new GetDealsQuery(CustomerId: card),
             CancellationToken.None)).Value;
 
         Assert.Multiple(() =>
@@ -127,7 +127,7 @@ public sealed class DealQueriesTests
         harness.KeepinCrmReturns(Agreement(1), Agreement(2, total: 700m));
         Assert.That((await harness.ImportAsync()).IsSuccess, Is.True);
         await using var db = harness.NewContext();
-        var handler = new GetDealsHandler(db, new FakeDealCustomerLookup());
+        var handler = new GetDealsHandler(db, new FakeDealCustomerLookup(), harness.Staff);
 
         var mine = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5), CancellationToken.None)).Value;
         var other = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 6), CancellationToken.None)).Value;
@@ -140,6 +140,35 @@ public sealed class DealQueriesTests
             Assert.That(other.Total, Is.Zero);
             Assert.That(inDay.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 2 }));
             Assert.That(inDay.Totals, Is.EqualTo(new[] { new DealCurrencyTotal("UAH", 1, 700m) }));
+        });
+    }
+
+    [Test]
+    public async Task The_responsible_filter_finds_imported_deals_that_carry_only_the_name()
+    {
+        using var harness = new DealsTestHarness();
+        // Imported before the employee had an account, so no deal is linked: «Олена» is only a saved name.
+        harness.KeepinCrmReturns(Agreement(1), Agreement(2, stage: "Нове"));
+        Assert.That((await harness.ImportAsync()).IsSuccess, Is.True);
+        harness.Staff.Active.Add(new DealStaffMember(5, "ОЛЕНА"));
+        harness.Staff.Active.Add(new DealStaffMember(6, "Вадим"));
+        await using var db = harness.NewContext();
+        var handler = new GetDealsHandler(db, new FakeDealCustomerLookup(), harness.Staff);
+
+        var hers = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5), CancellationToken.None)).Value;
+        var narrowed = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5, Stage: "Нове",
+            OpenedFrom: new DateOnly(2026, 12, 7), OpenedTo: new DateOnly(2026, 12, 7)), CancellationToken.None)).Value;
+        var other = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 6), CancellationToken.None)).Value;
+        harness.Staff.Active.Add(new DealStaffMember(7, "Олена"));
+        var shared = (await handler.Handle(new GetDealsQuery(ResponsibleUserId: 5), CancellationToken.None)).Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hers.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 1, 2 }));
+            Assert.That(hers.Totals, Is.EqualTo(new[] { new DealCurrencyTotal("UAH", 2, 1000m) }));
+            Assert.That(narrowed.Items.Select(x => x.KeepinCrmAgreementId), Is.EqualTo(new long?[] { 2 }));
+            Assert.That(other.Total, Is.Zero);
+            Assert.That(shared.Total, Is.Zero, "a name two employees share is given to neither");
         });
     }
 

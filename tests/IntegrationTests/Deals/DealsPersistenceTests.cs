@@ -1,4 +1,5 @@
 using Ardalis.Result;
+using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Application.Abstractions.Counterparties;
 using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
@@ -147,7 +148,7 @@ public sealed class DealsPersistenceTests
         });
         await using var db = Context();
 
-        var page = await new GetDealsHandler(db, new NamedClient()).Handle(
+        var page = await new GetDealsHandler(db, new NamedClient(), new OneManager()).Handle(
             new GetDealsQuery(CustomerId: NamedClient.Id), CancellationToken.None);
 
         Assert.Multiple(() =>
@@ -155,6 +156,19 @@ public sealed class DealsPersistenceTests
             Assert.That(page.Value.Total, Is.EqualTo(2), "KeepinCRM deals of «Іван», not in Brevi when imported");
             Assert.That(page.Value.Totals, Is.EqualTo(new[] { new DealCurrencyTotal("UAH", 2, 200m) }));
         });
+    }
+
+    [Test]
+    public async Task The_responsible_filter_finds_deals_that_carry_only_the_name()
+    {
+        await ImportAsync(new Source { Answer = KeepinCrmAgreementsResult.Success([Agreement(1, "Нова", "Ручка")]) });
+        await using var db = Context();
+        await db.Deals.ExecuteUpdateAsync(x => x.SetProperty(d => d.ResponsibleUserId, (UserId?)null));
+
+        var page = await new GetDealsHandler(db, new OneClient(), new OneManager()).Handle(
+            new GetDealsQuery(ResponsibleUserId: 5), CancellationToken.None);
+
+        Assert.That(page.Value.Total, Is.EqualTo(1));
     }
 
     [Test]
@@ -167,8 +181,8 @@ public sealed class DealsPersistenceTests
         await ImportAsync(source);
         await using var db = Context();
 
-        var found = await new GetDealsHandler(db, new OneClient()).Handle(new GetDealsQuery(Search: "КУРТОК брев"), CancellationToken.None);
-        var missed = await new GetDealsHandler(db, new OneClient()).Handle(new GetDealsQuery(Search: "халати"), CancellationToken.None);
+        var found = await new GetDealsHandler(db, new OneClient(), new OneManager()).Handle(new GetDealsQuery(Search: "КУРТОК брев"), CancellationToken.None);
+        var missed = await new GetDealsHandler(db, new OneClient(), new OneManager()).Handle(new GetDealsQuery(Search: "халати"), CancellationToken.None);
 
         Assert.That((found.Value.Total, missed.Value.Total), Is.EqualTo((1, 0)));
     }
