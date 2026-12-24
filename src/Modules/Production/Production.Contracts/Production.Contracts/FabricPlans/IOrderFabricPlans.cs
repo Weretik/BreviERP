@@ -2,11 +2,13 @@ namespace Production.Contracts.FabricPlans;
 
 /// <summary>An order item and its fabric plan by colour, for «Склад тканин».</summary>
 /// <param name="IsOpen">The order is «Нове» and not deleted.</param>
+/// <param name="HoldsFabric">Open and the item is not at «Завершено»: its plan holds the stock.</param>
 public sealed record OrderPlanItem(
     int OrderId,
     int OrderNumber,
     int OrderVersion,
     bool IsOpen,
+    bool HoldsFabric,
     string ClientName,
     int ItemId,
     string ModelName,

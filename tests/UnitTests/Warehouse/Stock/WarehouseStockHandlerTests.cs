@@ -282,13 +282,14 @@ public sealed class WarehouseStockHandlerTests
         IssueCut(workshop, actor, orderId, itemId, version, 3, lines);
 
     internal static async Task<Result<ProductionItemFabricResponse>> IssueCut(WarehouseTestHarness workshop,
-        WarehouseActor actor, int orderId, int itemId, int version, int cut, FabricIssueLineInput[] lines,
+        WarehouseActor actor, int orderId, int itemId, int version, int? cut, FabricIssueLineInput[] lines,
         Guid? operationId = null, int? planVersion = null)
     {
         var saved = planVersion ?? await workshop.Db.FabricItemPlans.AsNoTracking().Where(x => x.ItemId == new ProductionItemId(itemId))
             .Select(x => x.Version).SingleOrDefaultAsync();
         return await new CreateFabricIssueHandler(workshop.Production, workshop.Db, workshop.StockChanges(),
-                workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.ItemFabric(), workshop.History())
+                workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.Reservations(), workshop.ItemFabric(),
+                workshop.History())
             .Handle(new(actor, orderId, itemId, new(operationId ?? Guid.NewGuid(), version, saved, Day, cut, null, lines)),
                 CancellationToken.None);
     }

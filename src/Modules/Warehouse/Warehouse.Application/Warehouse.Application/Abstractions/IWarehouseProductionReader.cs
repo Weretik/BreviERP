@@ -42,7 +42,8 @@ public sealed record WarehousePlanPart(string FabricCode, string Color, string C
 
 /// <summary>An order item and its plan by colour.</summary>
 /// <param name="OrderVersion">Version of the order; an issue sent against another version is stale.</param>
-/// <param name="IsOpen">The order is «Нове» and not deleted: its plan holds the stock and fabric may be issued.</param>
+/// <param name="IsOpen">The order is «Нове» and not deleted: fabric may be issued.</param>
+/// <param name="HoldsFabric">Open and not «Завершено»: its plan holds the stock (WH-D72).</param>
 /// <param name="HasNorm">The model has a norm in «Норми витрати тканини».</param>
 /// <param name="OrderCreatedAt">When the order was created: the queue of «Бронь» goes by it.</param>
 public sealed record WarehousePlanItem(
@@ -50,6 +51,7 @@ public sealed record WarehousePlanItem(
     int OrderNumber,
     int OrderVersion,
     bool IsOpen,
+    bool HoldsFabric,
     string ClientName,
     int ItemId,
     string ModelName,

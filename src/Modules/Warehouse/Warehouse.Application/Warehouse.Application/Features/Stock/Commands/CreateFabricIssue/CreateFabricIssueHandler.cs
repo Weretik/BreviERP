@@ -13,8 +13,8 @@ using Warehouse.Application.Features.Stock.Shared.Plans;
 namespace Warehouse.Application.Features.Stock.Commands.CreateFabricIssue;
 
 public sealed class CreateFabricIssueHandler(IWarehouseProductionReader production, IWarehouseDbContext db,
-    StockChanges changes, StockPairs pairs, StockOperations operations, ItemPlans plans, ItemFabricCards cards,
-    FabricHistory history)
+    StockChanges changes, StockPairs pairs, StockOperations operations, ItemPlans plans, StockReservations reservations,
+    ItemFabricCards cards, FabricHistory history)
     : ICommandHandler<CreateFabricIssueCommand, Result<ProductionItemFabricResponse>>
 {
     public const string Kind = "order-issue";
@@ -45,10 +45,7 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
         if (plan is not null) ItemPlans.Follow(plan, item, actorName, now);
         plan ??= plans.Save(item, actorName, now);
         var planned = ItemPlans.Apply(item, plan);
-        var covered = (await db.FabricIssues.AsNoTracking().Include(x => x.Lines)
-                .Where(x => x.ItemId == new ProductionItemId(item.ItemId) && x.ReversedAt == null).ToListAsync(cancellationToken))
-            .SelectMany(x => x.Lines).Where(x => x.Plan is not null)
-            .GroupBy(x => x.Plan!).ToDictionary(g => g.Key, g => g.Sum(x => x.CoveredMeters));
+        var covered = (await reservations.CoveredAsync([item.ItemId], cancellationToken))[item.ItemId];
 
         // Every pair is loaded and checked before anything is spent; lines of one pair spend it one after another.
         var forms = new List<(FabricIssueLineInput Row, StockPair Pair, FabricItemPlanPart? Part)>();
@@ -73,6 +70,13 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
                 part));
         }
 
+        // «Фактична витрата»: the plan itself finds the part a row closes, so its booking is lifted (WH-D71).
+        if (input.IssuedQuantity is null)
+        {
+            var matched = plan.Match(forms.Select(x => new FabricUse(x.Pair.Code, x.Pair.ColorKey, Layer(x.Row), x.Part)).ToList(), covered);
+            forms = forms.Select((x, i) => (x.Row, x.Pair, matched[i])).ToList();
+        }
+
         // The stock of a fabric and colour is never spent below zero: the whole request of one pair must fit.
         var shortage = forms.Select((x, i) => (x.Pair, x.Row, Index: i)).GroupBy(x => x.Pair)
             .Select(g => (Index: g.Min(x => x.Index), Held: Math.Max(0m, g.Key.Meters), Asked: g.Sum(x => x.Row.Meters)))
@@ -87,7 +91,7 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
             operationId: new StockOperationId(input.OperationId), planVersion: plan.Version);
         var left = forms.Where(x => x.Part is not null).Select(x => x.Part!).Distinct().ToDictionary(x => x,
             x => Math.Min(FabricItemPlan.ComparisonPlan(x.Meters, cut, plan.Quantity),
-                Math.Max(0m, x.Meters - covered.GetValueOrDefault(x.Key))));
+                Math.Max(0m, x.Meters - covered.Of(x.Key, x.Layer, x.Meters))));
         var touched = new List<FabricStock>();
         for (var i = 0; i < forms.Count; i++)
         {
@@ -110,7 +114,7 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
                 left[part] -= share;
             }
 
-            var layer = part?.Layer ?? (row.Layer is null ? null : Enum.Parse<FabricLayer>(row.Layer));
+            var layer = part?.Layer ?? Layer(row);
             issue.AddLine(purpose, part?.Key,
                 part is null ? null : FabricItemPlan.ComparisonPlan(part.Meters, cut, plan.Quantity),
                 spent.Movements, share, layer, row.Note);
@@ -150,6 +154,9 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
             return Result<ProductionItemFabricResponse>.Conflict(StockMessages.PairStale);
         }
     }
+
+    private static FabricLayer? Layer(FabricIssueLineInput row) =>
+        row.Layer is null ? null : Enum.Parse<FabricLayer>(row.Layer);
 
     private static Result<ProductionItemFabricResponse> Invalid(string field, string message) =>
         Result<ProductionItemFabricResponse>.Invalid(new ValidationError(field, message));
