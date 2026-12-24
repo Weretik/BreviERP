@@ -8,9 +8,10 @@ namespace Warehouse.Application.Features.Stock.Shared.Operations;
 
 /// <summary>A planned part of an item and how much of it is still held on the stock (PRD-D29).</summary>
 public sealed record ItemReservation(int OrderId, int OrderNumber, int ItemId, string ModelName, WarehousePlanPart Part,
-    decimal Covered)
+    decimal Covered, bool HoldsFabric)
 {
-    public decimal Reserved => Math.Max(0m, Part.Meters - Covered);
+    /// <summary>Nothing once the item is «Завершено» or its order is not «Нове» (WH-D72).</summary>
+    public decimal Reserved => HoldsFabric ? Math.Max(0m, Part.Meters - Covered) : 0m;
 }
 
 /// <summary>
@@ -28,18 +29,16 @@ public sealed class StockReservations(IWarehouseDbContext db, IWarehouseProducti
         CancellationToken cancellationToken) =>
         await ForAsync([item], cancellationToken);
 
-    /// <summary>What issues covered of the plan of the given items, by item and planned part.</summary>
-    public async Task<Dictionary<(int ItemId, FabricPlanKey Key), decimal>> CoveredAsync(IReadOnlyCollection<int> itemIds,
+    /// <summary>What active issues closed of the plan of each given item; every id is in the answer.</summary>
+    public async Task<Dictionary<int, FabricCoverage>> CoveredAsync(IReadOnlyCollection<int> itemIds,
         CancellationToken cancellationToken)
     {
         var keys = itemIds.Select(x => new ProductionItemId(x)).ToArray();
         var issues = await db.FabricIssues.AsNoTracking().Include(x => x.Lines)
             .Where(x => keys.Contains(x.ItemId) && x.ReversedAt == null)
             .ToListAsync(cancellationToken);
-        return issues.SelectMany(x => x.Lines.Where(l => l.Plan is not null)
-                .Select(l => (ItemId: x.ItemId.Value, Key: l.Plan!, l.CoveredMeters)))
-            .GroupBy(x => (x.ItemId, x.Key))
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.CoveredMeters));
+        var lines = issues.ToLookup(x => x.ItemId.Value, x => x.Lines);
+        return itemIds.Distinct().ToDictionary(x => x, x => new FabricCoverage(lines[x].SelectMany(l => l).ToList()));
     }
 
     private async Task<IReadOnlyList<ItemReservation>> ForAsync(IReadOnlyList<WarehousePlanItem> items,
@@ -51,7 +50,7 @@ public sealed class StockReservations(IWarehouseDbContext db, IWarehouseProducti
         var saved = await plans.SavedAsync(ids, cancellationToken);
         items = items.Select(x => ItemPlans.Apply(x, saved.GetValueOrDefault(x.ItemId))).ToList();
         return items.SelectMany(x => x.Parts.Select(part => new ItemReservation(x.OrderId, x.OrderNumber, x.ItemId,
-                x.ModelName, part, covered.GetValueOrDefault((x.ItemId, part.Key)))))
+                x.ModelName, part, covered[x.ItemId].Of(part.Key, part.Layer, part.Meters), x.HoldsFabric)))
             .ToList();
     }
 }

@@ -122,6 +122,9 @@ public sealed class ProductionItem
     /// <summary>The ticked етапи in workshop order; never empty.</summary>
     public IReadOnlyList<ProductionStage> Stages => _stages;
 
+    /// <summary>At «Завершено»: it needs no more fabric.</summary>
+    public bool IsComplete => _stages.Contains(ProductionStage.Complete);
+
     /// <summary>The furthest ticked stage; colours the row and sorts the list.</summary>
     public ProductionStage CurrentStage { get; private set; } = ProductionStage.New;
 

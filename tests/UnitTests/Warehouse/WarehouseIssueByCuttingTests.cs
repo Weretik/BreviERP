@@ -201,7 +201,8 @@ public sealed class WarehouseIssueByCuttingTests
         var (orderId, itemId, version) = await Order(workshop);
         var before = await Card(workshop, orderId, itemId);
 
-        // «Фактична витрата» without a cut count: the planned pair, another grey instead of it, and fabric above the plan.
+        // «Фактична витрата» without a cut count: the planned pair, another grey instead of it, and a fabric of no
+        // named part, which closes the only part still open.
         var used = await Use(workshop, orderId, itemId, version,
             L("темно-сірий", "Темно-сірий", 3m) with { UsedOn = Day.AddDays(-2) },
             L("темно-сірий", "Сірий", 2m) with { UsedOn = Day.AddDays(-1) },
@@ -213,7 +214,7 @@ public sealed class WarehouseIssueByCuttingTests
         Assert.Multiple(() =>
         {
             Assert.That(issue.IssuedQuantity, Is.Null, "actual usage asks for no cut count");
-            Assert.That(issue.Lines.Select(x => x.Purpose), Is.EqualTo(new[] { "Planned", "Replacement", "Additional" }));
+            Assert.That(issue.Lines.Select(x => x.Purpose), Is.EqualTo(new[] { "Planned", "Replacement", "Replacement" }));
             Assert.That(issue.Lines.SelectMany(x => x.Movements).Select(x => x.OperationDate),
                 Is.EqualTo(new[] { Day.AddDays(-2), Day.AddDays(-1), Day }), "each row keeps its own day");
             Assert.That(issue.Lines.SelectMany(x => x.Movements).Select(x => (x.Color, x.Meters)),
@@ -295,7 +296,8 @@ public sealed class WarehouseIssueByCuttingTests
         var plan = await workshop.Db.FabricItemPlans.AsNoTracking().Where(x => x.ItemId == new ProductionItemId(itemId))
             .Select(x => x.Version).SingleOrDefaultAsync();
         return await new CreateFabricIssueHandler(workshop.Production, workshop.Db, workshop.StockChanges(),
-                workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.ItemFabric(), workshop.History())
+                workshop.Pairs(), workshop.Operations(), workshop.Plans(), workshop.Reservations(), workshop.ItemFabric(),
+                workshop.History())
             .Handle(new(Chief, orderId, itemId, new(operationId, version, plan, Day, null, null, lines)),
                 CancellationToken.None);
     }

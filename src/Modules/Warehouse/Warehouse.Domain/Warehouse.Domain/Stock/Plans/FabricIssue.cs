@@ -15,7 +15,7 @@ public enum FabricIssuePurpose
     /// <summary>«Заміна»: another fabric or colour instead of a planned part; closes that part.</summary>
     Replacement = 2,
 
-    /// <summary>«Додаткова»: beyond the plan; covers nothing.</summary>
+    /// <summary>Saved without a planned part: beyond the plan, or several parts it could replace.</summary>
     Additional = 3
 }
 
@@ -172,6 +172,18 @@ public sealed class FabricIssueLine
     public IReadOnlyList<FabricMovement> Movements => _movements;
 
     public FabricPlanKey? Plan => PlanFabricCode is null || PlanColorKey is null ? null : new(PlanFabricCode, PlanColorKey);
+
+    /// <summary>Nothing of the line is spent now: its movements are voided.</summary>
+    public bool IsEmpty => Meters <= 0;
+
+    /// <summary>
+    /// The line is the fact of this planned part: it names the part or, without one, is of the same fabric and colour
+    /// and not of another layer.
+    /// </summary>
+    public bool IsFor(FabricPlanKey part, FabricLayer layer) => Plan is { } plan
+        ? plan == part
+        : (Layer is null || Layer == layer) && StockColor.Key(Color) == part.ColorKey &&
+          FabricAliases.Canonical(FabricCode) == FabricAliases.Canonical(part.FabricCode);
 
     /// <summary>Every movement of the line is voided.</summary>
     public bool IsVoided => _movements.Count > 0 && _movements.All(x => x.IsVoided);

@@ -36,7 +36,7 @@ internal sealed class WarehouseProductionReader(IOrderFabricPlans plans) : IWare
         plans.RecordFabricAsync(orderId, itemId, text, actorName, at, cancellationToken);
 
     internal static WarehousePlanItem Map(OrderPlanItem x) => new(x.OrderId, x.OrderNumber, x.OrderVersion,
-        x.IsOpen, x.ClientName, x.ItemId, x.ModelName, x.FabricCode, x.FabricName, x.Quantity, x.HasNorm,
+        x.IsOpen, x.HoldsFabric, x.ClientName, x.ItemId, x.ModelName, x.FabricCode, x.FabricName, x.Quantity, x.HasNorm,
         x.Parts.Select(p => new WarehousePlanPart(p.FabricCode, p.Color, p.ColorKey, p.Meters)).ToArray(), x.ModelCode,
         x.OrderCreatedAt, x.DueDate);
 }
