@@ -89,7 +89,7 @@ public sealed class CustomerProfileTests
         var outcome = customer.SyncProfile(Profile("Виробництво картону", "100–250")).Value;
 
         Assert.That((outcome, customer.ActivityType, customer.EmployeeCount?.Value),
-            Is.EqualTo((SourceSyncOutcome.KeptBreviEdit, "Пакування", "40–100")));
+            Is.EqualTo((SourceSyncOutcome.Changed, "Пакування", "100–250")));
     }
 
     [Test]
@@ -98,8 +98,57 @@ public sealed class CustomerProfileTests
         var customer = NewCustomer();
         customer.Revise(Manager, customer.Revision, "organization", "Папір-Мал ТОВ", null, null, true, Profile("Пакування", null));
 
-        Assert.That(customer.SyncProfile(Profile("Виробництво картону", "40–100")).Value, Is.EqualTo(SourceSyncOutcome.KeptBreviEdit));
+        Assert.That(customer.SyncProfile(Profile("Виробництво картону", null)).Value, Is.EqualTo(SourceSyncOutcome.KeptBreviEdit));
         Assert.That(customer.ActivityType, Is.EqualTo("Пакування"));
+    }
+
+    [Test]
+    public void An_activity_changed_in_Brevi_does_not_stop_the_employee_count_from_filling()
+    {
+        var customer = NewCustomer();
+        customer.SyncProfile(Profile("Виробництво паперу", null));
+        customer.Revise(Manager, customer.Revision, "organization", "Папір-Мал ТОВ", null, null, true, Profile("Пакування", null));
+
+        var outcome = customer.SyncProfile(Profile("Виробництво паперу", "40 - 100")).Value;
+
+        Assert.That((outcome, customer.ActivityType, customer.EmployeeCount?.Value),
+            Is.EqualTo((SourceSyncOutcome.Changed, "Пакування", "40 - 100")));
+    }
+
+    [TestCase("25")]
+    [TestCase(null)]
+    public void An_employee_count_changed_or_cleared_in_Brevi_is_kept(string? typed)
+    {
+        var customer = NewCustomer();
+        customer.SyncProfile(Profile("Виробництво паперу", "10"));
+        customer.Revise(Manager, customer.Revision, "organization", "Папір-Мал ТОВ", null, null, true,
+            Profile("Виробництво паперу", typed));
+
+        var outcome = customer.SyncProfile(Profile("Виробництво паперу", "40 - 100")).Value;
+
+        Assert.That((outcome, customer.EmployeeCount?.Value), Is.EqualTo((SourceSyncOutcome.KeptBreviEdit, typed)));
+    }
+
+    [Test]
+    public void An_empty_KeepinCRM_field_does_not_clear_a_filled_one()
+    {
+        var customer = NewCustomer();
+        customer.SyncProfile(Profile("Виробництво паперу", "40 - 100"));
+
+        customer.SyncProfile(Profile("Виробництво картону", null));
+        customer.SyncProfile(Profile(null, "50"));
+
+        Assert.That((customer.ActivityType, customer.EmployeeCount?.Value), Is.EqualTo(("Виробництво картону", "50")));
+    }
+
+    [Test]
+    public void A_card_created_by_staff_keeps_the_fields_typed_then_and_fills_the_empty_one()
+    {
+        var customer = Customer.Create("organization", "ТОВ", null, null, new UserId(1), profile: Profile("Друк", null)).Value;
+
+        customer.SyncProfile(Profile("Торгівля", "40 - 100"));
+
+        Assert.That((customer.ActivityType, customer.EmployeeCount?.Value), Is.EqualTo(("Друк", "40 - 100")));
     }
 
     [Test]
