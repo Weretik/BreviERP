@@ -31,6 +31,9 @@ public sealed record GetProductionOrdersQuery(
     /// </summary>
     public ProductionCustomerLink? CustomerLink { get; init; }
 
+    /// <summary>The person sees «Робота», so the items also say what was sewn and cut beyond the task (PRD-D82).</summary>
+    public bool SeesWork { get; init; }
+
     /// <summary>Days after today that still count as «скоро термін».</summary>
     public const int DueSoonDays = 3;
 

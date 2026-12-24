@@ -105,7 +105,7 @@ public sealed class ProductionWorkLimitTests
 
     private static async Task<Result<ProductionItemWorkResponse>> Record(ProductionTestHarness workshop,
         ProductionDbContext db, int orderId, int itemId, CreateProductionWorkInput input) =>
-        await new CreateProductionWorkHandler(db, workshop.Staff, new WorkCards(db), workshop.Time)
+        await new CreateProductionWorkHandler(db, workshop.Staff, workshop.WorkCards(db), workshop.Time)
             .Handle(new(Chief, orderId, itemId, input), CancellationToken.None);
 
     /// <summary>Runs another request once, between the check and the save of this one.</summary>

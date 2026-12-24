@@ -119,19 +119,19 @@ public sealed class ProductionWorkRateTests
     private static async Task Record(ProductionTestHarness workshop, int orderId, int itemId,
         CreateProductionWorkInput input)
     {
-        var recorded = await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db),
+        var recorded = await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(),
             workshop.Time).Handle(new(Chief, orderId, itemId, input), CancellationToken.None);
         Assert.That(recorded.IsSuccess, Is.True, string.Join("; ", recorded.Errors));
     }
 
     private static async Task<Result<ProductionItemWorkResponse>> ItemWork(ProductionTestHarness workshop,
         ProductionActor actor, int orderId, int itemId) =>
-        await new GetProductionItemWorkHandler(workshop.Db, new WorkCards(workshop.Db))
+        await new GetProductionItemWorkHandler(workshop.Db, workshop.WorkCards())
             .Handle(new(actor, orderId, itemId), CancellationToken.None);
 
     private static async Task<Result<ProductionItemWorkResponse>> Recalculate(ProductionTestHarness workshop,
         ProductionActor actor, int orderId, int itemId) =>
-        await new RecalculateProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db), workshop.Time)
+        await new RecalculateProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(), workshop.Time)
             .Handle(new(actor, orderId, itemId), CancellationToken.None);
 
     private static async Task<Result<PayrollEmployeeResponse>> Employee(ProductionTestHarness workshop, int employeeId,

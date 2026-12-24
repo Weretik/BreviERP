@@ -5,11 +5,12 @@ using Production.Domain.Work;
 using Production.Application.Features.Orders.Shared.Access;
 using Production.Application.Features.Orders.Shared.Validation;
 using Production.Application.Features.Payroll.Shared;
+using Production.Application.Features.Work.Shared.Figures;
 
 namespace Production.Application.Features.Work.Shared;
 
 /// <summary>Builds «Робота» of an item and maps records; counts what the plan already holds.</summary>
-public sealed class WorkCards(IProductionDbContext db)
+public sealed class WorkCards(IProductionDbContext db, WorkPay pay)
 {
     /// <summary>Pieces of the plan done by kind (records not cancelled and not over plan), per item.</summary>
     public async Task<Dictionary<ProductionItemId, WorkDone>> DoneAsync(IReadOnlyCollection<ProductionItemId> itemIds,
@@ -30,6 +31,9 @@ public sealed class WorkCards(IProductionDbContext db)
     {
         var rows = await db.Work.AsNoTracking().Where(x => x.ItemId == item.Id)
             .OrderByDescending(x => x.WorkDate).ThenByDescending(x => x.Id).ToListAsync(cancellationToken);
+        var amounts = await pay.AmountsAsync(rows, cancellationToken);
+        var over = WorkOverPlan.Of(item.Quantity,
+            [.. rows.Where(x => !x.IsVoided).Select(x => new WorkPieces(x.Kind, x.Quantity, x.OverPlan, x.Reason))]);
         var counted = rows.Where(x => x.CountsToPlan).ToList();
         var canRecord = actor.CanRecordWork(order) && item.SewingRate is > 0;
         var closed = await ClosedMonthsAsync(rows, cancellationToken);
@@ -41,7 +45,8 @@ public sealed class WorkCards(IProductionDbContext db)
             item.SewingRate,
             counted.Where(x => x.Kind == ProductionWorkKind.Sewing).Sum(x => x.Quantity),
             counted.Where(x => x.Kind == ProductionWorkKind.Cutting).Sum(x => x.Quantity),
-            [.. rows.Select(x => Map(x, order.Number, order.ClientName, item.ModelName))],
+            over.Sewn, over.Cut, over.Reasons,
+            [.. rows.Select(x => Map(x, amounts[x.Id], order.Number, order.ClientName, item.ModelName))],
             canRecord, cannot, stale, other.Count - stale, stale > 0 && actor.CanRecalculateWork(order));
     }
 
@@ -55,8 +60,9 @@ public sealed class WorkCards(IProductionDbContext db)
             .Select(x => x.Month).ToListAsync(cancellationToken)).ToHashSet();
     }
 
-    public static ProductionWorkResponse Map(ProductionWork x, int orderNumber, string clientName, string modelName) =>
+    public static ProductionWorkResponse Map(ProductionWork x, decimal amount, int orderNumber, string clientName,
+        string modelName) =>
         new(x.Id.Value, x.OrderId.Value, orderNumber, clientName, x.ItemId.Value, modelName, x.EmployeeId.Value, x.EmployeeName,
-            x.Kind.ToString(), x.Quantity, x.WorkDate, x.OverPlan, x.Reason, x.Comment, x.Rate, x.IsVoided, x.VoidedAt,
-            x.VoidedByName, x.VoidReason, x.CreatedByName, x.CreatedAt);
+            x.Kind.ToString(), x.Quantity, x.WorkDate, x.OverPlan, x.Reason, x.Comment, x.Rate, amount, x.IsVoided,
+            x.VoidedAt, x.VoidedByName, x.VoidReason, x.CreatedByName, x.CreatedAt);
 }

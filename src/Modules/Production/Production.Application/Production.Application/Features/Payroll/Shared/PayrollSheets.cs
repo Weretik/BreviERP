@@ -27,6 +27,9 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
 
     public static string Serialize(PayrollSnapshot snapshot) => JsonSerializer.Serialize(snapshot, Json);
 
+    /// <summary>A closed month as it was kept.</summary>
+    public static PayrollSnapshot Deserialize(string json) => JsonSerializer.Deserialize<PayrollSnapshot>(json, Json)!;
+
     /// <summary>The month as it is now, or as it was closed.</summary>
     public async Task<PayrollSnapshot> ReadAsync(DateOnly month, CancellationToken cancellationToken) =>
         (await ReadRangeAsync(month, month, cancellationToken)).Single();
@@ -46,7 +49,7 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
         var open = months.Where(x => periods.GetValueOrDefault(x) is not { IsClosed: true, Snapshot: not null }).ToList();
         var sources = open.Count == 0 ? null : await LoadAsync(open[0], open[^1].AddMonths(1), cancellationToken);
         return months.Select(month => periods.GetValueOrDefault(month) is { IsClosed: true, Snapshot: { } json }
-                ? JsonSerializer.Deserialize<PayrollSnapshot>(json, Json)!
+                ? Deserialize(json)
                 : Calculate(month, periods.GetValueOrDefault(month), sources!))
             .ToList();
     }
@@ -149,9 +152,7 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
         var workRows = work.Select(x =>
         {
             var rate = RateOf(x);
-            var amount = x.Kind == ProductionWorkKind.Sewing
-                ? Money(x.Quantity * rate)
-                : Money(x.Quantity * rate * (rates.Cutting ?? 0));
+            var amount = PayrollCalculation.WorkAmount(x.Kind, x.Quantity, rate, rates.Cutting);
             var found = items.TryGetValue(x.ItemId, out var item);
             return new PayrollWorkRowResponse(x.Id.Value, x.EmployeeId.Value, x.WorkDate, x.OrderId.Value, found ? item.OrderNumber : 0,
                 found ? item.ModelName : "", x.Kind.ToString(), x.Quantity, rate, amount, x.OverPlan);
@@ -207,6 +208,4 @@ public sealed class PayrollSheets(IProductionDbContext db, IPayrollParameterRead
             Value(PayrollParameterCodes.MasterRate), Value(PayrollParameterCodes.ShopManagerRate),
             Value(PayrollParameterCodes.EmbroideryRate));
     }
-
-    private static decimal Money(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
 }

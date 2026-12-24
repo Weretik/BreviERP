@@ -6,10 +6,12 @@ using Production.Domain.Work;
 using Production.Application.Features.Orders.Shared.Access;
 using Production.Application.Features.Orders.Shared.Validation;
 using Production.Application.Features.Work.Shared;
+using Production.Application.Features.Work.Shared.Figures;
 
 namespace Production.Application.Features.Work.Queries.GetWorkLog;
 
-public sealed class GetWorkLogHandler(IProductionDbContext db) : IQueryHandler<GetWorkLogQuery, Result<WorkLogResponse>>
+public sealed class GetWorkLogHandler(IProductionDbContext db, WorkPay pay)
+    : IQueryHandler<GetWorkLogQuery, Result<WorkLogResponse>>
 {
     public async ValueTask<Result<WorkLogResponse>> Handle(GetWorkLogQuery query, CancellationToken cancellationToken)
     {
@@ -23,10 +25,11 @@ public sealed class GetWorkLogHandler(IProductionDbContext db) : IQueryHandler<G
         var orderIds = rows.Select(x => x.OrderId).Distinct().ToList();
         var orders = await db.Orders.AsNoTracking().Include(x => x.Items).Where(x => orderIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, cancellationToken);
+        var amounts = await pay.AmountsAsync(rows, cancellationToken);
         var mapped = rows.Select(x =>
         {
             var o = orders[x.OrderId];
-            return WorkCards.Map(x, o.Number, o.ClientName, o.Items.First(i => i.Id == x.ItemId).ModelName);
+            return WorkCards.Map(x, amounts[x.Id], o.Number, o.ClientName, o.Items.First(i => i.Id == x.ItemId).ModelName);
         }).ToList();
         var counted = rows.Where(x => !x.IsVoided).ToList();
         return Result.Success(new WorkLogResponse(query.Month, mapped, new WorkLogTotals(

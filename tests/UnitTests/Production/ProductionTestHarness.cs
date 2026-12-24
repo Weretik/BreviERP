@@ -14,6 +14,8 @@ using Production.Application.Abstractions.Materials;
 using Production.Application.Abstractions.Sales;
 using Production.Application.Features.Orders.Shared.Items;
 using Production.Application.Features.Orders.Shared.Rules;
+using Production.Application.Features.Work.Shared;
+using Production.Application.Features.Work.Shared.Figures;
 
 namespace UnitTests.Production;
 
@@ -258,6 +260,8 @@ internal sealed class ProductionTestHarness : IDisposable
     public ItemDescriptions Descriptions() => new(Db, Models, Fabrics);
 
     public OrderCards Cards() => new(Db, Telegram, EmbroideryLinks(), Descriptions());
+
+    public WorkCards WorkCards(ProductionDbContext? db = null) => new(db ?? Db, new WorkPay(db ?? Db, Parameters));
 
     public OrderTracking Tracking() => new(Db, Staff, Cards(), Time);
 
