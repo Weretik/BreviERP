@@ -41,7 +41,7 @@ public sealed class DeleteDealHandlerTests
 
         await using var db = _harness.NewContext();
         var card = await new GetDealHandler(db).Handle(new GetDealQuery(id), CancellationToken.None);
-        var list = await new GetDealsHandler(db, new FakeDealCustomerLookup()).Handle(new GetDealsQuery(CustomerId: Client), CancellationToken.None);
+        var list = await new GetDealsHandler(db, new FakeDealCustomerLookup(), _harness.Staff).Handle(new GetDealsQuery(CustomerId: Client), CancellationToken.None);
         Assert.Multiple(() =>
         {
             Assert.That(deleted.IsSuccess, Is.True);

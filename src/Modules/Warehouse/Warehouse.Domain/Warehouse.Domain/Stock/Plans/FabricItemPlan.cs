@@ -109,6 +109,30 @@ public sealed class FabricItemPlan : IAggregateRoot
         return true;
     }
 
+    /// <summary>
+    /// The planned part each row of «Фактична витрата» closes (WH-D71): the part it names, else the part of the same
+    /// fabric and colour, else the only part nothing closed yet, as its replacement. A row that says its role never
+    /// closes a part of another one: lining is not the fact of the main fabric. Null when several parts are still
+    /// open (nobody is asked which one, their booking stays) or none is.
+    /// </summary>
+    public IReadOnlyList<FabricItemPlanPart?> Match(IReadOnlyList<FabricUse> uses,
+        FabricCoverage covered)
+    {
+        var matched = uses.Select(use => use.Named ?? _parts.FirstOrDefault(x => IsLayer(x, use) && x.ColorKey == use.ColorKey &&
+            FabricAliases.Canonical(x.FabricCode) == FabricAliases.Canonical(use.FabricCode))).ToList();
+        var taken = matched.Where(x => x is not null).Select(x => x!.Key).ToHashSet();
+        var open = _parts.Where(x => x.Meters > covered.Of(x.Key, x.Layer, x.Meters) && !taken.Contains(x.Key))
+            .DistinctBy(x => x.Key).ToList();
+        return matched.Select((x, i) =>
+        {
+            if (x is not null) return x;
+            var candidates = open.Where(p => IsLayer(p, uses[i])).ToList();
+            return candidates.Count == 1 ? candidates[0] : null;
+        }).ToList();
+    }
+
+    private static bool IsLayer(FabricItemPlanPart part, FabricUse use) => use.Layer is null || use.Layer == part.Layer;
+
     private void Replace(int quantity, IEnumerable<FabricItemPlanPart> parts, string actorName, DateTimeOffset now)
     {
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));

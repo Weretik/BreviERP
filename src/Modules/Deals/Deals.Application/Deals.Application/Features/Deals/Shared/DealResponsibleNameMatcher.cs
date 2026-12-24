@@ -1,18 +1,18 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Application.Abstractions.Identity;
 
-namespace Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
+namespace Deals.Application.Features.Deals.Shared;
 
 /// <summary>
-/// Finds the Brevi employee a KeepinCRM responsible names (DEAL-003 D3): the same words with case, spaces, word order
+/// Finds the Brevi employee a responsible saved only as a name stands for (DEAL-003 D3): the same words with case, spaces, word order
 /// («Прізвище Ім'я» or «Ім'я Прізвище») and the kind of apostrophe ignored. A
 /// name two employees share matches no one, so a deal is never given to the wrong person.
 /// </summary>
-public sealed class KeepinCrmResponsibleMatcher
+public sealed class DealResponsibleNameMatcher
 {
     private readonly Dictionary<string, UserId?> _byName = new(StringComparer.OrdinalIgnoreCase);
 
-    public KeepinCrmResponsibleMatcher(IEnumerable<DealStaffMember> staff)
+    public DealResponsibleNameMatcher(IEnumerable<DealStaffMember> staff)
     {
         ArgumentNullException.ThrowIfNull(staff);
         foreach (var member in staff)

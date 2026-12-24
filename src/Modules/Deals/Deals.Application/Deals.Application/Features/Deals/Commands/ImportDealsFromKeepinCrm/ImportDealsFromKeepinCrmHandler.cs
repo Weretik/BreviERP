@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Idempotency;
 using BuildingBlocks.Application.KeepinCrm;
+using Deals.Application.Features.Deals.Shared;
 using Deals.Application.Abstractions.Identity;
 using Deals.Application.Abstractions.KeepinCrm;
 using Deals.Application.Features.Deals.Commands.ImportDealsFromKeepinCrm.Source;
@@ -44,7 +45,7 @@ public sealed class ImportDealsFromKeepinCrmHandler(
                 agreements.Select(x => new KeepinCrmAgreementId(x.Id)).ToList(), cancellationToken))
             .ToDictionary(x => x.KeepinCrmAgreementId!.Value.Value);
 
-        var people = new KeepinCrmResponsibleMatcher(await staff.ListAsync(cancellationToken));
+        var people = new DealResponsibleNameMatcher(await staff.ListAsync(cancellationToken));
         var now = time.GetUtcNow();
         int added = 0, updated = 0, unchanged = 0, customerNotFound = 0, changedInBrevi = 0, deletedInBrevi = 0;
         var skipped = new List<string>();

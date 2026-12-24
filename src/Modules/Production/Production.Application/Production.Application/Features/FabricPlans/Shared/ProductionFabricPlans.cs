@@ -93,8 +93,9 @@ public sealed class ProductionFabricPlans(IProductionDbContext db, TimeProvider 
         return items.Select(x =>
         {
             var norm = x.Item.ModelCode is null ? null : norms.GetValueOrDefault(x.Item.ModelCode);
+            var open = x.Order is { Status: ProductionOrderStatus.New, IsDeleted: false };
             return new OrderPlanItem(x.Order.Id.Value, x.Order.Number, x.Order.Version,
-                x.Order is { Status: ProductionOrderStatus.New, IsDeleted: false }, x.Order.ClientName, x.Item.Id.Value,
+                open, open && !x.Item.IsComplete, x.Order.ClientName, x.Item.Id.Value,
                 x.Item.ModelName,
                 x.Item.FabricCode, x.Item.FabricName, x.Item.Quantity, norm is not null,
                 FabricPlanParts.For(norm, x.Item.FabricCode, x.Item.MainColor, x.Item.AdditionalColors,

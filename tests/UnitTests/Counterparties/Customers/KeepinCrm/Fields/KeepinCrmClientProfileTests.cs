@@ -32,6 +32,16 @@ public sealed class KeepinCrmClientProfileTests
     }
 
     [Test]
+    public void The_parser_reads_the_number_of_workers_as_written()
+    {
+        var client = KeepinCrmClientParser.ParsePage(JsonNode.Parse(
+            """{"items":[{"id":33,"company":"Папір-Мал ТОВ","custom_fields":[{"name":"Кількість робітників","value":"40 - 100"}]}]}"""))
+            .Clients.Single();
+
+        Assert.That(client.Profile, Is.EqualTo(new KeepinCrmClientProfile(null, "40 - 100")));
+    }
+
+    [Test]
     public void A_client_without_such_fields_has_no_profile() =>
         Assert.That(KeepinCrmClientParser.ParsePage(JsonNode.Parse("""{"items":[{"id":32,"company":"ТОВ"}]}"""))
             .Clients.Single().Profile, Is.Null);

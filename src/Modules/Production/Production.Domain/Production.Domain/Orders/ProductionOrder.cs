@@ -127,7 +127,13 @@ public sealed class ProductionOrder : DomainEventSource, IAggregateRoot
 
     public IReadOnlyList<ProductionShipment> Shipments => _shipments;
 
-    public int ShippedQuantity(ProductionItemId itemId) => _shipments.Where(x => x.ItemId == itemId).Sum(x => x.Quantity);
+    /// <summary>
+    /// Pieces of an item that left. A «Закрите» order left in full, so its items count whole even when an old order of
+    /// the «Цех» came over without shipments (PRD-D76); no shipment is made up for them.
+    /// </summary>
+    public int ShippedQuantity(ProductionItemId itemId) => Status == ProductionOrderStatus.Closed
+        ? Item(itemId).Quantity
+        : _shipments.Where(x => x.ItemId == itemId).Sum(x => x.Quantity);
 
     /// <summary>
     /// «Кількість не підтверджена» (PRD-D76): the item stands at «Фактично відвантажено» (an old order of the «Цех» kept

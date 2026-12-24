@@ -24,7 +24,8 @@ public sealed class FabricBookingCalculator(
         var fabrics = (await reference.FabricsAsync(cancellationToken)).Where(x => !string.IsNullOrWhiteSpace(x.Code))
             .GroupBy(x => FabricAliases.Canonical(x.Code!))
             .ToDictionary(g => g.Key, g => g.OrderBy(x => FabricAliases.Normalize(x.Code!) == g.Key ? 0 : 1).First());
-        var items = await production.OpenItemsAsync(null, cancellationToken);
+        IReadOnlyList<WarehousePlanItem> items = (await production.OpenItemsAsync(null, cancellationToken))
+            .Where(x => x.HoldsFabric).ToList();
         var ids = items.Select(x => x.ItemId).ToArray();
         var saved = await plans.SavedAsync(ids, cancellationToken);
         var covered = await reservations.CoveredAsync(ids, cancellationToken);
@@ -44,7 +45,7 @@ public sealed class FabricBookingCalculator(
 
             foreach (var part in item.Parts)
                 if (known.Contains(FabricAliases.Canonical(part.FabricCode)))
-                    needs.Add((item, part, covered.GetValueOrDefault((item.ItemId, part.Key))));
+                    needs.Add((item, part, covered[item.ItemId].Of(part.Key, part.Layer, part.Meters)));
                 else
                     unknown.Add(Unknown(item, $"Тканини {part.FabricCode} немає в довіднику «Тканини»."));
         }

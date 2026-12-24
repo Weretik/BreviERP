@@ -12,7 +12,7 @@ namespace Counterparties.Infrastructure.Integrations.KeepinCrm.Clients.Parsing;
 internal static class KeepinCrmProfileFields
 {
     private static readonly string[] ActivityWords = ["діяльн", "деятельн"];
-    private static readonly string[] EmployeeWords = ["працівник", "співробітник", "сотрудник", "работник"];
+    private static readonly string[] EmployeeWords = ["працівник", "робітник", "сотрудник", "работник"];
 
     public static KeepinCrmClientProfile? Parse(JsonObject row)
     {

@@ -1,13 +1,15 @@
-using BuildingBlocks.Domain.Identifiers.People;
 using Deals.Application.Abstractions.Counterparties;
+using Deals.Application.Abstractions.Identity;
 using Deals.Application.Features.Deals.Queries.Shared;
+using Deals.Application.Features.Deals.Shared;
 namespace Deals.Application.Features.Deals.Queries.GetDeals;
 
 /// <summary>
-/// Reads without tracking and pages in SQL (database rules 1): stage, client and responsible are equality filters and the opened period a range on indexed
+/// Reads without tracking and pages in SQL (database rules 1): stage, client and responsible are equality filters (a responsible also by the saved name of a deal not linked yet) and the opened period a range on indexed
 /// columns (Kyiv days, both included), the search is one escaped <c>LIKE</c> per word on the trigram-indexed <c>SearchText</c> (title and client).
 /// </summary>
-public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup customers)
+public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup customers,
+    IDealStaffLookup staff)
     : IQueryHandler<GetDealsQuery, Result<DealsPageDto>>
 {
     public async ValueTask<Result<DealsPageDto>> Handle(GetDealsQuery query, CancellationToken cancellationToken)
@@ -18,10 +20,7 @@ public sealed class GetDealsHandler(IDealsDbContext db, IDealCustomerLookup cust
         if (query.CustomerId is { } customerId)
             rows = await DealCustomerFilter.OfAsync(rows, customers, customerId, cancellationToken);
         if (query.ResponsibleUserId is { } userId)
-        {
-            var responsible = new UserId(userId);
-            rows = rows.Where(x => x.ResponsibleUserId == responsible);
-        }
+            rows = await DealResponsibleFilter.OfAsync(rows, db, staff, userId, cancellationToken);
         if (query.OpenedFrom is { } from)
         {
             var start = DealPeriod.StartOf(from);
