@@ -138,7 +138,7 @@ public sealed class WorkshopReportHandlerTests
         var itemId = order.Items[0].Id;
         await WarehouseStockHandlerTests.Issue(stock, keeper, order.Id, itemId, order.Version,
             WarehouseStockHandlerTests.L("темно-сірий", "Темно-сірий", 4m));
-        var record = new CreateProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db),
+        var record = new CreateProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(),
             workshop.Time);
         await record.Handle(new(Chief, order.Id, itemId, new(seamstress, "Sewing", 3, Day, false, null, null)),
             CancellationToken.None);
@@ -184,6 +184,6 @@ public sealed class WorkshopReportHandlerTests
 
     private static async Task<WorkshopDashboardResponse> Dashboard(ProductionTestHarness workshop,
         ProductionActor actor) =>
-        (await new GetWorkshopDashboardHandler(workshop.Db, new WorkCards(workshop.Db), workshop.Time)
+        (await new GetWorkshopDashboardHandler(workshop.Db, workshop.WorkCards(), workshop.Time)
             .Handle(new(actor), CancellationToken.None)).Value;
 }

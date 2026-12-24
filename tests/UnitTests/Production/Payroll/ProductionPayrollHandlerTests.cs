@@ -111,7 +111,7 @@ public sealed class ProductionPayrollHandlerTests
             .Handle(new(Manager, Month), CancellationToken.None);
         var closed = await Close(workshop, Admin);
         var afterClose = await Record(workshop, order.Id, item.Id, new(seamstress, "Cutting", 1, Day, false, null, null));
-        var voidAfterClose = await new VoidProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db),
+        var voidAfterClose = await new VoidProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(),
             workshop.Time).Handle(new(Chief, recorded.Value.Rows[0].Id, new("Помилка")), CancellationToken.None);
         var hoursAfterClose = await SaveDay(workshop, Chief, new(Day, [new(seamstress, 0, 1)]));
         var payAfterClose = await Pay(workshop, Admin, seamstress, 1m);
@@ -277,7 +277,7 @@ public sealed class ProductionPayrollHandlerTests
 
     private static async Task<Result<ProductionItemWorkResponse>> Record(ProductionTestHarness workshop, int orderId,
         int itemId, CreateProductionWorkInput input) =>
-        await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db), workshop.Time)
+        await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(), workshop.Time)
             .Handle(new(Chief, orderId, itemId, input), CancellationToken.None);
 
     private static async Task<Result<TimesheetDayResponse>> SaveDay(ProductionTestHarness workshop,

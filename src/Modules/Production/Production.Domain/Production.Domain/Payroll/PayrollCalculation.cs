@@ -62,7 +62,7 @@ public static class PayrollCalculation
         var people = inputs.People;
         var warnings = Warnings(inputs).ToList();
         var work = inputs.Work.ToLookup(x => x.EmployeeId);
-        var totalSewing = inputs.Work.Where(x => x.Kind == ProductionWorkKind.Sewing).Sum(x => Money(x.Quantity * x.Rate));
+        var totalSewing = inputs.Work.Where(x => x.Kind == ProductionWorkKind.Sewing).Sum(x => AmountOf(x, rates));
         var ids = inputs.EmployeeIds
             .Concat(inputs.Work.Select(x => x.EmployeeId))
             .Concat(inputs.Adjustments.Keys)
@@ -76,8 +76,8 @@ public static class PayrollCalculation
             var own = work[id].ToList();
             var sewingLines = own.Where(x => x.Kind == ProductionWorkKind.Sewing).ToList();
             var cuttingLines = own.Where(x => x.Kind == ProductionWorkKind.Cutting).ToList();
-            var sewing = sewingLines.Sum(x => Money(x.Quantity * x.Rate));
-            var cutting = cuttingLines.Sum(x => Money(x.Quantity * x.Rate * (rates.Cutting ?? 0)));
+            var sewing = sewingLines.Sum(x => AmountOf(x, rates));
+            var cutting = cuttingLines.Sum(x => AmountOf(x, rates));
             var bonus = rates is { Bonus: { } share, BonusThreshold: { } threshold } && sewing > 0 && sewing >= threshold
                 ? Money(sewing * share)
                 : 0;
@@ -93,6 +93,16 @@ public static class PayrollCalculation
         }).ToList();
         return new PayrollResult(lines, totalSewing, warnings);
     }
+
+    /// <summary>
+    /// The pay of one work record: sewing = pieces × rate, cutting = pieces × rate × the cutting share, rounded once at
+    /// the end. «Робота» of an item and «Зарплата» both use it, so they show the same amount (PRD-D81).
+    /// </summary>
+    public static decimal WorkAmount(ProductionWorkKind kind, int quantity, decimal rate, decimal? cuttingShare) =>
+        Money(quantity * rate * (kind == ProductionWorkKind.Cutting ? cuttingShare ?? 0 : 1));
+
+    private static decimal AmountOf(PayrollWorkLine line, PayrollRates rates) =>
+        WorkAmount(line.Kind, line.Quantity, line.Rate, rates.Cutting);
 
     private static IEnumerable<PayrollWarning> Warnings(PayrollInputs inputs)
     {

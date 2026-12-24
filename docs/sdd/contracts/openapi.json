@@ -39772,6 +39772,9 @@
           "sewingRate",
           "sewn",
           "cut",
+          "overPlanSewn",
+          "overPlanCut",
+          "overPlanReasons",
           "rows",
           "canRecord",
           "cannotRecord",
@@ -39814,6 +39817,20 @@
           "cut": {
             "type": "integer",
             "format": "int32"
+          },
+          "overPlanSewn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overPlanCut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overPlanReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "rows": {
             "type": "array",
@@ -40426,8 +40443,11 @@
           "mainColor",
           "additionalColors",
           "applications",
+          "overPlanReasons",
           "shippedQuantity",
-          "shipmentUnconfirmed"
+          "shipmentUnconfirmed",
+          "overPlanSewn",
+          "overPlanCut"
         ],
         "type": "object",
         "properties": {
@@ -40468,6 +40488,12 @@
               "type": "string"
             }
           },
+          "overPlanReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "shippedQuantity": {
             "type": "integer",
             "format": "int32",
@@ -40476,6 +40502,16 @@
           "shipmentUnconfirmed": {
             "type": "boolean",
             "default": false
+          },
+          "overPlanSewn": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "overPlanCut": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -41344,6 +41380,7 @@
           "reason",
           "comment",
           "rate",
+          "amount",
           "isVoided",
           "voidedAt",
           "voidedByName",
@@ -41409,6 +41446,10 @@
             ]
           },
           "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
             "type": "number",
             "format": "double"
           },

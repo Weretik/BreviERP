@@ -16,6 +16,7 @@ using Production.Application.Features.Work.Commands.ImportProductionWork;
 using Production.Application.Features.Work.Commands.VoidProductionWork;
 using Production.Application.Features.Work.Queries.GetWorkLog;
 using Production.Application.Features.Work.Shared;
+using Production.Application.Features.Work.Shared.Figures;
 using Production.Application.Features.Orders.Shared.Responses;
 using UnitTests.Production.Orders;
 
@@ -68,9 +69,9 @@ public sealed class ProductionWorkHandlerTests
         var voided = await Void(workshop, Chief, workId, "Помилка");
         var twice = await Void(workshop, Chief, workId, "Ще раз");
         var again = await Record(workshop, Chief, order.Id, itemId, new(employeeId, "Sewing", 3, Day, false, null, null));
-        var log = await new GetWorkLogHandler(workshop.Db)
+        var log = await new GetWorkLogHandler(workshop.Db, new WorkPay(workshop.Db, workshop.Parameters))
             .Handle(new(Admin, "2026-11", employeeId, null), CancellationToken.None);
-        var managerLog = await new GetWorkLogHandler(workshop.Db)
+        var managerLog = await new GetWorkLogHandler(workshop.Db, new WorkPay(workshop.Db, workshop.Parameters))
             .Handle(new(Manager, "2026-11", null, null), CancellationToken.None);
 
         Assert.Multiple(() =>
@@ -250,16 +251,16 @@ public sealed class ProductionWorkHandlerTests
 
     private static async Task<Result<ProductionItemWorkResponse>> Record(ProductionTestHarness workshop,
         ProductionActor actor, int orderId, int itemId, CreateProductionWorkInput input) =>
-        await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db), workshop.Time)
+        await new CreateProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(), workshop.Time)
             .Handle(new(actor, orderId, itemId, input), CancellationToken.None);
 
     private static async Task<Result<ProductionItemWorkResponse>> Void(ProductionTestHarness workshop,
         ProductionActor actor, int workId, string reason) =>
-        await new VoidProductionWorkHandler(workshop.Db, workshop.Staff, new WorkCards(workshop.Db), workshop.Time)
+        await new VoidProductionWorkHandler(workshop.Db, workshop.Staff, workshop.WorkCards(), workshop.Time)
             .Handle(new(actor, workId, new(reason)), CancellationToken.None);
 
     private static async Task<Result<ForecastResponse>> Forecast(ProductionTestHarness workshop, ProductionActor actor) =>
-        await new GetForecastHandler(new ForecastQueueReader(workshop.Db), new WorkCards(workshop.Db),
+        await new GetForecastHandler(new ForecastQueueReader(workshop.Db), workshop.WorkCards(),
             workshop.Parameters, workshop.Time).Handle(new(actor), CancellationToken.None);
 
     private static async Task<Result> SaveQueue(ProductionTestHarness workshop, ProductionActor actor,

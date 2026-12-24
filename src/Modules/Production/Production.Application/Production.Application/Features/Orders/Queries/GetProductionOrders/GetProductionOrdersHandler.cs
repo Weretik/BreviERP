@@ -4,6 +4,8 @@ using Production.Domain.Orders;
 using Production.Application.Features.Orders.Shared;
 using Production.Application.Features.Orders.Shared.Validation;
 using Production.Application.Features.Work.Shared;
+using Production.Application.Features.Work.Shared.Figures;
+using Production.Domain.Work;
 using Production.Domain.Orders.Enums;
 using Production.Application.Abstractions.Sales;
 using Production.Application.Features.Orders.Queries.GetProductionOrders.Results;
@@ -51,10 +53,10 @@ public sealed class GetProductionOrdersHandler(IProductionDbContext db, IProduct
                 x.Items.OrderBy(item => item.Position)
                     .Select(item => new ProductionOrderSummaryItem(item.ModelCode, item.ModelName, item.Quantity,
                         item.CurrentStage.ToString(), item.FabricName, item.MainColor, new List<string>(),
-                        new List<string>()))
+                        new List<string>(), new List<string>()))
                     .ToList()))
             .ToListAsync(cancellationToken);
-        rows = await WithDetailsAsync(rows, cancellationToken);
+        rows = await WithDetailsAsync(rows, query.SeesWork, cancellationToken);
         var managers = await db.Orders.AsNoTracking().Where(x => x.DeletedAt == null)
             .Select(x => x.ManagerName).Distinct().OrderBy(x => x).ToListAsync(cancellationToken);
         return Result.Success(new ProductionOrderPageResponse(rows, query.Page, query.PageSize, total, counts, managers,
@@ -62,28 +64,35 @@ public sealed class GetProductionOrdersHandler(IProductionDbContext db, IProduct
     }
 
     /// <summary>
-    /// Adds the additional colours, the kinds of «нанесення» and the shipped pieces of the page's items; colours and
+    /// Adds the additional colours, the kinds of «нанесення», the shipped and the over-plan pieces of the page's items; colours and
     /// «нанесення» are stored as JSON, so the few orders of the page are read as entities with their shipments.
     /// </summary>
     private async Task<List<ProductionOrderSummaryResponse>> WithDetailsAsync(
-        List<ProductionOrderSummaryResponse> rows, CancellationToken cancellationToken)
+        List<ProductionOrderSummaryResponse> rows, bool seesWork, CancellationToken cancellationToken)
     {
         var ids = rows.Select(x => new ProductionOrderId(x.Id)).ToList();
         var orders = await db.Orders.AsNoTracking().Include(x => x.Items).Include(x => x.Shipments)
             .Where(x => ids.Contains(x.Id))
             .ToListAsync(cancellationToken);
+        var over = seesWork
+            ? await WorkOverPlanReader.ReadAsync(db, [.. orders.SelectMany(x => x.Items)], cancellationToken)
+            : [];
         var details = orders.ToDictionary(x => x.Id.Value,
             x => x.Items.OrderBy(item => item.Position).Select(item => (Order: x, Item: item)).ToList());
         return [.. rows.Select(row => details.TryGetValue(row.Id, out var items) && items.Count == row.Items.Count
             ? row with
             {
                 ShippedQuantity = items.Sum(pair => pair.Order.ShippedQuantity(pair.Item.Id)),
-                Items = [.. row.Items.Zip(items, (summary, pair) => summary with
+                Items = [.. row.Items.Zip(items, (summary, pair) => (Summary: summary, Pair: pair,
+                    Over: over.GetValueOrDefault(pair.Item.Id, WorkOverPlan.None))).Select(x => x.Summary with
                 {
-                    AdditionalColors = pair.Item.AdditionalColors,
-                    Applications = [.. pair.Item.Applications.Select(x => x.Kind.ToString()).Distinct()],
-                    ShippedQuantity = pair.Order.ShippedQuantity(pair.Item.Id),
-                    ShipmentUnconfirmed = pair.Order.IsShipmentUnconfirmed(pair.Item.Id)
+                    AdditionalColors = x.Pair.Item.AdditionalColors,
+                    Applications = [.. x.Pair.Item.Applications.Select(a => a.Kind.ToString()).Distinct()],
+                    ShippedQuantity = x.Pair.Order.ShippedQuantity(x.Pair.Item.Id),
+                    ShipmentUnconfirmed = x.Pair.Order.IsShipmentUnconfirmed(x.Pair.Item.Id),
+                    OverPlanSewn = x.Over.Sewn,
+                    OverPlanCut = x.Over.Cut,
+                    OverPlanReasons = x.Over.Reasons
                 })]
             }
             : row)];
