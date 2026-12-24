@@ -13,7 +13,7 @@ public static class ApiRegistrationsExtensions
         services.AddApiDocument();
 
         services.AddHealthEndpoints();
-        services.AddProblemDetails();
+        services.AddApiProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddSingleton(TimeProvider.System);
 

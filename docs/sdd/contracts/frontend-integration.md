@@ -6,7 +6,7 @@ The versioned OpenAPI entry point is [openapi.json](openapi.json). The build gen
 
 `POST /api/auth/cookie/login` signs the browser in: it sets the HttpOnly session cookie `__Host-brevi.session` on `api.brevi.com.ua` and the readable CSRF cookie `brevi.csrf` with `Domain=brevi.com.ua`, and returns the current user. No token is returned. Send every request with credentials (`withCredentials: true` / `credentials: 'include'`).
 
-Every `POST`, `PUT`, `PATCH` and `DELETE` sends header `X-CSRF-Token` with the current `brevi.csrf` value; without it the API answers `400 Invalid CSRF token.` `POST /api/auth/cookie/logout` ends only this browser's session and expires both cookies. `GET /api/auth/session/me` returns `userId`, `email`, `fullName` and `roles`; call it on start to learn whether the user is signed in (`401` means show the login page).
+Every `POST`, `PUT`, `PATCH` and `DELETE` sends header `X-CSRF-Token` with the current `brevi.csrf` value; without it the API answers `400` with `code` `invalid_csrf_token` and the Ukrainian `detail` «Сесія застаріла, оновіть сторінку.». `POST /api/auth/cookie/logout` ends only this browser's session and expires both cookies. `GET /api/auth/session/me` returns `userId`, `email`, `fullName` and `roles`; call it on start to learn whether the user is signed in (`401` means show the login page).
 
 The host uses a fallback policy that requires authentication. Only endpoints explicitly marked `AllowAnonymous` in the controller are public. Admin signs in with the session cookie on `api.brevi.com.ua`, sends requests with credentials and adds `X-CSRF-Token` (the `brevi.csrf` cookie) to changing requests; see the session flow (`docs/sdd/architecture/security/authentication/session-flow.md`).
 
@@ -14,8 +14,9 @@ The host uses a fallback policy that requires authentication. Only endpoints exp
 
 - JSON uses ASP.NET Core camelCase property names.
 - Paginated responses use `{ pagedInfo, value }`. `pagedInfo` contains `pageNumber`, `pageSize`, `totalPages`, and `totalRecords`; `value` contains the row array.
-- Validation errors return `400` in the current Ardalis validation error format. Do not rely on localized message text.
-- `404` has no response body. `409` returns an array of conflict messages. `401` means authentication is missing or invalid; `403` means the authenticated user lacks the required access.
+- Every error is `application/problem+json` (RFC 9457): `title`, `status`, `code`, `traceId` and, when there is a reason to show, a Ukrainian `detail`. Branch on `code`, not on the localized text.
+- `code` is the rule's own code on a `400` (for example `Orders.AlreadyShipped`) or one of `validation`, `invalid_request` (unreadable or refused request), `invalid_csrf_token` (stale browser session), `unauthorized`, `forbidden`, `not_found`, `conflict`, `gone`, `refused` (422, an outside service said no), `too_many_requests`, `unavailable`, `unexpected`.
+- A `400` with field errors also has `errors`: `{ field: [messages] }`. `409`, `422` and `503` have `errors` as a list of messages. `401` means authentication is missing or invalid; `403` means the authenticated user lacks the required access.
 - Decimal values are sent as JSON numbers. IDs are integers unless the schema explicitly defines `uuid` or `string`.
 
 ## Current API Map

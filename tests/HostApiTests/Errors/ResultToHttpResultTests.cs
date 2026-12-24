@@ -46,6 +46,32 @@ public sealed class ResultToHttpResultTests
         Assert.That(problem.GetProperty("errors").GetProperty("Name")[0].GetString(), Is.EqualTo("Вкажіть назву."));
     }
 
+    [TestCase("Orders.AlreadyShipped", "Orders.AlreadyShipped")]
+    [TestCase("NotEmptyValidator", "validation")]
+    [TestCase("", "validation")]
+    public async Task Invalid_has_the_code_of_the_rule_or_validation(string errorCode, string expected)
+    {
+        var error = new ValidationError("Name", "Вкажіть назву.", errorCode, ValidationSeverity.Error);
+        var (_, body) = await RunAsync(Result<int>.Invalid(error).ToHttpResult());
+        Assert.That(Json(body).GetProperty("code").GetString(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Every_failure_with_a_body_has_the_code_of_its_status()
+    {
+        var bodies = new[]
+        {
+            await RunAsync(Result<int>.NotFound().ToHttpResult()),
+            await RunAsync(Result<int>.Conflict("Дані змінено.").ToHttpResult()),
+            await RunAsync(Result<int>.Unavailable("Google не відповідає.").ToHttpResult()),
+            await RunAsync(Result<int>.Error("Ключ не підійшов.").ToHttpResultWithRefusal()),
+            await RunAsync(Result<int>.Error("x").ToHttpResult()),
+            await RunAsync(ApiProblems.BadRequest("Додайте файл.")),
+        };
+        Assert.That(bodies.Select(x => Json(x.Body).GetProperty("code").GetString()),
+            Is.EqualTo(new[] { "not_found", "conflict", "unavailable", "refused", "unexpected", "invalid_request" }));
+    }
+
     [Test]
     public async Task Conflict_is_409_problem_with_the_messages_in_detail_and_errors()
     {

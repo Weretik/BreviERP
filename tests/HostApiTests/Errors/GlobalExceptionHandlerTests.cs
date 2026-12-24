@@ -29,6 +29,7 @@ public sealed class GlobalExceptionHandlerTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
             Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
             Assert.That(json.RootElement.GetProperty("title").GetString(), Is.EqualTo(GlobalExceptionHandler.ServerErrorTitle));
+            Assert.That(json.RootElement.GetProperty("code").GetString(), Is.EqualTo(ProblemCodes.Unexpected));
             Assert.That(json.RootElement.GetProperty("traceId").GetString(), Is.Not.Empty);
             Assert.That(body, Does.Not.Contain("secret").And.Not.Contain("InvalidOperationException"));
         });
@@ -45,6 +46,7 @@ public sealed class GlobalExceptionHandlerTests
         Assert.Multiple(() =>
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(json.RootElement.GetProperty("code").GetString(), Is.EqualTo(ProblemCodes.Validation));
             Assert.That(json.RootElement.GetProperty("detail").GetString(), Is.EqualTo(GlobalExceptionHandler.ValidationDetail));
             Assert.That(json.RootElement.GetProperty("errors").GetProperty("Page")[0].GetString(),
                 Is.EqualTo("Значення має бути від 1 до 1000000."));
@@ -57,7 +59,7 @@ public sealed class GlobalExceptionHandlerTests
             .ConfigureWebHost(web => web.UseTestServer()
                 .ConfigureServices(services =>
                 {
-                    services.AddProblemDetails();
+                    services.AddApiProblemDetails();
                     services.AddExceptionHandler<GlobalExceptionHandler>();
                 })
                 .Configure(app =>

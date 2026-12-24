@@ -33,7 +33,7 @@ Do not log or share tokens, passwords, full connection strings, cookie values, o
 | --- | --- |
 | `401 Unauthorized` | The request carries the `__Host-brevi.session` cookie (credentials mode `include`, API on `api.brevi.com.ua`). |
 | `403 Forbidden` | The authenticated user has the role/policy required by the endpoint. |
-| `400 Invalid CSRF token.` | The changing request sends `X-CSRF-Token` equal to the `brevi.csrf` cookie. |
+| `400` with `code` `invalid_csrf_token` | The changing request sends `X-CSRF-Token` equal to the `brevi.csrf` cookie. |
 | Browser request blocked | Allowed CORS origin and HTTPS/cookie attributes. |
 | `Host.Api` crashes before serving requests | Database connection and required settings; if `Host.Seed` ran separately beforehand, check its result. |
 

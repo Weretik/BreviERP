@@ -38,7 +38,7 @@ The old token endpoints `POST /api/auth/session/login`, `/refresh` and `/logout`
 | `__Host-brevi.session` | Identity | HttpOnly, Secure, SameSite=Lax, Path=/, no Domain; sliding 7 days (`Identity:CookieSession`). |
 | `brevi.csrf` | `SessionCookieWriter` | Readable by script, Secure, SameSite=Lax, Path=/, `Domain=brevi.com.ua` in Production (`Identity:SessionCookies:CsrfCookieDomain`), 14 days. |
 
-`CookieCsrfMiddleware` (Host.Api) checks every request that carries the session cookie and is not `GET`, `HEAD` or `OPTIONS`: header `X-CSRF-Token` must equal the `brevi.csrf` cookie, otherwise `400 Invalid CSRF token.` Login is exempt. On a `GET` with a session and no CSRF cookie, it issues a new one.
+`CookieCsrfMiddleware` (Host.Api) checks every request that carries the session cookie and is not `GET`, `HEAD` or `OPTIONS`: header `X-CSRF-Token` must equal the `brevi.csrf` cookie, otherwise `400` `ProblemDetails` with `code` `invalid_csrf_token`. Login is exempt. On a `GET` with a session and no CSRF cookie, it issues a new one.
 
 Unauthenticated requests get `401` and requests without the needed role get `403`; the cookie handler never redirects.
 
