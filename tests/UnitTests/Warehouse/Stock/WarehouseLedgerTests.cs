@@ -36,7 +36,7 @@ public sealed class WarehouseLedgerTests
             Assert.That(zero.Value.Meters, Is.EqualTo(0m));
             Assert.That(zeroAgain.Status, Is.EqualTo(ResultStatus.Conflict), "A03");
             Assert.That(openings.Rows, Has.Count.EqualTo(2));
-            Assert.That(openings.Rows.Select(x => x.Kind), Is.All.EqualTo("Opening"));
+            Assert.That(openings.Rows.Select(x => x.Kind), Is.All.EqualTo(FabricMovementKind.Opening));
         });
     }
 
@@ -107,7 +107,7 @@ public sealed class WarehouseLedgerTests
         Assert.Multiple(() =>
         {
             Assert.That(to1225.Value.Meters, Is.EqualTo(12.25m), "A08");
-            Assert.That(history[0], Has.Property("Kind").EqualTo("Adjustment").And.Property("Delta").EqualTo(-2.75m)
+            Assert.That(history[0], Has.Property("Kind").EqualTo(FabricMovementKind.Adjustment).And.Property("Delta").EqualTo(-2.75m)
                 .And.Property("Note").EqualTo("Інвентаризація"));
             Assert.That(deeper.Status, Is.EqualTo(ResultStatus.Invalid), "A09: -10 → -12 is refused");
             Assert.That(lighter.Value.Meters, Is.EqualTo(-5m), "A09: -10 → -5 is allowed");

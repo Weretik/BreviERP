@@ -1,3 +1,4 @@
+using Warehouse.Domain.Stock.Movements;
 using BuildingBlocks.Domain.Identifiers.Orders;
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
@@ -47,7 +48,7 @@ public sealed class WarehouseStockHandlerTests
             Assert.That(receipt.SupplierName, Is.EqualTo("Тексика"));
             Assert.That(receipt.Document, Is.EqualTo("рах 12137"));
             Assert.That(reversed.Value.Meters, Is.EqualTo(10m));
-            Assert.That(history[0], Has.Property("Kind").EqualTo("Reversal").And.Property("MetersAfter").EqualTo(10m));
+            Assert.That(history[0], Has.Property("Kind").EqualTo(FabricMovementKind.Reversal).And.Property("MetersAfter").EqualTo(10m));
             Assert.That(history.Single(x => x.Id == receipt.Id).IsReversed, Is.True);
             Assert.That(twice.Status, Is.EqualTo(ResultStatus.Conflict));
         });

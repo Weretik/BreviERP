@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using BuildingBlocks.Domain.Identifiers.Orders;
 using BuildingBlocks.Domain.Identifiers.ReferenceData;
 using Warehouse.Domain.Stock;
@@ -6,7 +7,8 @@ using BuildingBlocks.Domain.Entity;
 using BuildingBlocks.Domain.Events;
 namespace Warehouse.Domain.Stock.Movements;
 
-/// <summary>Why the balance of a stock line changed.</summary>
+/// <summary>Why the balance of a stock line changed; the API sends the name, so a client knows every value.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<FabricMovementKind>))]
 public enum FabricMovementKind
 {
     /// <summary>«Початковий залишок»: the first count of a line.</summary>

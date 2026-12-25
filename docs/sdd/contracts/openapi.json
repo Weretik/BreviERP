@@ -28139,6 +28139,16 @@
           }
         }
       },
+      "FabricMovementKind": {
+        "enum": [
+          "Opening",
+          "Receipt",
+          "Issue",
+          "Adjustment",
+          "Reversal",
+          "Return"
+        ]
+      },
       "FabricMovementPageResponse": {
         "required": [
           "rows",
@@ -28274,7 +28284,7 @@
             "format": "int32"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/FabricMovementKind"
           },
           "operationDate": {
             "type": "string",
@@ -29370,7 +29380,7 @@
             "format": "int32"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/FabricMovementKind"
           },
           "operationDate": {
             "type": "string",
@@ -33578,6 +33588,74 @@
             "items": {
               "$ref": "#/components/schemas/ItemCompositionRowResponse"
             }
+          }
+        }
+      },
+      "ItemOutsideFabricResponse": {
+        "required": [
+          "fabricCode",
+          "fabricName",
+          "color",
+          "colorKey",
+          "layer",
+          "replaces",
+          "planFabricCode",
+          "planColorKey",
+          "issued",
+          "returned",
+          "consumed",
+          "overuse"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricCode": {
+            "type": "string"
+          },
+          "fabricName": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "colorKey": {
+            "type": "string"
+          },
+          "layer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replaces": {
+            "type": "boolean"
+          },
+          "planFabricCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "planColorKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issued": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "number",
+            "format": "double"
+          },
+          "consumed": {
+            "type": "number",
+            "format": "double"
+          },
+          "overuse": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -39386,7 +39464,8 @@
           "cut",
           "returned",
           "pairs",
-          "canReturn"
+          "canReturn",
+          "outside"
         ],
         "type": "object",
         "properties": {
@@ -39479,6 +39558,12 @@
           },
           "canReturn": {
             "type": "boolean"
+          },
+          "outside": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemOutsideFabricResponse"
+            }
           }
         }
       },

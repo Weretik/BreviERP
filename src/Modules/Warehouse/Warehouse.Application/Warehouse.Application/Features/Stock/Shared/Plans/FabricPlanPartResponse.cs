@@ -8,6 +8,7 @@ namespace Warehouse.Application.Features.Stock.Shared.Plans;
 /// <param name="StockAvailable">The pair minus what open orders hold of it; informational.</param>
 /// <param name="Missing">What is still to be cut: the plan minus what issues covered.</param>
 /// <param name="Returned">Metres of the planned pair returned to the stock (PRD-D74).</param>
+/// <param name="Issued">Metres of the planned fabric and colour itself; a replacement has its own row in <c>Outside</c> (WH-D74).</param>
 /// <param name="Consumed">What the item used of the part: issued minus returned.</param>
 /// <param name="CutPlan">The plan of the products cut so far, P × n / N; the whole plan once everything is cut.</param>
 /// <param name="Overuse">Used beyond the whole plan of the item (PRD-D77): a part cut does not make it overuse while the

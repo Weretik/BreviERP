@@ -29,7 +29,8 @@ public sealed class FabricBookingCalculator(
         var ids = items.Select(x => x.ItemId).ToArray();
         var saved = await plans.SavedAsync(ids, cancellationToken);
         var covered = await reservations.CoveredAsync(ids, cancellationToken);
-        items = items.Select(x => ItemPlans.Apply(x, saved.GetValueOrDefault(x.ItemId))).ToList();
+        items = items.Where(x => !covered[x.ItemId].IsUsageRecorded)
+            .Select(x => ItemPlans.Apply(x, saved.GetValueOrDefault(x.ItemId))).ToList();
 
         var known = fabrics.Keys.Concat(stock.Select(x => FabricAliases.Canonical(x.FabricCode)))
             .ToHashSet(StringComparer.Ordinal);

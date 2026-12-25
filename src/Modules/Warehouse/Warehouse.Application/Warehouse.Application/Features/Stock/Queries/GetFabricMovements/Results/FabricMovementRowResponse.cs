@@ -1,7 +1,9 @@
+using Warehouse.Domain.Stock.Movements;
+
 namespace Warehouse.Application.Features.Stock.Queries.GetFabricMovements.Results;
 
 /// <summary>A row of «Рух тканини».</summary>
-/// <param name="Kind">Opening, Receipt, Issue, Adjustment or Reversal.</param>
+/// <param name="Kind">Opening, Receipt, Issue, Adjustment, Reversal or Return.</param>
 /// <param name="FabricCode">The code of the line moved; <c>GroupCode</c> is the fabric the stock shows.</param>
 /// <param name="MetersAfter">Balance of that line after the movement; the pair total is on «Залишки».</param>
 /// <param name="PairMetersAfter">«Залишок пари»: the merged pair (all codes of the fabric, one colour) after the
@@ -9,7 +11,7 @@ namespace Warehouse.Application.Features.Stock.Queries.GetFabricMovements.Result
 public sealed record FabricMovementRowResponse(
     int Id,
     int StockId,
-    string Kind,
+    FabricMovementKind Kind,
     DateOnly OperationDate,
     DateTimeOffset CreatedAt,
     string FabricCode,
