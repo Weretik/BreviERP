@@ -48,7 +48,7 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 | Integrations | KeepinCRM, Gmail API (OAuth), Telegram Bot API, Google Sheets, OpenAI, FTP-based CDN storage, Google Cloud Storage |
 | Hosting | Google Cloud Run (API + jobs), Cloudflare Worker as API proxy, PostgreSQL on managed hosting |
 | CI/CD | GitHub Actions, Workload Identity Federation (no stored GCP keys), Artifact Registry, Secret Manager |
-| Tests | NUnit: unit, integration (real PostgreSQL), host and architecture tests (~1,000) |
+| Tests | NUnit: unit, integration (real PostgreSQL), host and architecture tests |
 
 ## Architecture
 
