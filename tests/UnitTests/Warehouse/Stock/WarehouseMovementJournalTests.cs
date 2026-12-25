@@ -1,4 +1,5 @@
 using Ardalis.Result;
+using Warehouse.Domain.Stock.Movements;
 using static UnitTests.Warehouse.Stock.WarehouseStockHandlerTests;
 using Warehouse.Application.Features.Stock.Commands.IssueFabric;
 using Warehouse.Application.Features.Stock.Queries.GetFabricMovements;
@@ -22,7 +23,10 @@ public sealed class WarehouseMovementJournalTests
         Assert.Multiple(() =>
         {
             Assert.That(rows.Select(x => (x.Kind, x.PairMetersAfter)),
-                Is.EqualTo(new (string, decimal?)[] { ("Issue", 12.5m), ("Receipt", 15.5m), ("Opening", 10m) }));
+                Is.EqualTo(new (FabricMovementKind, decimal?)[]
+                {
+                    (FabricMovementKind.Issue, 12.5m), (FabricMovementKind.Receipt, 15.5m), (FabricMovementKind.Opening, 10m)
+                }));
             Assert.That(rows[1].FabricCode, Is.EqualTo("FAB-067"), "the receipt is on the alias line");
         });
     }
@@ -45,10 +49,10 @@ public sealed class WarehouseMovementJournalTests
             Assert.That(all.Rows.Single().Destination, Is.EqualTo("Зразки"));
             Assert.That(all.Total, Is.EqualTo(1));
             Assert.That(all.Counts, Is.EqualTo(new FabricMovementCountsResponse(3, 1, 0, 1, 0, 1, 0)));
-            Assert.That(supplier.Rows.Single().Kind, Is.EqualTo("Receipt"));
+            Assert.That(supplier.Rows.Single().Kind, Is.EqualTo(FabricMovementKind.Receipt));
             Assert.That(supplier.Counts!.All, Is.EqualTo(1));
-            Assert.That(period.Rows.Single().Kind, Is.EqualTo("Receipt"));
-            Assert.That(words.Rows.Single().Kind, Is.EqualTo("Issue"), "every word must be found");
+            Assert.That(period.Rows.Single().Kind, Is.EqualTo(FabricMovementKind.Receipt));
+            Assert.That(words.Rows.Single().Kind, Is.EqualTo(FabricMovementKind.Issue), "every word must be found");
         });
     }
 
@@ -63,7 +67,7 @@ public sealed class WarehouseMovementJournalTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cherkasy.Rows.Select(x => x.Kind), Is.EqualTo(new[] { "Receipt" }), "the name matches without case");
+            Assert.That(cherkasy.Rows.Select(x => x.Kind), Is.EqualTo(new[] { FabricMovementKind.Receipt }), "the name matches without case");
             Assert.That(other.Total, Is.Zero);
         });
     }

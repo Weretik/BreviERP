@@ -75,7 +75,7 @@ public sealed class FabricMovementLedgerQueryTests
             Assert.That(all.Counts, Is.EqualTo(new FabricMovementCountsResponse(4, 1, 1, 0, 0, 2, 0)));
             Assert.That(all.Rows.Where(x => x.FabricCode == "FAB-023").Select(x => x.PairMetersAfter),
                 Is.EqualTo(new decimal?[] { 12m, 15m, 10m }), "newest first, the running pair balance");
-            Assert.That(supplier.Rows.Single().Kind, Is.EqualTo("Receipt"));
+            Assert.That(supplier.Rows.Single().Kind, Is.EqualTo(FabricMovementKind.Receipt));
             Assert.That(order.Rows.Single().OrderNumber, Is.EqualTo(14));
             Assert.That(colour.Rows.Single().FabricCode, Is.EqualTo("FAB-024"));
         });

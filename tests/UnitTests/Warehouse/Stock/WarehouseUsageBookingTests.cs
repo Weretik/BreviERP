@@ -12,7 +12,7 @@ namespace UnitTests.Warehouse.Stock;
 
 /// <summary>
 /// The booking of an item goes when its fabric is written off, whatever fabric was taken, or when the item is
-/// «Завершено» (WH-D71, WH-D72). The plan of the item: 6,6 m «темно-сірий» and 0,9 m «червоний».
+/// «Завершено» (WH-D71, WH-D72); a replacement is a row of its own (WH-D74). The plan of the item: 6,6 m «темно-сірий» and 0,9 m «червоний».
 /// </summary>
 public sealed class WarehouseUsageBookingTests
 {
@@ -23,22 +23,26 @@ public sealed class WarehouseUsageBookingTests
         new(2, false, true, false);
 
     [Test]
-    public async Task A_row_without_a_part_closes_the_part_of_its_fabric_whole()
+    public async Task A_row_of_fewer_metres_than_planned_frees_the_whole_booking_of_the_item()
     {
         using var workshop = await Stocked();
         var (orderId, itemId, version) = await Order(workshop);
 
         var used = await Use(workshop, orderId, itemId, version, L(null, "Темно-сірий", 5m));
+        var pair = Pair(await List(workshop, Chief), "Темно-сірий");
 
         Assert.Multiple(() =>
         {
+            Assert.That((pair.Meters, pair.Booked, pair.Free), Is.EqualTo((15m, 0m, 15m)), "only the 5 m entered leave the stock");
             Assert.That(Purposes(used), Is.EqualTo(new[] { "Planned" }));
-            Assert.That(Reserved(used), Is.EqualTo(new[] { 0m, 0.9m }), "5 of 6,6 m free the whole booking of that part only");
+            Assert.That(Reserved(used), Is.EqualTo(new[] { 0m, 0m }), "5 of 6,6 m free every planned fabric of the item");
+            Assert.That(used.Value.Plan.Select(x => x.Missing), Is.EqualTo(new[] { 0m, 0.9m }),
+                "«Перенести план у витрату» still offers what was not written off");
         });
     }
 
     [Test]
-    public async Task Another_fabric_closes_the_only_open_part_and_no_part_when_several_are_open()
+    public async Task Another_fabric_is_a_replacement_with_a_row_of_its_own_and_nothing_stays_booked()
     {
         using var workshop = await Stocked();
         var (orderId, itemId, version) = await Order(workshop);
@@ -51,12 +55,16 @@ public sealed class WarehouseUsageBookingTests
         Assert.Multiple(() =>
         {
             Assert.That(unclear.IsSuccess, Is.True, "nobody is asked what was replaced");
-            Assert.That(Reserved(unclear), Is.EqualTo(new[] { 6.6m, 0.9m }));
+            Assert.That(Purposes(unclear), Is.EqualTo(new[] { "Replacement" }));
+            Assert.That(Reserved(unclear), Is.EqualTo(new[] { 0m, 0m }));
             Assert.That(Purposes(replaced), Is.EqualTo(new[] { "Replacement", "Replacement" }));
             Assert.That(Reserved(replaced), Is.EqualTo(new[] { 0m, 0m }));
             Assert.That(beyond.IsSuccess, Is.True);
-            Assert.That(beyond.Value.Plan.Select(x => x.Issued), Is.EqualTo(new[] { 5m, 2m }),
-                "fabric beyond the closed plan is not the fact of a part");
+            Assert.That(Purposes(beyond), Is.EqualTo(new[] { "Replacement" }));
+            Assert.That(beyond.Value.Plan.Select(x => x.Issued), Is.EqualTo(new[] { 5m, 0m }),
+                "a replacement is never the fact of the planned fabric");
+            Assert.That(beyond.Value.Outside.Select(x => (x.Color, x.Issued)),
+                Is.EquivalentTo(new[] { ("Жовтий", 3m), ("Сірий", 1m) }));
         });
     }
 
@@ -72,7 +80,9 @@ public sealed class WarehouseUsageBookingTests
         Assert.Multiple(() =>
         {
             Assert.That(Purposes(lining), Is.EqualTo(new[] { "Additional" }), "«червоний» is the only open part, but it is the main fabric");
-            Assert.That(Reserved(lining), Is.EqualTo(new[] { 0m, 0.9m }));
+            Assert.That(Reserved(lining), Is.EqualTo(new[] { 0m, 0m }));
+            var row = lining.Value.Outside.Single();
+            Assert.That((row.Layer, row.Replaces, row.Overuse), Is.EqualTo(("Lining", false, 0m)));
         });
     }
 
@@ -138,16 +148,51 @@ public sealed class WarehouseUsageBookingTests
     }
 
     [Test]
-    public async Task A_returned_replacement_comes_off_the_part_it_replaced()
+    public async Task A_replacement_and_its_return_never_mix_with_the_planned_fabric()
     {
         using var workshop = await Stocked();
         var (orderId, itemId, version) = await Order(workshop);
-        await Use(workshop, orderId, itemId, version, L("темно-сірий", "Сірий", 7m));
+        await Use(workshop, orderId, itemId, version, L(null, "Темно-сірий", 6.7m, layer: "Upper"));
+        await Use(workshop, orderId, itemId, version, L("темно-сірий", "Сірий", 2m));
 
         var back = await Return(workshop, orderId, itemId, "Сірий", 1m, Guid.NewGuid());
 
         var dark = back.Value.Plan.Single(x => x.ColorKey == "темно-сірий");
-        Assert.That((dark.Issued, dark.Returned, dark.Consumed, dark.Overuse), Is.EqualTo((7m, 1m, 6m, 0m)));
+        var instead = back.Value.Outside.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That((dark.Issued, dark.Returned, dark.Consumed, dark.Overuse), Is.EqualTo((6.7m, 0m, 6.7m, 0.1m)));
+            Assert.That((instead.FabricCode, instead.Color, instead.Layer, instead.Replaces, instead.PlanColorKey),
+                Is.EqualTo(("FAB-023", "Сірий", "Upper", true, "темно-сірий")));
+            Assert.That((instead.Issued, instead.Returned, instead.Consumed, instead.Overuse), Is.EqualTo((2m, 1m, 1m, 1m)));
+        });
+    }
+
+    [Test]
+    public async Task A_replacement_within_the_plan_it_replaced_is_not_overuse()
+    {
+        using var workshop = await Stocked();
+        var (orderId, itemId, version) = await Order(workshop);
+        await Use(workshop, orderId, itemId, version, L(null, "Темно-сірий", 4m));
+
+        var card = await Use(workshop, orderId, itemId, version, L("темно-сірий", "Сірий", 3m), L("червоний", "Жовтий", 0.5m));
+
+        Assert.That(card.Value.Outside.Select(x => (x.Color, x.Overuse)),
+            Is.EqualTo(new[] { ("Сірий", 0.4m), ("Жовтий", 0m) }), "what «червоний» saved does not hide 0,4 m of «темно-сірий»");
+    }
+
+    [Test]
+    public async Task Usage_of_one_item_leaves_the_booking_of_another()
+    {
+        using var workshop = await Stocked();
+        var (orderId, itemId, version) = await Order(workshop);
+        await Order(workshop);
+
+        await Use(workshop, orderId, itemId, version, L(null, "Жовтий", 1m));
+        await Use(workshop, orderId, itemId, version, L(null, "Сірий", 1m));
+
+        var pair = Pair(await List(workshop, Chief), "Темно-сірий");
+        Assert.That((pair.Meters, pair.Booked, pair.Free), Is.EqualTo((20m, 6.6m, 13.4m)));
     }
 
     private static readonly DateOnly Day = new(2026, 11, 3);

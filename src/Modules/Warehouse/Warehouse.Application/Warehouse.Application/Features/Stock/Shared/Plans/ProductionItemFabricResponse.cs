@@ -9,6 +9,7 @@ namespace Warehouse.Application.Features.Stock.Shared.Plans;
 /// <param name="Cut">Products cut by the issues not reversed, at most the quantity.</param>
 /// <param name="Returned">Metres of every pair returned to the stock from the item.</param>
 /// <param name="Pairs">Every pair the item got: issued, returned and used; «Повернути на склад» offers those with metres left.</param>
+/// <param name="Outside">Used fabrics the plan does not have, a row per fabric, colour and layer: «Заміна» or beyond the plan (WH-D74).</param>
 /// <param name="CanReturn">The person may return fabric to the stock (the order may be closed).</param>
 public sealed record ProductionItemFabricResponse(
     int OrderId,
@@ -31,7 +32,8 @@ public sealed record ProductionItemFabricResponse(
     int Cut,
     decimal Returned,
     IReadOnlyList<ItemPairFlowResponse> Pairs,
-    bool CanReturn);
+    bool CanReturn,
+    IReadOnlyList<ItemOutsideFabricResponse> Outside);
 
 /// <param name="Consumed">Issued minus returned: what may still come back.</param>
 public sealed record ItemPairFlowResponse(string FabricCode, string ColorKey, string Color, decimal Issued,

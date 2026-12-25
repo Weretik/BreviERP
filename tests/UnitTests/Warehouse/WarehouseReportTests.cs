@@ -1,3 +1,4 @@
+using Warehouse.Domain.Stock.Movements;
 using Microsoft.EntityFrameworkCore;
 using Production.Application.Abstractions;
 using UnitTests.Production;
@@ -300,7 +301,7 @@ public sealed class WarehouseReportTests
                 "WH-008: free may go below zero, to order as «Що замовити»");
             Assert.That(dark.Bookings!.Select(x => (x.OrderId, x.Need, x.ToOrder)),
                 Is.EqualTo(new[] { (first.OrderId, 4.4m, 0m), (second.OrderId, 6.6m, 5m) }));
-            Assert.That(dark.LastMovement, Has.Property("Kind").EqualTo("Issue").And.Property("Delta").EqualTo(-2m));
+            Assert.That(dark.LastMovement, Has.Property("Kind").EqualTo(FabricMovementKind.Issue).And.Property("Delta").EqualTo(-2m));
             Assert.That(dark.LastMovement!.OrderNumber, Is.Not.Null);
             Assert.That((fabric.Booked, fabric.Free), Is.EqualTo((11m, -5m)));
             Assert.That(list.Short, Is.EqualTo(1), "a pair without a stock line is not on «Залишки»");

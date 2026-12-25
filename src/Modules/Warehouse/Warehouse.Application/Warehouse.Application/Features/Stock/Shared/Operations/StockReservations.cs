@@ -2,6 +2,7 @@ using BuildingBlocks.Domain.Identifiers.Orders;
 using Warehouse.Application.Abstractions;
 using Warehouse.Domain.Stock;
 using Warehouse.Domain.Stock.Plans;
+using Warehouse.Domain.Stock.Plans.Facts;
 using Warehouse.Application.Features.Stock.Shared.Plans;
 
 namespace Warehouse.Application.Features.Stock.Shared.Operations;
@@ -10,7 +11,7 @@ namespace Warehouse.Application.Features.Stock.Shared.Operations;
 public sealed record ItemReservation(int OrderId, int OrderNumber, int ItemId, string ModelName, WarehousePlanPart Part,
     decimal Covered, bool HoldsFabric)
 {
-    /// <summary>Nothing once the item is «Завершено» or its order is not «Нове» (WH-D72).</summary>
+    /// <summary>Nothing once usage is recorded (WH-D71), the item is «Завершено» or its order is not «Нове» (WH-D72).</summary>
     public decimal Reserved => HoldsFabric ? Math.Max(0m, Part.Meters - Covered) : 0m;
 }
 
@@ -37,8 +38,8 @@ public sealed class StockReservations(IWarehouseDbContext db, IWarehouseProducti
         var issues = await db.FabricIssues.AsNoTracking().Include(x => x.Lines)
             .Where(x => keys.Contains(x.ItemId) && x.ReversedAt == null)
             .ToListAsync(cancellationToken);
-        var lines = issues.ToLookup(x => x.ItemId.Value, x => x.Lines);
-        return itemIds.Distinct().ToDictionary(x => x, x => new FabricCoverage(lines[x].SelectMany(l => l).ToList()));
+        var byItem = issues.ToLookup(x => x.ItemId.Value);
+        return itemIds.Distinct().ToDictionary(x => x, x => new FabricCoverage(byItem[x]));
     }
 
     private async Task<IReadOnlyList<ItemReservation>> ForAsync(IReadOnlyList<WarehousePlanItem> items,
@@ -50,7 +51,8 @@ public sealed class StockReservations(IWarehouseDbContext db, IWarehouseProducti
         var saved = await plans.SavedAsync(ids, cancellationToken);
         items = items.Select(x => ItemPlans.Apply(x, saved.GetValueOrDefault(x.ItemId))).ToList();
         return items.SelectMany(x => x.Parts.Select(part => new ItemReservation(x.OrderId, x.OrderNumber, x.ItemId,
-                x.ModelName, part, covered[x.ItemId].Of(part.Key, part.Layer, part.Meters), x.HoldsFabric)))
+                x.ModelName, part, covered[x.ItemId].Of(part.Key, part.Layer, part.Meters),
+                x.HoldsFabric && !covered[x.ItemId].IsUsageRecorded)))
             .ToList();
     }
 }

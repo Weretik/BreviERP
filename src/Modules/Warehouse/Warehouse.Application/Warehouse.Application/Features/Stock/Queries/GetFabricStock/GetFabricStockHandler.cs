@@ -75,7 +75,7 @@ public sealed class GetFabricStockHandler(
             {
                 var x = g.OrderByDescending(m => m.OperationDate).ThenByDescending(m => m.CreatedAt)
                     .ThenByDescending(m => m.Id).First();
-                return new FabricStockLastMovementResponse(x.Id.Value, x.Kind.ToString(), x.OperationDate, x.Delta,
+                return new FabricStockLastMovementResponse(x.Id.Value, x.Kind, x.OperationDate, x.Delta,
                     x.OrderNumber, x.Document, x.SupplierName, x.Destination);
             });
     }

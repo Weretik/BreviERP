@@ -1,4 +1,5 @@
 using Ardalis.Result;
+using Warehouse.Domain.Stock.Movements;
 using Microsoft.EntityFrameworkCore;
 using static UnitTests.Warehouse.Stock.WarehouseStockHandlerTests;
 using Warehouse.Application.Features.Stock.Commands.EditFabricMovement;
@@ -27,7 +28,7 @@ public sealed class WarehouseRevisionTests
         await Receive(workshop, Chief, "Opening", 10m);
         await Receive(workshop, Chief, "Receipt", 20m, supplier: "Тексика");
         await IssueOneOff(workshop, 5m);
-        var receipt = await Row(workshop, "Receipt");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
 
         var edited = await Edit(workshop, Chief, receipt, 25m, supplier: "Черкаси ВВ", reason: "Перерахували рулон");
         var stale = await Edit(workshop, Chief, receipt, 30m);
@@ -38,8 +39,8 @@ public sealed class WarehouseRevisionTests
         {
             Assert.That(edited.Value.Meters, Is.EqualTo(30m));
             Assert.That(stale.Status, Is.EqualTo(ResultStatus.Conflict), "revision 0 was changed");
-            Assert.That(rows.Single(x => x.Kind == "Issue").MetersAfter, Is.EqualTo(30m), "later movements restated");
-            Assert.That(rows.Single(x => x.Kind == "Receipt"),
+            Assert.That(rows.Single(x => x.Kind == FabricMovementKind.Issue).MetersAfter, Is.EqualTo(30m), "later movements restated");
+            Assert.That(rows.Single(x => x.Kind == FabricMovementKind.Receipt),
                 Has.Property("SupplierName").EqualTo("Черкаси ВВ").And.Property("Revision").EqualTo(1));
             Assert.That(history.Revisions.Single(), Has.Property("Action").EqualTo("Edit")
                 .And.Property("Reason").EqualTo("Перерахували рулон"));
@@ -54,7 +55,7 @@ public sealed class WarehouseRevisionTests
     {
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Receipt", 12m);
-        var receipt = await Row(workshop, "Receipt");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
 
         var moved = await Edit(workshop, Chief, receipt, 12m, color: "Червоний");
         var list = await List(workshop, Chief);
@@ -80,8 +81,8 @@ public sealed class WarehouseRevisionTests
         await Receive(workshop, Chief, "Opening", 4m, color: "Червоний", date: Day.AddDays(-5));
         await IssueOneOff(workshop, 5m);
         await Receive(workshop, Chief, "Receipt", 3m, date: Day.AddDays(1));
-        var receipt = await Row(workshop, "Receipt");
-        var issue = await Row(workshop, "Issue");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
+        var issue = await Row(workshop, FabricMovementKind.Issue);
 
         await Edit(workshop, Chief, receipt, 3m, date: Day.AddDays(-1));
         var rows = (await Movements(workshop, Chief, FabricMovementFilter.All, color: "Темно-сірий")).Rows;
@@ -90,8 +91,8 @@ public sealed class WarehouseRevisionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rows.Single(x => x.Kind == "Receipt").MetersAfter, Is.EqualTo(13m), "A29: now before the issue");
-            Assert.That(rows.Single(x => x.Kind == "Issue").MetersAfter, Is.EqualTo(8m));
+            Assert.That(rows.Single(x => x.Kind == FabricMovementKind.Receipt).MetersAfter, Is.EqualTo(13m), "A29: now before the issue");
+            Assert.That(rows.Single(x => x.Kind == FabricMovementKind.Issue).MetersAfter, Is.EqualTo(8m));
             Assert.That(moved.Value.Color, Is.EqualTo("Червоний"));
             Assert.That(Pair(list, "Темно-сірий").Meters, Is.EqualTo(13m), "A30: the old pair gets the 5 m back");
             Assert.That(Pair(list, "Червоний").Meters, Is.EqualTo(-1m), "A30: the new pair spends it");
@@ -104,11 +105,11 @@ public sealed class WarehouseRevisionTests
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Opening", 10m);
         await Receive(workshop, Chief, "Receipt", 20m);
-        var receipt = await Row(workshop, "Receipt");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
 
         var shortReason = await Void(workshop, receipt.Id, 0, "ой");
         var voided = await Void(workshop, receipt.Id, 0, "Дубль накладної");
-        var row = await Row(workshop, "Receipt");
+        var row = await Row(workshop, FabricMovementKind.Receipt);
         var reverse = await Reverse(workshop, Chief, receipt.Id, "Сторно скасованого");
         var restored = await Restore(workshop, receipt.Id, 1);
         var again = await Restore(workshop, receipt.Id, 2);
@@ -134,7 +135,7 @@ public sealed class WarehouseRevisionTests
     {
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Receipt", 10m);
-        var receipt = await Row(workshop, "Receipt");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
         await Edit(workshop, Chief, receipt, 15m);
         await Edit(workshop, Chief, receipt with { Revision = 1 }, 18m);
 
@@ -154,8 +155,8 @@ public sealed class WarehouseRevisionTests
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Opening", 10m);
         await IssueOneOff(workshop, 4m);
-        var issue = await Row(workshop, "Issue");
-        var opening = await Row(workshop, "Opening");
+        var issue = await Row(workshop, FabricMovementKind.Issue);
+        var opening = await Row(workshop, FabricMovementKind.Opening);
         var id = Guid.NewGuid();
 
         var manager = await Edit(workshop, Manager, issue, 3m);
@@ -164,7 +165,7 @@ public sealed class WarehouseRevisionTests
         var unchanged = await Edit(workshop, Chief, opening, 10m);
         var issueEdit = await Edit(workshop, Chief, issue, 3m, destination: "Зразки", operationId: id);
         var repeat = await Edit(workshop, Chief, issue, 3m, destination: "Зразки", operationId: id);
-        var row = await Row(workshop, "Issue");
+        var row = await Row(workshop, FabricMovementKind.Issue);
 
         Assert.Multiple(() =>
         {
@@ -183,10 +184,10 @@ public sealed class WarehouseRevisionTests
     {
         using var workshop = Workshop();
         await Receive(workshop, Chief, "Receipt", 10m);
-        var receipt = await Row(workshop, "Receipt");
+        var receipt = await Row(workshop, FabricMovementKind.Receipt);
         await Reverse(workshop, Chief, receipt.Id, "Помилка");
         var rows = (await Movements(workshop, Chief, FabricMovementFilter.All)).Rows;
-        var reversal = rows.Single(x => x.Kind == "Reversal");
+        var reversal = rows.Single(x => x.Kind == FabricMovementKind.Reversal);
 
         var editReversed = await Edit(workshop, Chief, receipt, 5m);
         var voidReversal = await Void(workshop, reversal.Id, 0, "Скасувати сторно");
@@ -199,7 +200,7 @@ public sealed class WarehouseRevisionTests
         });
     }
 
-    private static async Task<FabricMovementRowResponse> Row(WarehouseTestHarness workshop, string kind)
+    private static async Task<FabricMovementRowResponse> Row(WarehouseTestHarness workshop, FabricMovementKind kind)
     {
         workshop.Db.ChangeTracker.Clear();
         return (await Movements(workshop, Chief, FabricMovementFilter.All)).Rows.Single(x => x.Kind == kind);

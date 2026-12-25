@@ -1,6 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.Orders;
 using BuildingBlocks.Domain.Entity;
 using Warehouse.Domain.Stock.Movements;
+using Warehouse.Domain.Stock.Plans.Facts;
 
 namespace Warehouse.Domain.Stock.Plans;
 
@@ -113,7 +114,7 @@ public sealed class FabricItemPlan : IAggregateRoot
     /// The planned part each row of «Фактична витрата» closes (WH-D71): the part it names, else the part of the same
     /// fabric and colour, else the only part nothing closed yet, as its replacement. A row that says its role never
     /// closes a part of another one: lining is not the fact of the main fabric. Null when several parts are still
-    /// open (nobody is asked which one, their booking stays) or none is.
+    /// open (nobody is asked which one) or none is.
     /// </summary>
     public IReadOnlyList<FabricItemPlanPart?> Match(IReadOnlyList<FabricUse> uses,
         FabricCoverage covered)
