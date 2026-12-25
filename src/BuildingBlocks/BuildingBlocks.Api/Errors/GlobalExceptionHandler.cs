@@ -10,7 +10,7 @@ namespace BuildingBlocks.Api.Errors;
 /// <summary>
 /// The one place that turns an exception into an HTTP answer. Business rules return typed results, so an exception here
 /// is either a request that failed validation outside a <c>Result</c> response (400) or an unexpected failure (500).
-/// The client gets a Ukrainian ProblemDetails with <c>traceId</c>; the exception text and stack trace stay in the log.
+/// The client gets a Ukrainian ProblemDetails with <c>code</c> and <c>traceId</c>; the exception text and stack trace stay in the log.
 /// </summary>
 public sealed partial class GlobalExceptionHandler(
     IProblemDetailsService problemDetails,
@@ -69,6 +69,7 @@ public sealed partial class GlobalExceptionHandler(
             Title = ValidationTitle,
             Detail = ValidationDetail
         };
+        problem.Extensions["code"] = ProblemCodes.Validation;
         problem.Extensions["errors"] = exception.Errors
             .GroupBy(failure => failure.PropertyName, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray(),

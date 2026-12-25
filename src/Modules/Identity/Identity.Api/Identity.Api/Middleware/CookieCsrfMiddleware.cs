@@ -1,3 +1,4 @@
+using BuildingBlocks.Api.Errors;
 using Identity.Api.Endpoints.CookieAuth.Shared;
 
 namespace Identity.Api.Middleware;
@@ -34,7 +35,7 @@ public sealed class CookieCsrfMiddleware(
             return next(context);
         }
 
-        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        return context.Response.WriteAsync("Invalid CSRF token.");
+        return ApiProblems.BadRequest("Сесія застаріла, оновіть сторінку.", ProblemCodes.InvalidCsrfToken)
+            .ExecuteAsync(context);
     }
 }
