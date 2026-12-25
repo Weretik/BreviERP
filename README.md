@@ -8,8 +8,7 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 
 > Status: in production and in active development.
 
-**In numbers:** 12 modules · ~430 endpoints · ~110 tables · ~1,000 tests.
-**Results for the business:** a commercial offer takes **5 minutes instead of half a day**, a workshop task **5–10 minutes instead of 2 hours**, and monthly profit grew by **+15%** after launch.
+**Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours**, managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
 
 | Commercial offer editor (admin) | Generated PDF offer |
 | --- | --- |
@@ -48,7 +47,7 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 | Integrations | KeepinCRM, Gmail API (OAuth), Telegram Bot API, Google Sheets, OpenAI, FTP-based CDN storage, Google Cloud Storage |
 | Hosting | Google Cloud Run (API + jobs), Cloudflare Worker as API proxy, PostgreSQL on managed hosting |
 | CI/CD | GitHub Actions, Workload Identity Federation (no stored GCP keys), Artifact Registry, Secret Manager |
-| Tests | NUnit: unit, integration (real PostgreSQL), host and architecture tests (~1,000) |
+| Tests | NUnit: unit, integration (real PostgreSQL), host and architecture tests |
 
 ## Architecture
 
