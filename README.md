@@ -8,8 +8,8 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 
 > Status: in production and in active development.
 
-**In numbers:** 12 modules · ~430 endpoints · ~110 tables · ~1,000 tests.
-**Results for the business:** a commercial offer takes **5 minutes instead of half a day**, a workshop task **5–10 minutes instead of 2 hours**, and monthly profit grew by **+15%** after launch.
+**In numbers:** 12 modules · ~430 endpoints · ~110 tables.
+**Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours**, managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
 
 | Commercial offer editor (admin) | Generated PDF offer |
 | --- | --- |
