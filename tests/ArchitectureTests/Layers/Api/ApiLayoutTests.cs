@@ -1,4 +1,4 @@
-namespace ArchitectureTests.Layers;
+namespace ArchitectureTests.Layers.Api;
 
 /// <summary>
 /// Api projects keep HTTP code in <c>Endpoints/&lt;Feature&gt;/&lt;UseCase&gt;/</c> (module rules «Folders»), next to

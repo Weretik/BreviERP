@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ArchitectureTests.Layers;
+namespace ArchitectureTests.Layers.Api;
 
 /// <summary>
 /// Api code holds no domain type (module rules «Handlers and endpoints»): requests, responses and controllers use the
