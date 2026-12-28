@@ -1489,6 +1489,11 @@ namespace Crm.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("DueAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsLeadCall")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsUrgent")
                         .HasColumnType("boolean");
 

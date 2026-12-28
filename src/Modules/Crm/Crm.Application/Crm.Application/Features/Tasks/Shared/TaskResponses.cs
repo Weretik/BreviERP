@@ -5,7 +5,8 @@ public sealed record TaskPersonResponse(int UserId, string Name);
 
 /// <summary>
 /// A table row or a kanban card. <paramref name="Lane"/> is `Overdue`, `Urgent`, `Active` or `Done`;
-/// <paramref name="IsFromKeepinCrm"/> marks a task imported from KeepinCRM (TSK-002).
+/// <paramref name="IsFromKeepinCrm"/> marks a task imported from KeepinCRM (TSK-002); <paramref name="LeadCompany"/> is the
+/// lead the task is about.
 /// </summary>
 public sealed record TaskSummaryResponse(
     long Id,
@@ -24,7 +25,8 @@ public sealed record TaskSummaryResponse(
     DateTimeOffset UpdatedAt,
     int Version,
     DateTimeOffset CreatedAt,
-    bool IsFromKeepinCrm);
+    bool IsFromKeepinCrm,
+    string? LeadCompany = null);
 
 public sealed record TaskPageResponse(IReadOnlyList<TaskSummaryResponse> Items, int Page, int PageSize, int Total);
 
@@ -57,7 +59,8 @@ public sealed record TaskDetailResponse(
     DateTimeOffset UpdatedAt,
     int Version,
     long? LeadId = null,
-    bool IsFromKeepinCrm = false);
+    bool IsFromKeepinCrm = false,
+    string? LeadCompany = null);
 
 /// <summary>Counts for the metric strip and the filter chips (R-09).</summary>
 /// <param name="OnTimePercent">Share of tasks done in the last 30 days that were done by their due time; null when none.</param>

@@ -52,8 +52,14 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
     public string? CustomerName { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    /// <summary>The lead whose next call this task is (LEAD-001 R-08); null for tasks the director gives.</summary>
+    /// <summary>The lead this task is about: its next call (LEAD-001 R-08) or a task given by hand (правка 74).</summary>
     public LeadId? LeadId { get; private set; }
+
+    /// <summary>
+    /// Made by a recorded lead call: the next call closes it and a new owner of the lead deletes it (LEAD-001 R-08). A
+    /// task given by hand about a lead stays until somebody marks it done.
+    /// </summary>
+    public bool IsLeadCall { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public int Version { get; private set; }
@@ -79,25 +85,26 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
 
     /// <summary>A «Подзвонити» task made by a recorded lead call (LEAD-001 R-08).</summary>
     public static ManagerTask ForLeadCall(LeadId leadId, ManagerTaskDraft draft, ManagerTaskPerson author,
-        DateTimeOffset now) => new(draft, author, now) { LeadId = leadId };
+        DateTimeOffset now) => new(draft with { LeadId = leadId }, author, now) { IsLeadCall = true };
 
     /// <summary>
     /// «Моє завдання» of «Мій день» (LEAD-001 R-18): the signed-in person gives a task to himself, so the author is the
     /// assignee. Title, due time and description are checked here.
     /// </summary>
     /// <param name="customer">The client card it was given from (правка 19.12 п.54); null from «Мій день».</param>
+    /// <param name="leadId">The lead card it was given from (правка 74).</param>
     public static DomainResult<ManagerTask> CreateOwn(string? title, string? description, DateTimeOffset dueAt,
-        ManagerTaskPerson self, DateTimeOffset now, ManagerTaskCustomer? customer = null)
+        ManagerTaskPerson self, DateTimeOffset now, ManagerTaskCustomer? customer = null, LeadId? leadId = null)
     {
         var checkedInput = CheckOwn(title, description, dueAt);
         if (checkedInput.IsFailure) return checkedInput.Error!;
         return new ManagerTask(new ManagerTaskDraft(title!, description, self, dueAt, false, customer?.PublicId,
-            customer?.Name, []), self, now);
+            customer?.Name, [], leadId), self, now);
     }
 
     /// <summary>
     /// «Редагувати» an own task from a client card (правка 19.12 п.54): only a task the person gave himself; title,
-    /// description, due time and client change, while urgency, steps and status stay. History records the due change.
+    /// description, due time and client change, while the lead, urgency, steps and status stay. History records the due change.
     /// </summary>
     public DomainResult EditOwn(string? title, string? description, DateTimeOffset dueAt, ManagerTaskCustomer? customer,
         ManagerTaskPerson by, DateTimeOffset now)
@@ -106,7 +113,7 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
         var checkedInput = CheckOwn(title, description, dueAt);
         if (checkedInput.IsFailure) return checkedInput;
         Edit(new ManagerTaskDraft(title!, description, by, dueAt, IsUrgent, customer?.PublicId, customer?.Name,
-            _steps.Select(x => new ManagerTaskStepDraft(x.Text, x.IsDone)).ToArray()), by, now);
+            _steps.Select(x => new ManagerTaskStepDraft(x.Text, x.IsDone)).ToArray(), LeadId), by, now);
         return DomainResult.Success();
     }
 
@@ -194,6 +201,8 @@ public sealed partial class ManagerTask : DomainEventSource, IAggregateRoot
         IsUrgent = draft.IsUrgent;
         CustomerPublicId = draft.CustomerPublicId;
         CustomerName = draft.CustomerPublicId is null ? null : draft.CustomerName;
+        if (draft.LeadId != LeadId) IsLeadCall = false;
+        LeadId = draft.LeadId;
         _steps.Clear();
         _steps.AddRange(draft.Steps.Select((x, i) => new ManagerTaskStep(i, x.Text.Trim(), x.IsDone)));
     }

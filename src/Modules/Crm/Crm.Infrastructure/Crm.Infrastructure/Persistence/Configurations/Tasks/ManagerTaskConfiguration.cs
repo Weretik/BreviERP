@@ -32,7 +32,8 @@ public sealed class ManagerTaskConfiguration : IEntityTypeConfiguration<ManagerT
         b.HasIndex(x => x.CompletedAt);
         b.HasIndex(x => new { x.CustomerPublicId, x.CreatedAt });
         b.HasSearchText(nameof(ManagerTask.Title), nameof(ManagerTask.CustomerName), nameof(ManagerTask.AssigneeName));
-        // The lead of a «Подзвонити» task (LEAD-001 R-08), without a foreign key: tasks never block leads.
+        b.Property(x => x.IsLeadCall).HasDefaultValue(false);
+        // The lead a task is about (LEAD-001 R-08, правка 74), without a foreign key: tasks never block leads.
         b.HasIndex(x => new { x.LeadId, x.Status });
         // TSK-002: a KeepinCRM task becomes at most one task; a repeated or racing import cannot add it twice.
         b.HasIndex(x => x.KeepinCrmTaskId).IsUnique().HasFilter("\"KeepinCrmTaskId\" IS NOT NULL");

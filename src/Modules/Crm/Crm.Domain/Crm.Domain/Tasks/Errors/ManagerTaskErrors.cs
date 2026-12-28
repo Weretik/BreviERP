@@ -15,6 +15,8 @@ public static class ManagerTaskErrors
 
     public static Error DueRequired() => Error.Validation("Crm.Task.Due.Required", "Вкажіть строк завдання.", "dueAt");
 
+    public static Error LeadNotFound() => Error.Validation("Crm.Task.Lead.NotFound", "Ліда не знайдено.", "leadId");
+
     public static Error NotOwn() => Error.Forbidden("Crm.Task.NotOwn",
         "Змінити тут можна лише завдання, яке ви поставили собі. Інші змінює «Завдання менеджерам».");
 }

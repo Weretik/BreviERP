@@ -4,6 +4,7 @@ using Crm.Application.Abstractions.Tasks;
 using Crm.Application.Abstractions.Tasks.KeepinCrm;
 using Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm;
 using Crm.Application.Features.Tasks.Commands.ImportTasksFromKeepinCrm.Source;
+using Crm.Domain.Leads;
 using Crm.Domain.Tasks;
 using Crm.Infrastructure.Persistence.Configurations.Tasks;
 using Microsoft.Data.Sqlite;
@@ -20,6 +21,9 @@ internal sealed class TaskImportTestDb(DbContextOptions<TaskImportTestDb> option
 {
     public DbSet<ManagerTask> ManagerTasks => Set<ManagerTask>();
     public IQueryable<ManagerTaskEvent> ManagerTaskEvents => Set<ManagerTaskEvent>().AsNoTracking();
+
+    /// <summary>The import never reads leads here; they are not mapped in this database.</summary>
+    public IQueryable<Lead> TaskLeads => Array.Empty<Lead>().AsQueryable();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.AddTypedIds(typeof(ManagerTask).Assembly);
