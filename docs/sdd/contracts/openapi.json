@@ -12726,7 +12726,7 @@
           "ManagerTasks"
         ],
         "summary": "A page of tasks",
-        "description": "A page of tasks. Not done: overdue first, then urgent, then by due time. `Done`: newest completion first. Search matches the number («ЗД-0142», «142»), title, client and manager name.",
+        "description": "A page of tasks. Not done: overdue first, then urgent, then by due time. `Done`: newest completion first. Search matches the number («ЗД-0142», «142»), title, client and manager name. `customerPublicId` and `leadId` keep the tasks of one client or lead card.",
         "operationId": "getCrmTasks",
         "parameters": [
           {
@@ -12791,6 +12791,14 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "leadId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         ],
@@ -13229,8 +13237,18 @@
           "MyDay"
         ],
         "summary": "Get CRM my day",
-        "description": "Requires access:my-day (view). «Мій день» of the signed-in user: own open leads never called or due before the end of the Kyiv day (overdue first), own open tasks due before the end of the day or urgent (overdue first, then urgent) with their group `FromManager`, `Crm` or `Own`, and the counts of free leads, overdue items and today's calls.",
+        "description": "Requires access:my-day (view). «Мій день» of the signed-in user: own open leads never called or due before the end of the Kyiv day (overdue first), own open tasks due before the end of the day or urgent (overdue first, then urgent) with their group `FromManager`, `Crm` or `Own`, and the counts of free leads, overdue items and today's calls. With `date` (a Kyiv day, правка 74): `tasks` are all own tasks due that day, done ones last, `overdueTasks` are own open tasks of other days past their due time, and `leads` of a day other than today are those with the next contact on it.",
         "operationId": "getCrmMyDay",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -13251,7 +13269,7 @@
           "MyDay"
         ],
         "summary": "Create CRM my day task",
-        "description": "Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user, optionally about a client card (`customerPublicId`, правка 19.12 п.54); it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».",
+        "description": "Requires access:my-day (edit). «Моє завдання»: a task whose author and assignee are the signed-in user, optionally about a client card (`customerPublicId`, правка 19.12 п.54) or a lead (`leadId`, правка 74); it shows in «Мої завдання» and in «Мій день» as `Own`. Giving tasks to others stays «Завдання менеджерам».",
         "operationId": "createCrmMyDayTask",
         "requestBody": {
           "content": {
@@ -13283,7 +13301,7 @@
           "MyDay"
         ],
         "summary": "Edit own CRM task",
-        "description": "Requires access:my-day (edit). «Редагувати» a task whose author and assignee are the signed-in user (client card, правка 19.12 п.54): title, description, due time and client; urgency, steps and status stay. 403 for a task given by somebody else, 409 for a stale `version`.",
+        "description": "Requires access:my-day (edit). «Редагувати» a task whose author and assignee are the signed-in user (client card, правка 19.12 п.54): title, description, due time and client; the lead, urgency, steps and status stay. 403 for a task given by somebody else, 409 for a stale `version`.",
         "operationId": "editCrmMyDayTask",
         "parameters": [
           {
@@ -23569,6 +23587,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -35674,7 +35699,8 @@
           "freeLeads",
           "overdue",
           "callsToday",
-          "at"
+          "at",
+          "overdueTasks"
         ],
         "type": "object",
         "properties": {
@@ -35705,6 +35731,12 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "overdueTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayTaskResponse"
+            }
           }
         }
       },
@@ -35726,7 +35758,8 @@
           "leadId",
           "stepsTotal",
           "stepsDone",
-          "version"
+          "version",
+          "leadCompany"
         ],
         "type": "object",
         "properties": {
@@ -35799,6 +35832,12 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "leadCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -49062,6 +49101,17 @@
             "items": {
               "$ref": "#/components/schemas/TaskStepInput"
             }
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "clearLead": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -53245,7 +53295,8 @@
           "updatedAt",
           "version",
           "leadId",
-          "isFromKeepinCrm"
+          "isFromKeepinCrm",
+          "leadCompany"
         ],
         "type": "object",
         "properties": {
@@ -53341,6 +53392,12 @@
           "isFromKeepinCrm": {
             "type": "boolean",
             "default": false
+          },
+          "leadCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -53580,7 +53637,8 @@
           "updatedAt",
           "version",
           "createdAt",
-          "isFromKeepinCrm"
+          "isFromKeepinCrm",
+          "leadCompany"
         ],
         "type": "object",
         "properties": {
@@ -53648,6 +53706,12 @@
           },
           "isFromKeepinCrm": {
             "type": "boolean"
+          },
+          "leadCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

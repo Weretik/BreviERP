@@ -16,6 +16,8 @@ using Crm.Application.Features.Tasks.Queries.GetTasks;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Application.Features.Tasks.Shared.Access;
 using Crm.Application.Abstractions.Tasks;
+using Crm.Domain.Leads;
+using Crm.Domain.Leads.ValueObjects;
 
 namespace IntegrationTests.Crm;
 
@@ -336,6 +338,38 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
                 null, agro)), default);
 
         Assert.That(refused.Status, Is.EqualTo(ResultStatus.Forbidden), "a task from the director stays his to change");
+    }
+
+    [Test]
+    public async Task DirectorGivesATaskAboutALeadAndAnEditKeepsItUntilItIsCleared()
+    {
+        long leadId;
+        await using (var db = Context())
+        {
+            var lead = Lead.CreateManual(new LeadManualDraft("Агро", "+380501112233", null, null, null, null, null),
+                DateOnly.FromDateTime(_clock.Now.UtcDateTime), _clock.Now).Value;
+            db.Leads.Add(lead);
+            await db.SaveChangesAsync();
+            leadId = lead.Id.Value;
+        }
+        var task = await Create(Input() with { LeadId = leadId });
+
+        var kept = await Edit(task, Input(version: task.Version, title: "Без ліда в запиті"));
+        var cleared = await Edit(kept, Input(version: kept.Version) with { ClearLead = true });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((task.LeadId, task.LeadCompany), Is.EqualTo(((long?)leadId, "Агро")));
+            Assert.That((kept.LeadId, kept.LeadCompany), Is.EqualTo(((long?)leadId, "Агро")));
+            Assert.That((cleared.LeadId, cleared.LeadCompany), Is.EqualTo(((long?)null, (string?)null)));
+        });
+    }
+
+    private async Task<TaskDetailResponse> Edit(TaskDetailResponse task, SaveTaskInput input)
+    {
+        await using var db = Context();
+        return (await new EditTaskHandler(db, _staff, _customers, _clock)
+            .Handle(new EditTaskCommand(Director, task.Id, input), default)).Value;
     }
 
     private sealed class MovableClock(DateTimeOffset now) : TimeProvider

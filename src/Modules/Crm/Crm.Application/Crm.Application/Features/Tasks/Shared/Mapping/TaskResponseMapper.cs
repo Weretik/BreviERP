@@ -1,3 +1,4 @@
+using Crm.Domain.Leads;
 using Crm.Domain.Leads.Identifiers;
 using Crm.Application.Abstractions.Tasks;
 using Crm.Domain.Tasks;
@@ -9,7 +10,8 @@ namespace Crm.Application.Features.Tasks.Shared.Mapping;
 internal static class TaskResponseMapper
 {
     /// <summary>SQL-translatable projection for lists and the board.</summary>
-    public static IQueryable<TaskSummaryResponse> ToSummaries(this IQueryable<ManagerTask> tasks, DateTimeOffset now) =>
+    public static IQueryable<TaskSummaryResponse> ToSummaries(this IQueryable<ManagerTask> tasks, IQueryable<Lead> leads,
+        DateTimeOffset now) =>
         tasks.Select(x => new TaskSummaryResponse(
             x.Id.Value,
             "",
@@ -27,7 +29,8 @@ internal static class TaskResponseMapper
             x.UpdatedAt,
             x.Version,
             x.CreatedAt,
-            x.KeepinCrmTaskId != null));
+            x.KeepinCrmTaskId != null,
+            leads.Where(lead => lead.Id == x.LeadId).Select(lead => lead.Company).FirstOrDefault()));
 
     /// <summary>Fills the number and lane after the SQL read.</summary>
     public static TaskSummaryResponse Complete(this TaskSummaryResponse row, DateTimeOffset now) =>
@@ -44,11 +47,14 @@ internal static class TaskResponseMapper
     {
         var events = await store.ManagerTaskEvents.Where(x => x.TaskId == task.Id)
             .OrderByDescending(x => x.At).ThenByDescending(x => x.Id).ToListAsync(cancellationToken);
-        return task.ToDetail(events, now);
+        var company = task.LeadId is { } leadId
+            ? await store.TaskLeads.Where(x => x.Id == leadId).Select(x => x.Company).SingleOrDefaultAsync(cancellationToken)
+            : null;
+        return task.ToDetail(events, company, now);
     }
 
     private static TaskDetailResponse ToDetail(this ManagerTask task, IReadOnlyList<ManagerTaskEvent> events,
-        DateTimeOffset now) =>
+        string? leadCompany, DateTimeOffset now) =>
         new(task.Id.Value,
             ManagerTask.NumberOf(task.Id.Value),
             task.Title,
@@ -72,5 +78,6 @@ internal static class TaskResponseMapper
             task.UpdatedAt,
             task.Version,
             task.LeadId?.Value,
-            task.KeepinCrmTaskId is not null);
+            task.KeepinCrmTaskId is not null,
+            leadCompany);
 }

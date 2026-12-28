@@ -27,7 +27,7 @@ public sealed class GetTaskBoardHandler(ITaskStore store, TimeProvider clock)
             .ThenByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
             .Take(MaxCards)
-            .ToSummaries(now)
+            .ToSummaries(store.TaskLeads, now)
             .ToListAsync(cancellationToken);
         var cards = rows.Select(x => x.Complete(now)).ToArray();
         return Result.Success(new TaskBoardResponse(cards, now));

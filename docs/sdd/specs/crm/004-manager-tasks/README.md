@@ -24,6 +24,7 @@ Tasks are work of the «Менеджер сервісу» block and may point to
 - **R-10:** The manager (or Director/Admin) ticks and unticks steps.
 - **R-11:** «Історія змін» records who created, edited, reassigned, changed the due time, status, urgency or a step, and when; the client text is the Admin's.
 - **R-12:** Every change checks the version the screen loaded; a stale change is rejected with 409.
+- **R-13:** A task may be about a lead (правка 74, 2026-12-28): `leadId` when it is created or edited, any existing lead (400 «Ліда не знайдено.» otherwise). An edit without `leadId` keeps the lead, `clearLead` removes it. `GET /api/crm/tasks?leadId=` lists the tasks of one lead, and every task answers `leadId` with `leadCompany`. The task is one row everywhere: the client card, the lead card, «Усі завдання» and «Мій день» read the same record.
 
 Later, only on the owner's request: a Telegram message to the manager through the existing bot when a task is given or becomes overdue.
 
@@ -38,6 +39,7 @@ Later, only on the owner's request: a Telegram message to the manager through th
 | SC-05 | Task done 8 days ago | Board loads | Not on the board |
 | SC-06 | Two windows | Director edits in both | Second save 409; reassigned task disappears for the old manager |
 | SC-07 | Task with a step | Manager ticks it; Manager marks urgent; Director marks urgent; Director deletes | Step done; 403; lane Urgent; gone |
+| SC-09 | A lead | Director gives a task about it, edits it without a lead in the request, then clears the lead | The lead is set, kept, removed |
 | SC-08 | Three managers, tasks of two | Director opens the overview; a Manager passes another manager's filter | Workload for all three with zeros; Manager gets own counts only |
 
 Evidence: `tests/IntegrationTests/Crm/ManagerTaskPersistenceTests.cs` (SC-01…SC-08), `tests/UnitTests/Crm/Tasks/`.

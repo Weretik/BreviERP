@@ -1,3 +1,4 @@
+using BuildingBlocks.Application;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Application.Features.Tasks.Shared.Access;
 using Crm.Application.Features.Tasks.Shared.Building;
@@ -26,8 +27,11 @@ public sealed class EditTaskHandler(ITaskStore store, ITaskStaffReader staff, IC
         var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken);
         if (!draft.IsSuccess) return draft.Map(_ => default(TaskDetailResponse)!);
 
+        var lead = await store.FindLeadAsync(command.Input.LeadId, cancellationToken);
+        if (lead.IsFailure) return lead.Error!.ToResult<TaskDetailResponse>();
+
         var now = clock.GetUtcNow();
-        task.Edit(draft.Value, by, now);
+        task.Edit(draft.Value with { LeadId = command.Input.ClearLead ? null : lead.Value ?? task.LeadId }, by, now);
         return await store.TrySaveAsync(cancellationToken)
             ? Result.Success(await store.DetailAsync(task, now, cancellationToken))
             : Result.Conflict(TaskMessages.Stale);

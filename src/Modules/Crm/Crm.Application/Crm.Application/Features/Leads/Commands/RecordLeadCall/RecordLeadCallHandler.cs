@@ -64,7 +64,7 @@ public sealed class RecordLeadCallHandler(ILeadStore store, ITaskStaffReader sta
         lead.Take(by, now);
         var call = lead.RecordCall(by, result, input.Comment, next, now, request);
 
-        foreach (var open in await store.OpenTasksAsync(lead.Id.Value, cancellationToken))
+        foreach (var open in await store.OpenCallTasksAsync(lead.Id.Value, cancellationToken))
             open.ChangeStatus(ManagerTaskStatus.Done, taskPerson, now);
         if (call.NextContactAt is { } nextAt)
             store.ManagerTasks.Add(LeadCallTask.Create(lead, call, taskPerson, nextAt, now,

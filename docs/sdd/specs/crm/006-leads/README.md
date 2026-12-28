@@ -46,6 +46,7 @@ The owner decided on 2026-12-09 (project thread «Ліди: Мій день і �
 - **R-17 «Мій день».** Page `my-day` («Менеджер сервісу › Мій день», view + edit; defaults Admin and Manager, also for roles saved before; the director always). `GET /api/crm/my-day`: `leads` — own open leads not done today: never called or next contact before the end of the Kyiv day, overdue first, then by next contact, never called last by category and taking time; `tasks` — own open tasks (assignee = me, not done) due before the end of the Kyiv day or urgent, overdue first, then urgent, then by due time, each with `group`: `Crm` (linked to a client or a lead), `Own` (author = assignee), `FromManager` (given by somebody else); the group is computed on read. Counts: `freeLeads` (open leads without owner), `overdue` (overdue leads and tasks in the two lists), `callsToday` (own calls since the start of the Kyiv day). Reads are projections without tracking.
 - **R-18 Own task.** `POST /api/crm/my-day/tasks` (`my-day` edit): title (≤ 200), due time, optional description (≤ 4000); a task with author = assignee = the signed-in user (`ManagerTask.CreateOwn`). A Manager still cannot give tasks to others (`manager-tasks`). No request key: a duplicate task is only a nuisance and the admin locks the button while it runs (idempotency rules 1).
 - **R-19 Last comment and result tone.** A lead keeps `lastComment` (the comment of the latest call that had one) and `lastOutcome` (the outcome of the last result, for the colour of the table cell); both are filled for existing leads by the migration. List rows carry `source`, `owner`, `lastResultName`, `lastOutcome`, `lastComment`, `contacts`, `email`, `whomToCall`, `sourceId`.
+- **R-20 A chosen day and tasks about a lead** (правка 74, 2026-12-28). `GET /api/crm/my-day?date=` (a Kyiv day): `tasks` are all own tasks due that day, done ones last; `overdueTasks` are own open tasks past their due time that are not due that day, so a task is in one list only. An urgent task of another day is not listed. For a day other than today `leads` are own open leads whose next contact is on it. Without `date` R-17 holds and `overdueTasks` is empty. A task may be about a lead: an own task by `leadId` in `POST /api/crm/my-day/tasks`, a task for a manager by TSK-001 R-13. Only a task made by a recorded call (`IsLeadCall`) follows R-08 and R-14 (the next call closes it, a new owner or a release deletes it); a task given by hand stays until it is done.
 
 ### Design of the change
 
@@ -70,6 +71,8 @@ Scenarios of the change:
 | SC-10 | KeepinCRM returns two leads, one named like a sheet lead | Import twice | One created (`KeepinCrm`), one linked (source stays `Sheet`); the second run changes nothing; a KeepinCRM failure leaves the sheet sync done |
 | SC-11 | Own leads: new, overdue, due tomorrow; own tasks: own today, from the director overdue, lead call urgent next week, done | «Мій день» | Leads [overdue, new]; tasks [overdue `FromManager`, urgent `Crm`, today `Own`]; overdue 2 |
 | SC-12 | A Manager | Adds an own task | Author = assignee = the Manager, group `Own` |
+| SC-13 | Own tasks of yesterday, today (one done) and tomorrow; a lead with the next contact tomorrow | «Мій день» of yesterday, today and tomorrow | Each day has its own tasks by Kyiv time, done last; open overdue tasks of other days are in `overdueTasks`; the lead is only on tomorrow |
+| SC-14 | Own lead | A task about it is given by hand, a call task appears, the director changes the owner | Both are in the lead's tasks and «Мій день»; only the call task is deleted; an unknown lead is 400 |
 
 ## Scenarios
 
@@ -82,7 +85,7 @@ Scenarios of the change:
 | SC-05 | One lead due today, one in 4 days, one free | «Мій день», «Усі ліди» search «київ», free chip | queue [1], later [2], 2 calls today, plan 3, free 1; one found; free [3] |
 | SC-06 | Two calls (retry, offer) | «Зведення» for the default period | 2 calls, 50 % reached, 1 offer, results listed, industry «Склад» first, sync rows 3 |
 
-Evidence: `tests/IntegrationTests/Crm/LeadPersistenceTests.cs` (SC-01…SC-06), `tests/IntegrationTests/Crm/LeadMyDayPersistenceTests.cs` (SC-08…SC-12 over PostgreSQL), `tests/UnitTests/Crm/Leads/` (parser, domain rules, owner rules, manual and KeepinCRM leads, access defaults, contract and policies), `tests/UnitTests/Crm/MyDay/` (groups, own tasks, validators, contract).
+Evidence: `tests/IntegrationTests/Crm/LeadPersistenceTests.cs` (SC-01…SC-06), `tests/IntegrationTests/Crm/LeadMyDayPersistenceTests.cs` (SC-08…SC-14 over PostgreSQL), `tests/UnitTests/Crm/Leads/` (parser, domain rules, owner rules, manual and KeepinCRM leads, access defaults, contract and policies), `tests/UnitTests/Crm/MyDay/` (groups, own tasks, validators, contract).
 
 ## Data
 

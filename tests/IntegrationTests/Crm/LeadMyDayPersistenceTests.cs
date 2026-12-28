@@ -12,6 +12,9 @@ using Crm.Application.Features.Leads.Shared.Access;
 using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Application.Features.MyDay.Commands.CreateOwnTask;
 using Crm.Application.Features.MyDay.Queries.GetMyDay;
+using Crm.Application.Features.Tasks.Queries.GetTasks;
+using Crm.Application.Features.Tasks.Shared;
+using Crm.Application.Features.Tasks.Shared.Access;
 using Crm.Domain.Leads;
 using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Leads.Enums;
@@ -223,6 +226,97 @@ public sealed class LeadMyDayPersistenceTests : CrmDatabaseFixture
             }));
             Assert.That((day.Overdue, day.FreeLeads, day.CallsToday), Is.EqualTo((2, 0, 1)), "one call since the Kyiv midnight");
         });
+    }
+
+    [Test]
+    public async Task MyDayOfAChosenDateListsThatDayAndKeepsOverdueApart()
+    {
+        // SC-13
+        var today = new DateOnly(2026, 12, 9);
+        var lead = (await Create(Vadym, "Планує завтра", takeForMe: true)).Value;
+        await using (var db = Context())
+        {
+            var self = new ManagerTaskPerson(new UserId(18), "Вадим");
+            db.ManagerTasks.AddRange(
+                ManagerTask.Create(Draft("Вчорашнє", self, Now.AddDays(-1), false), self, Now),
+                ManagerTask.Create(Draft("Вранці", self, Now.AddHours(-1), false), self, Now),
+                ManagerTask.Create(Draft("Увечері", self, Now.AddHours(6), false), self, Now),
+                ManagerTask.Create(Draft("Північ у Києві", self, new DateTimeOffset(2026, 12, 9, 22, 0, 0, TimeSpan.Zero), true), self, Now));
+            var done = ManagerTask.Create(Draft("Зроблене", self, Now.AddHours(-2), false), self, Now);
+            done.ChangeStatus(ManagerTaskStatus.Done, self, Now);
+            db.ManagerTasks.Add(done);
+            var result = LeadCallResult.Create("Передзвонити", LeadOutcome.Callback, null, 101);
+            db.LeadCallResults.Add(result);
+            (await db.Leads.Include(x => x.Calls).SingleAsync(x => x.Id == new LeadId(lead.Id)))
+                .RecordCall(new LeadPerson(new UserId(18), "Вадим"), result, null, Now.AddDays(1), Now);
+            await db.SaveChangesAsync();
+        }
+
+        var chosen = await Day(today);
+        var next = await Day(today.AddDays(1));
+        var past = await Day(today.AddDays(-1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chosen.Tasks.Select(x => x.Title), Is.EqualTo(new[] { "Вранці", "Увечері", "Зроблене" }));
+            Assert.That(chosen.Tasks.Select(x => (x.Lane, x.IsOverdue)),
+                Is.EqualTo(new[] { ("Overdue", true), ("Active", false), ("Done", false) }), "a done task is never overdue");
+            Assert.That(chosen.OverdueTasks.Select(x => x.Title), Is.EqualTo(new[] { "Вчорашнє" }));
+            Assert.That((chosen.Overdue, chosen.Leads.Count), Is.EqualTo((2, 0)));
+            Assert.That(next.Tasks.Select(x => x.Title), Is.EqualTo(new[] { "Північ у Києві" }), "Kyiv days");
+            Assert.That(next.OverdueTasks.Select(x => x.Title), Is.EqualTo(new[] { "Вчорашнє", "Вранці" }));
+            Assert.That(next.Leads.Select(x => x.Company), Is.EqualTo(new[] { "Планує завтра" }));
+            Assert.That(past.Tasks.Select(x => x.Title), Is.EqualTo(new[] { "Вчорашнє" }));
+            Assert.That(past.OverdueTasks.Select(x => x.Title), Is.EqualTo(new[] { "Вранці" }));
+        });
+    }
+
+    [Test]
+    public async Task ATaskGivenFromALeadCardIsOneTaskAndOutlivesItsCallsAndOwner()
+    {
+        // SC-14
+        var lead = (await Create(Vadym, "Агро", takeForMe: true)).Value;
+        var customers = new IntegrationTests.Crm.Support.FakeCrmCustomers();
+        await using var ownDb = Context();
+        var own = (await new CreateOwnTaskHandler(ownDb, _staff, customers, _clock).Handle(new CreateOwnTaskCommand(18,
+            new CreateOwnTaskInput("Подзвонити", Now.AddHours(2), null, LeadId: lead.Id)), default)).Value;
+        await using var noLeadDb = Context();
+        var noLead = await new CreateOwnTaskHandler(noLeadDb, _staff, customers, _clock).Handle(new CreateOwnTaskCommand(18,
+            new CreateOwnTaskInput("Подзвонити", Now.AddHours(2), null, LeadId: 999)), default);
+        await using (var db = Context())
+        {
+            var person = new ManagerTaskPerson(new UserId(18), "Вадим");
+            db.ManagerTasks.Add(ManagerTask.ForLeadCall(new LeadId(lead.Id), Draft("Подзвонити: Агро", person, Now, false), person, Now));
+            await db.SaveChangesAsync();
+        }
+        var onCard = await LeadTasks(lead.Id);
+        var day = await Day(new DateOnly(2026, 12, 9));
+
+        await Assign(Director, lead.Id, 17);
+        var afterOwner = await LeadTasks(lead.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((own.LeadId, own.LeadCompany), Is.EqualTo(((long?)lead.Id, "Агро")));
+            Assert.That(noLead.ValidationErrors.Single().ErrorMessage, Is.EqualTo("Ліда не знайдено."));
+            Assert.That(onCard.Items.Select(x => (x.Title, x.LeadCompany)),
+                Is.EqualTo(new[] { ("Подзвонити: Агро", "Агро"), ("Подзвонити", "Агро") }));
+            Assert.That(day.Tasks.Single(x => x.Id == own.Id).LeadCompany, Is.EqualTo("Агро"));
+            Assert.That(afterOwner.Items.Select(x => x.Id), Is.EqualTo(new[] { own.Id }), "only the call task is deleted");
+        });
+    }
+
+    private async Task<MyDayResponse> Day(DateOnly date)
+    {
+        await using var db = Context();
+        return (await new GetMyDayHandler(db, _clock).Handle(new GetMyDayQuery(18, date), default)).Value;
+    }
+
+    private async Task<TaskPageResponse> LeadTasks(long leadId)
+    {
+        await using var db = Context();
+        return (await new GetTasksHandler(db, new IntegrationTests.Crm.Support.FakeCrmCustomers(), _clock).Handle(
+            new GetTasksQuery(new TaskActor(1, true), null, "All", null, LeadId: leadId), default)).Value;
     }
 
     private static ManagerTaskDraft Draft(string title, ManagerTaskPerson assignee, DateTimeOffset due, bool urgent) =>

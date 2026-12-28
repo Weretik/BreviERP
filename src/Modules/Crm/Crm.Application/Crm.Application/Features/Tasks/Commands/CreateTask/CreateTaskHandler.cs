@@ -1,3 +1,4 @@
+using BuildingBlocks.Application;
 using Crm.Domain.Tasks;
 using Crm.Application.Features.Tasks.Shared;
 using Crm.Application.Features.Tasks.Shared.Access;
@@ -24,8 +25,11 @@ public sealed class CreateTaskHandler(ITaskStore store, ITaskStaffReader staff, 
         var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken);
         if (!draft.IsSuccess) return draft.Map(_ => default(TaskDetailResponse)!);
 
+        var lead = await store.FindLeadAsync(command.Input.LeadId, cancellationToken);
+        if (lead.IsFailure) return lead.Error!.ToResult<TaskDetailResponse>();
+
         var now = clock.GetUtcNow();
-        var task = ManagerTask.Create(draft.Value, author, now);
+        var task = ManagerTask.Create(draft.Value with { LeadId = lead.Value }, author, now);
         store.ManagerTasks.Add(task);
         await store.SaveChangesAsync(cancellationToken);
         return Result.Created(await store.DetailAsync(task, now, cancellationToken));
