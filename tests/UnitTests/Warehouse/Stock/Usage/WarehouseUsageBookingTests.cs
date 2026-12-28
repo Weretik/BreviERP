@@ -8,7 +8,7 @@ using Warehouse.Application.Features.Stock.Shared;
 using Warehouse.Application.Features.Stock.Shared.Plans;
 using static UnitTests.Warehouse.Stock.WarehouseStockHandlerTests;
 
-namespace UnitTests.Warehouse.Stock;
+namespace UnitTests.Warehouse.Stock.Usage;
 
 /// <summary>
 /// The booking of an item goes when its fabric is written off, whatever fabric was taken, or when the item is
@@ -36,7 +36,7 @@ public sealed class WarehouseUsageBookingTests
             Assert.That((pair.Meters, pair.Booked, pair.Free), Is.EqualTo((15m, 0m, 15m)), "only the 5 m entered leave the stock");
             Assert.That(Purposes(used), Is.EqualTo(new[] { "Planned" }));
             Assert.That(Reserved(used), Is.EqualTo(new[] { 0m, 0m }), "5 of 6,6 m free every planned fabric of the item");
-            Assert.That(used.Value.Plan.Select(x => x.Missing), Is.EqualTo(new[] { 0m, 0.9m }),
+            Assert.That(used.Value.Plan.Select(x => x.Missing), Is.EqualTo(new[] { 1.6m, 0.9m }),
                 "«Перенести план у витрату» still offers what was not written off");
         });
     }

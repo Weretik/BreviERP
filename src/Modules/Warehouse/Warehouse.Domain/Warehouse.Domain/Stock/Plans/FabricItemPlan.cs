@@ -122,7 +122,7 @@ public sealed class FabricItemPlan : IAggregateRoot
         var matched = uses.Select(use => use.Named ?? _parts.FirstOrDefault(x => IsLayer(x, use) && x.ColorKey == use.ColorKey &&
             FabricAliases.Canonical(x.FabricCode) == FabricAliases.Canonical(use.FabricCode))).ToList();
         var taken = matched.Where(x => x is not null).Select(x => x!.Key).ToHashSet();
-        var open = _parts.Where(x => x.Meters > covered.Of(x.Key, x.Layer, x.Meters) && !taken.Contains(x.Key))
+        var open = _parts.Where(x => !covered.IsTouched(x.Key, x.Layer, x.Meters) && !taken.Contains(x.Key))
             .DistinctBy(x => x.Key).ToList();
         return matched.Select((x, i) =>
         {

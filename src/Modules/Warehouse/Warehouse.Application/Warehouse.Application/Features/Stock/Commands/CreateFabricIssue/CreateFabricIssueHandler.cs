@@ -7,6 +7,7 @@ using Warehouse.Domain.Stock;
 using Warehouse.Application.Features.Stock.Shared;
 using Warehouse.Domain.Stock.Movements;
 using Warehouse.Domain.Stock.Plans;
+using Warehouse.Domain.Stock.Plans.Facts;
 using Warehouse.Application.Features.Stock.Shared.Operations;
 using Warehouse.Application.Features.Stock.Shared.Plans;
 
@@ -73,7 +74,7 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
         // «Фактична витрата»: the plan itself finds the part a row closes, so its booking is lifted (WH-D71).
         if (input.IssuedQuantity is null)
         {
-            var matched = plan.Match(forms.Select(x => new FabricUse(x.Pair.Code, x.Pair.ColorKey, Layer(x.Row), x.Part)).ToList(), covered);
+            var matched = plan.Match(forms.Select(x => new FabricUse(x.Pair.Code, x.Pair.ColorKey, Role(plan, x.Row, x.Pair), x.Part)).ToList(), covered);
             forms = forms.Select((x, i) => (x.Row, x.Pair, matched[i])).ToList();
         }
 
@@ -108,13 +109,14 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
             var share = 0m;
             if (part is not null)
             {
-                // The coverage of a part goes to its lines in order, each up to its metres, the rest to the last one.
+                // The coverage of a part goes to its lines in order, each up to its metres. An issue by cutting closes the
+                // share of the products cut, so its last line takes the rest; usage closes only its metres (WH-D77).
                 var last = forms.Skip(i + 1).All(x => x.Part != part);
-                share = last ? left[part] : Math.Min(row.Meters, left[part]);
+                share = last && input.IssuedQuantity is not null ? left[part] : Math.Min(row.Meters, left[part]);
                 left[part] -= share;
             }
 
-            var layer = part?.Layer ?? Layer(row);
+            var layer = part?.Layer ?? Role(plan, row, pair);
             issue.AddLine(purpose, part?.Key,
                 part is null ? null : FabricItemPlan.ComparisonPlan(part.Meters, cut, plan.Quantity),
                 spent.Movements, share, layer, row.Note);
@@ -154,6 +156,10 @@ public sealed class CreateFabricIssueHandler(IWarehouseProductionReader producti
             return Result<ProductionItemFabricResponse>.Conflict(StockMessages.PairStale);
         }
     }
+
+    /// <summary>The role of the fabric taken: lining left as «Верх» in the form is still lining (WH-D76).</summary>
+    private static FabricLayer? Role(FabricItemPlan plan, FabricIssueLineInput row, StockPair pair) =>
+        FabricRoles.Of(plan.Parts, pair.Code, pair.Lines[0].FabricName, Layer(row));
 
     private static FabricLayer? Layer(FabricIssueLineInput row) =>
         row.Layer is null ? null : Enum.Parse<FabricLayer>(row.Layer);
