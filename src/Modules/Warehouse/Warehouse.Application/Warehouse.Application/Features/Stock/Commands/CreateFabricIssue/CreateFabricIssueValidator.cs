@@ -21,6 +21,8 @@ public sealed class CreateFabricIssueValidator : AbstractValidator<CreateFabricI
             RuleFor(x => x.Input.IssuedOn).OperationDate();
             RuleFor(x => x.Input.IssuedQuantity).GreaterThan(0).When(x => x.Input.IssuedQuantity is not null)
                 .WithMessage(StockMessages.IssuedQuantity);
+            RuleFor(x => x.Input.UsedProducts).Must((x, used) => used > 0 && x.Input.IssuedQuantity is null)
+                .When(x => x.Input.UsedProducts is not null).WithMessage(StockMessages.UsedProducts);
             RuleFor(x => x.Input.Note).MaximumLength(FabricIssue.NoteMaxLength);
             RuleFor(x => x.Input.Lines).NotNull().Must(x => x.Count is > 0 and <= FabricIssue.MaxLines)
                 .WithMessage("Додайте від 1 до 20 рядків видачі.");

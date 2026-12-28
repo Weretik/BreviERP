@@ -68,17 +68,21 @@ public sealed class ItemFabricCards(IWarehouseDbContext db, StockReservations re
         x.CreatedAt, x.IsReversed, x.ReversedAt, x.ReversedByName, x.ReverseReason, x.IssuedQuantity, Comparison(x),
         x.Lines.OrderBy(l => l.Id).Select(l => new FabricIssueLineResponse(l.Id, facts.PurposeOf(l).ToString(), l.PlanFabricCode,
             l.PlanColorKey, l.PlannedMeters, l.StockId.Value, l.FabricCode, l.FabricName, l.Color, l.Meters, l.CoveredMeters,
-            l.Layer?.ToString(), l.Note, l.IsVoided, l.Movements.OrderBy(m => m.Id.Value).Select(Map).ToList())).ToList());
+            l.Layer?.ToString(), l.Note, l.IsVoided, l.Movements.OrderBy(m => m.Id.Value).Select(Map).ToList())).ToList(), x.UsedProducts);
 
     private static FabricIssueMovementResponse Map(FabricMovement x) => new(x.Id.Value, x.StockId.Value, x.Revision,
         x.OperationDate, x.Stock.FabricCode, x.Stock.FabricName, x.Stock.Color, -x.Delta, x.Note, x.CreatedByName,
         x.CreatedAt, x.IsVoided, x.CanRevise);
 
-    /// <summary>Plan and fact by planned part: the plan once, the metres of every line of the part summed.</summary>
+    /// <summary>
+    /// Plan and fact by planned part: the plan once, the metres of every line of the part summed. «Фактична витрата»
+    /// compares only the planned fabric and colour itself, and only when it was written off (WH-D78).
+    /// </summary>
     public static IReadOnlyList<FabricIssueComparisonResponse> Comparison(FabricIssue issue)
     {
-        if (issue.IssuedQuantity is not { } cut) return [];
-        return issue.Lines.Where(x => x.Plan is not null).GroupBy(x => x.Plan!).Select(g =>
+        if ((issue.IssuedQuantity ?? issue.UsedProducts) is not { } cut) return [];
+        return issue.Lines.Where(x => x.Plan is not null && (issue.UsedProducts is null ||
+                x.Purpose == FabricIssuePurpose.Planned && !x.IsEmpty)).GroupBy(x => x.Plan!).Select(g =>
         {
             var plan = g.First().PlannedMeters ?? 0m;
             var actual = g.Sum(x => x.Meters);

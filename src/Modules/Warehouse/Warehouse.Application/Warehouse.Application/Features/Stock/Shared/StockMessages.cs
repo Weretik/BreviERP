@@ -51,6 +51,7 @@ internal static class StockMessages
     public const string OrderClosed = "Завдання закрите, скасоване або видалене: тканину на нього не видають.";
     public const string PlanStale = "План позиції вже змінили. Оновіть картку видачі.";
     public const string IssuedQuantity = "Скільки виробів розкроєно — від 1 до кількості позиції.";
+    public const string UsedProducts = "Кількість виробів цього списання — ціле число від 1 до кількості позиції.";
     public const string PairStale = "Залишок цієї тканини вже змінився. Оновіть картку видачі.";
     public const string DuplicatePlan = "Плановий компонент указано в іншого кольору цієї тканини.";
     public const string Layer = "Роль тканини: основна, підкладка, утеплювач або фліс.";
