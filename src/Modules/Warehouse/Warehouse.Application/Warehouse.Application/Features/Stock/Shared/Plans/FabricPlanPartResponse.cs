@@ -6,7 +6,7 @@ namespace Warehouse.Application.Features.Stock.Shared.Plans;
 /// <param name="StockId">The first stock line of that pair; null when the stock never held it.</param>
 /// <param name="StockMeters">Metres of the pair (every line of the alias group in that colour).</param>
 /// <param name="StockAvailable">The pair minus what open orders hold of it; informational.</param>
-/// <param name="Missing">What is still to be cut: the plan minus what issues covered.</param>
+/// <param name="Missing">What of the plan is not written off yet and may still be moved to the usage (WH-D77); not booked.</param>
 /// <param name="Returned">Metres of the planned pair returned to the stock (PRD-D74).</param>
 /// <param name="Issued">Metres of the planned fabric and colour itself; a replacement has its own row in <c>Outside</c> (WH-D74).</param>
 /// <param name="Consumed">What the item used of the part: issued minus returned.</param>

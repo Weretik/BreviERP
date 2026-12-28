@@ -8,7 +8,7 @@ public sealed record FabricPartFact(decimal Issued, decimal Returned, decimal Ov
 }
 
 /// <summary>What an item used of a fabric and colour its plan does not have.</summary>
-/// <param name="Layer">The role of the fabric; a line without one belongs to the main layer of the plan.</param>
+/// <param name="Layer">The role of the fabric (<see cref="FabricRoles"/>); null when nothing tells it.</param>
 /// <param name="Replaces">«Заміна»: the plan has parts of this role. Otherwise the plan knows nothing of the role.</param>
 /// <param name="Instead">The part it replaced; null when it could be any of several.</param>
 /// <param name="Overuse">Used beyond what was left of the replaced plan.</param>
@@ -64,7 +64,7 @@ public sealed class FabricItemFacts
     /// <summary>What the line is for, by the fabric really taken; old lines without a part included.</summary>
     public FabricIssuePurpose PurposeOf(FabricIssueLine line) =>
         OwnPart(line) >= 0 ? FabricIssuePurpose.Planned
-        : line.Plan is not null || _plan.Any(x => x.Layer == LayerOf(line)) ? FabricIssuePurpose.Replacement
+        : _plan.Any(x => x.Layer == LayerOf(line)) ? FabricIssuePurpose.Replacement
         : FabricIssuePurpose.Additional;
 
     /// <summary>Closes what is left of the replaced plan; the metres it had no room for.</summary>
@@ -88,15 +88,14 @@ public sealed class FabricItemFacts
         for (var i = 0; i < _plan.Count; i++)
         {
             var part = _plan[i];
-            if (Pair(part.FabricCode, part.ColorKey) == pair && (line.Layer is null || line.Layer == part.Layer)) return i;
+            if (Pair(part.FabricCode, part.ColorKey) == pair && (line.Layer is null || LayerOf(line) == part.Layer)) return i;
         }
 
         return -1;
     }
 
-    private FabricLayer? LayerOf(FabricIssueLine line) => line.Layer
-        ?? _plan.FirstOrDefault(x => x.Key == line.Plan)?.Layer
-        ?? (_plan.Count == 0 ? null : _plan.Min(x => x.Layer));
+    private FabricLayer? LayerOf(FabricIssueLine line) =>
+        FabricRoles.Of(_plan, line.FabricCode, line.FabricName, line.Layer, line.Plan);
 
     /// <summary>The part the lines name, else the only part of their role.</summary>
     private FabricPlanKey? Replaced(FabricLayer? layer, IEnumerable<FabricIssueLine> lines)
