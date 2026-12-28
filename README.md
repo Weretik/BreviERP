@@ -10,6 +10,9 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 
 **Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours**, managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
 
+- About 10 commercial offers a day, which turn into 10–15 orders a week
+- New catalog, not yet on the main domain: Google PageSpeed 100 desktop, 98 mobile (old site: 81 desktop, 83 mobile)
+
 | Commercial offer editor (admin) | Generated PDF offer |
 | --- | --- |
 | ![Commercial offer editor](docs/screenshots/admin-quote-editor.png) | ![Commercial offer PDF](docs/screenshots/quote-pdf.png) |
