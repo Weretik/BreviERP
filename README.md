@@ -1,17 +1,23 @@
 # Brevi ERP — backend
 
 ERP system for **Brevi**, a Ukrainian workwear manufacturer that sews its own garments and also resells personal protective equipment (PPE).
-It replaced a large Google Sheets "calculator" (with Apps Script), a separate workshop app and many spreadsheets. Sales, production, purchasing, accounting and the public website content now live in one place.
+It replaced a large Google Sheets "calculator" (with Apps Script), a separate workshop app and many spreadsheets. It covers sales, production, purchasing, accounting and the public website content.
 
 This repository is the backend: a modular ASP.NET Core API on .NET 10.
 The admin panel and the public website live in [brevi-web](https://github.com/Weretik/brevi-web).
 
-> Status: in production and in active development.
+> Status: works every day and is actively growing.
 
 **Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours**, managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
 
 - About 10 commercial offers a day, which turn into 10–15 orders a week
 - New catalog, not yet on the main domain: Google PageSpeed 100 desktop, 98 mobile (old site: 81 desktop, 83 mobile)
+
+**How the system works.** It works every day and is actively growing.
+
+- Path: lead → commercial offer as PDF → deal → workshop order (9 stages, ready-by date) → shipment with a Nova Poshta waybill
+- 6 roles, each with its own start screen; 4 people use it every day
+- 366 products; models come in several fabrics, each with its own price
 
 | Commercial offer editor (admin) | Generated PDF offer |
 | --- | --- |
