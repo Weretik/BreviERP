@@ -10,7 +10,7 @@ internal static class EditCrmMyDayTaskEndpoint
     public static void Map(RouteGroupBuilder group) =>
         group.MapPut("tasks/{id:long}", HandleAsync).WithName("editCrmMyDayTask")
             .WithSummary("Edit own CRM task")
-            .WithDescription("Requires access:my-day (edit). «Редагувати» a task whose author and assignee are the signed-in user (client card, правка 19.12 п.54): title, description, due time and client; urgency, steps and status stay. 403 for a task given by somebody else, 409 for a stale `version`.")
+            .WithDescription("Requires access:my-day (edit). «Редагувати» a task whose author and assignee are the signed-in user (client card, правка 19.12 п.54): title, description, due time and client; the lead, urgency, steps and status stay. 403 for a task given by somebody else, 409 for a stale `version`.")
             .RequireAccessAction(AccessActionAttribute.Edit)
             .Produces<TaskDetailResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)

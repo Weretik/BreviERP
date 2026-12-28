@@ -20,7 +20,7 @@ internal static class LeadDetailLoader
             : await store.LeadCategories.AsNoTracking().Where(x => x.Code == lead.Category).Select(x => x.Description)
                 .SingleOrDefaultAsync(cancellationToken);
         var taskId = await store.ManagerTasks.AsNoTracking()
-            .Where(x => x.LeadId == lead.Id && x.Status != ManagerTaskStatus.Done)
+            .Where(x => x.LeadId == lead.Id && x.IsLeadCall && x.Status != ManagerTaskStatus.Done)
             .OrderByDescending(x => x.Id).Select(x => (long?)x.Id.Value).FirstOrDefaultAsync(cancellationToken);
         return lead.ToDetail(description, taskId, now);
     }

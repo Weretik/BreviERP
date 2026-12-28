@@ -40,6 +40,7 @@ public sealed class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbCon
     public DbSet<EmbroiderySettings> EmbroiderySettings => Set<EmbroiderySettings>();
     public DbSet<EmbroiderySavedCalculation> EmbroideryCalculations => Set<EmbroiderySavedCalculation>();
     public DbSet<Lead> Leads => Set<Lead>();
+    public IQueryable<Lead> TaskLeads => Set<Lead>().AsNoTracking();
     public IQueryable<LeadCall> LeadCalls => Set<LeadCall>().AsNoTracking();
     public DbSet<LeadCallResult> LeadCallResults => Set<LeadCallResult>();
     public DbSet<LeadCategory> LeadCategories => Set<LeadCategory>();

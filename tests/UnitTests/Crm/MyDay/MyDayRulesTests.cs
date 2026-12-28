@@ -1,6 +1,7 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using Crm.Application.Features.MyDay.Commands.CreateOwnTask;
 using Crm.Application.Features.MyDay.Queries.GetMyDay;
+using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Tasks;
 using Crm.Domain.Tasks.ValueObjects;
 using Identity.Domain.Authorization;
@@ -32,7 +33,7 @@ public sealed class MyDayRulesTests
         Assert.Multiple(() =>
         {
             Assert.That((task.Title, task.AuthorUserId, task.AssigneeUserId), Is.EqualTo(("Підготувати КП", Vadym.UserId, Vadym.UserId)));
-            Assert.That((task.LeadId, task.CustomerPublicId, task.IsUrgent), Is.EqualTo(((global::Crm.Domain.Leads.Identifiers.LeadId?)null, (Guid?)null, false)));
+            Assert.That((task.LeadId, task.CustomerPublicId, task.IsUrgent), Is.EqualTo(((LeadId?)null, (Guid?)null, false)));
             Assert.That(MyDayTaskGroup.Of(task.AuthorUserId.Value, task.AssigneeUserId.Value, task.CustomerPublicId, null),
                 Is.EqualTo(MyDayTaskGroup.Own));
         });
@@ -56,6 +57,24 @@ public sealed class MyDayRulesTests
             Assert.That(task.Version, Is.EqualTo(version + 1));
             Assert.That(other.Error?.Code, Is.EqualTo("Crm.Task.NotOwn"));
             Assert.That(task.EditOwn(" ", null, Now, agro, Vadym, Now).Error?.Code, Is.EqualTo("Crm.Task.Title.Required"));
+        });
+    }
+
+    [Test]
+    public void A_task_given_about_a_lead_is_not_a_lead_call_task_and_keeps_the_lead_when_edited()
+    {
+        var lead = new LeadId(5);
+        var task = ManagerTask.CreateOwn("Подзвонити", null, Now.AddHours(3), Vadym, Now, leadId: lead).Value;
+        task.EditOwn("Написати", null, Now.AddDays(1), null, Vadym, Now);
+        var call = ManagerTask.ForLeadCall(lead, new ManagerTaskDraft("Подзвонити: Агро", null, Vadym, Now, false, null, null, []), Vadym, Now);
+        var stillCall = (call.LeadId, call.IsLeadCall);
+        call.Edit(new ManagerTaskDraft("Інший лід", null, Vadym, Now, false, null, null, [], new LeadId(6)), Vadym, Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((task.LeadId, task.IsLeadCall), Is.EqualTo(((LeadId?)lead, false)));
+            Assert.That(stillCall, Is.EqualTo(((LeadId?)lead, true)));
+            Assert.That((call.LeadId, call.IsLeadCall), Is.EqualTo(((LeadId?)new LeadId(6), false)));
         });
     }
 

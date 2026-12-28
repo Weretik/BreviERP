@@ -31,7 +31,10 @@ public sealed class CreateOwnTaskHandler(ITaskStore store, ITaskStaffReader staf
         var input = command.Input;
         var customer = await OwnTaskCustomer.FindAsync(customers, input.CustomerPublicId, cancellationToken);
         if (customer.IsFailure) return customer.Error!.ToResult<TaskDetailResponse>();
-        var created = ManagerTask.CreateOwn(input.Title, input.Description, input.DueAt, self, now, customer.Value);
+        var lead = await store.FindLeadAsync(input.LeadId, cancellationToken);
+        if (lead.IsFailure) return lead.Error!.ToResult<TaskDetailResponse>();
+        var created = ManagerTask.CreateOwn(input.Title, input.Description, input.DueAt, self, now, customer.Value,
+            lead.Value);
         if (created.IsFailure) return created.Error!.ToResult<TaskDetailResponse>();
 
         store.ManagerTasks.Add(created.Value);

@@ -42,7 +42,7 @@ public sealed class AssignLeadOwnerHandler(ILeadStore store, ITaskStaffReader st
         var assigned = lead.AssignOwner(owner, by, command.Actor.IsAdmin, now);
         if (assigned.IsFailure) return assigned.Error!.ToResult<LeadDetailResponse>();
         if (lead.OwnerUserId != before)
-            store.ManagerTasks.RemoveRange(await store.OpenTasksAsync(lead.Id.Value, cancellationToken));
+            store.ManagerTasks.RemoveRange(await store.OpenCallTasksAsync(lead.Id.Value, cancellationToken));
 
         return await store.TrySaveAsync(cancellationToken)
             ? Result.Success(await store.DetailAsync(lead, now, cancellationToken))

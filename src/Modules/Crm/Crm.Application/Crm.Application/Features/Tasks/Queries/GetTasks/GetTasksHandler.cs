@@ -1,3 +1,4 @@
+using Crm.Domain.Leads.Identifiers;
 using Crm.Domain.Tasks;
 using Crm.Application.Features.Leads.Shared;
 using Crm.Application.Features.Tasks.Shared;
@@ -24,6 +25,7 @@ public sealed class GetTasksHandler(ITaskStore store, ICrmCustomerReader custome
                 .Select(x => (Guid?)x).ToList();
             tasks = tasks.Where(x => ids.Contains(x.CustomerPublicId));
         }
+        if (query.LeadId is { } lead) tasks = tasks.Where(x => x.LeadId == new LeadId(lead));
         if (query.From is { } from)
         {
             var start = LeadClock.StartOf(from);
@@ -50,7 +52,7 @@ public sealed class GetTasksHandler(ITaskStore store, ICrmCustomerReader custome
                 .ThenBy(x => x.DueAt)
                 .ThenBy(x => x.Id);
         var rows = await ordered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .ToSummaries(now).ToListAsync(cancellationToken);
+            .ToSummaries(store.TaskLeads, now).ToListAsync(cancellationToken);
         return Result.Success(new TaskPageResponse(rows.Select(x => x.Complete(now)).ToArray(), query.Page,
             query.PageSize, total));
     }
