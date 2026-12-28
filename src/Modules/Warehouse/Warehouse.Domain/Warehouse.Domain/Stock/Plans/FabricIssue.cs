@@ -38,9 +38,12 @@ public sealed class FabricIssue : IAggregateRoot
 
     private FabricIssue(FabricMovementTarget target, DateOnly issuedOn, string? note, string actorName,
         DateTimeOffset now, string? legacyId = null, int? issuedQuantity = null, StockOperationId? operationId = null,
-        int? planVersion = null)
+        int? planVersion = null, int? usedProducts = null)
     {
         if (issuedQuantity is <= 0) throw new ArgumentOutOfRangeException(nameof(issuedQuantity));
+        if (usedProducts is <= 0) throw new ArgumentOutOfRangeException(nameof(usedProducts));
+        if (usedProducts is not null && issuedQuantity is not null)
+            throw new ArgumentException("An issue by cutting already says its products.", nameof(usedProducts));
         OrderId = target.OrderId;
         ItemId = target.ItemId;
         OrderNumber = target.OrderNumber;
@@ -53,12 +56,13 @@ public sealed class FabricIssue : IAggregateRoot
         IssuedQuantity = issuedQuantity;
         OperationId = operationId;
         PlanVersion = planVersion;
+        UsedProducts = usedProducts;
     }
 
     public static FabricIssue Create(FabricMovementTarget target, DateOnly issuedOn, string? note, string actorName,
         DateTimeOffset now, string? legacyId = null, int? issuedQuantity = null, StockOperationId? operationId = null,
-        int? planVersion = null) =>
-        new(target, issuedOn, note, actorName, now, legacyId, issuedQuantity, operationId, planVersion);
+        int? planVersion = null, int? usedProducts = null) =>
+        new(target, issuedOn, note, actorName, now, legacyId, issuedQuantity, operationId, planVersion, usedProducts);
 
     public FabricIssueId Id { get; private set; }
     public ProductionOrderId OrderId { get; private set; }
@@ -76,6 +80,12 @@ public sealed class FabricIssue : IAggregateRoot
 
     /// <summary>Products cut for this issue; null for issues made before issues by actual cutting.</summary>
     public int? IssuedQuantity { get; private set; }
+
+    /// <summary>
+    /// «Кількість виробів цього списання» of «Фактична витрата» (WH-D78): only compares its metres with the plan of these
+    /// products. It never changes the booking or the rest of the plan, unlike <see cref="IssuedQuantity"/>.
+    /// </summary>
+    public int? UsedProducts { get; private set; }
 
     /// <summary>The form submission; a repeat returns the saved issue.</summary>
     public StockOperationId? OperationId { get; private set; }

@@ -1,6 +1,6 @@
 # WH-011: «Фактична витрата» of a production task item
 
-**Status:** implemented 2026-12-21 (client item 39 of the acceptance sheet, owner «начинай делать доработки и правки», 2026-12-21). **Module:** Warehouse, schema `warehouse` (no schema change). Follows [WH-004](../004-issue-by-cutting/README.md). Frontend: brevi-web, «Тканина» of a task item.
+**Status:** implemented 2026-12-21 (client item 39 of the acceptance sheet, owner «начинай делать доработки и правки», 2026-12-21). **Module:** Warehouse, schema `warehouse` (`FabricIssues.UsedProducts` since WH-D78). Follows [WH-004](../004-issue-by-cutting/README.md). Frontend: brevi-web, «Тканина» of a task item.
 
 ## Scope
 
@@ -21,13 +21,15 @@ Out: the plan and how it is saved ([WH-004](../004-issue-by-cutting/README.md));
 | WH-D75 | The kind of a movement is an enum in the contract. A client that lists the kinds fails its type check when a new one appears, instead of refusing the whole stock (the outage of 2026-12-24 after the first `Return`). |
 | WH-D76 | **Lining and insulation are never the fact of the main fabric (client, 2026-12-26, sheet item 41).** WH-D74 took a line without a role for the main fabric, so 17,2 m of lining and 34 m of insulation became «заміна» and a false overuse of 50,89 m. The role of a used fabric (`FabricRoles`) is the one the plan gives this fabric; else lining or insulation by the name in «Тканини» when the line names no role or the «Верх» the form offers first; else the role stated; else the role of the part it names. When nothing tells it, the fabric is beyond the plan, not a replacement. It is read this way for saved lines too; the data is not changed. |
 | WH-D77 | **The plan offers what is not written off yet (client, 2026-12-26, sheet item 67).** A row of «Фактична витрата» closes only its own metres of the part it is for, a named replacement included: 0,25 of 10 m leave 9,75 m in `missing`, a part written off whole leaves nothing. A return does not open the part again. The rest is offered, never booked (WH-D71). An issue by cutting still closes the share of the products cut. |
+| WH-D78 | **«Кількість виробів цього списання» (client, 2026-12-26, sheet item 75).** A «Фактична витрата» says how many products its fabric went to: `usedProducts`, one number for the whole record, from 1 to the quantity of the item, saved with it. Each planned part is compared with P × n / N of these products (`comparison`, the plan kept on the line): only its own fabric and colour, only when it was written off, never a replacement. It is apart from `issuedQuantity` of an issue by cutting on purpose: it changes neither the booking (WH-D71), nor the rest of the plan (WH-D77), nor the stock, nor «Розкроєно», nor «План і факт» (colours of the same products are often recorded in several usages, so the counts do not add up). Older records have none and no comparison. The admin requires it; the API accepts null, so the admin of the previous release keeps working. |
 
 ## Compatibility
 
-`issuedQuantity` becomes nullable and `usedOn` and `lines[].movements` are added; an old client keeps working. `outside` is added to the card (WH-D74); `kind` keeps its values and becomes an enum (WH-D75).
+`issuedQuantity` becomes nullable and `usedOn` and `lines[].movements` are added; an old client keeps working. `outside` is added to the card (WH-D74); `kind` keeps its values and becomes an enum (WH-D75). `usedProducts` is added to the request and to an issue of the card (WH-D78).
 
 ## Tests
 
 - `tests/UnitTests/Warehouse/WarehouseIssueByCuttingTests.cs` — `Actual_usage_spends_the_chosen_pairs_on_their_own_days_and_keeps_the_plan`, `Correcting_an_actual_usage_row_changes_the_same_movement_and_spends_nothing_twice`, `A_cut_count_when_given_must_be_positive`.
 - `tests/UnitTests/Warehouse/Stock/Usage/WarehouseUsageBookingTests.cs` — WH-D71, WH-D72, WH-D73, WH-D74.
 - `tests/UnitTests/Warehouse/Stock/Usage/WarehouseUsageLayerTests.cs` — WH-D76, WH-D77.
+- `tests/UnitTests/Warehouse/Stock/Usage/WarehouseUsageProductsTests.cs` — WH-D78.

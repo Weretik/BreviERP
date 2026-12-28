@@ -23251,6 +23251,13 @@
             "items": {
               "$ref": "#/components/schemas/FabricIssueLineInput"
             }
+          },
+          "usedProducts": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -28001,7 +28008,8 @@
           "reverseReason",
           "issuedQuantity",
           "comparison",
-          "lines"
+          "lines",
+          "usedProducts"
         ],
         "type": "object",
         "properties": {
@@ -28066,6 +28074,13 @@
             "items": {
               "$ref": "#/components/schemas/FabricIssueLineResponse"
             }
+          },
+          "usedProducts": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
