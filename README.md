@@ -8,7 +8,7 @@ The admin panel and the public website live in [brevi-web](https://github.com/We
 
 > Status: works every day and is actively growing.
 
-**Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours**, managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
+**Results for the business:** a commercial offer, invoice or workshop order takes **5–10 minutes instead of 4 hours** (price calculated automatically, PDF and workshop order generated from the offer), managers freed up **30+ hours a week**, and orders grew by **about 20%** with the same team of 2 managers.
 
 - About 10 commercial offers a day, which turn into 10–15 orders a week
 - New catalog, not yet on the main domain: Google PageSpeed 100 desktop, 98 mobile
