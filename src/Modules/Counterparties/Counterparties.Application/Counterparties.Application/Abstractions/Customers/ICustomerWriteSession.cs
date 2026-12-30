@@ -12,6 +12,9 @@ public interface ICustomerWriteSession
     /// </summary>
     Task<string?> FindTaxCodeHolderAsync(string taxCode, Guid exceptPublicId, CancellationToken cancellationToken);
 
+    /// <summary>The card that took this lead (LEAD-003 R-03), null when none did. Holds the lead for this transaction.</summary>
+    Task<Customer?> FindLeadHolderAsync(string leadId, CancellationToken cancellationToken);
+
     void Add(Customer customer);
     Task FlushAsync(CancellationToken cancellationToken);
 }

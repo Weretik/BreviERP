@@ -47,6 +47,10 @@ public static class ScheduledTaskCatalog
         new(K.NovaPoshtaTracking, "Статуси Нової пошти",
             "Оновлює статуси ТТН Нової пошти у вкладці «Відправки» картки клієнта: відправки за останні 60 днів, які ще не отримано.",
             TaskSchedule.Interval(60).Value, 10, EnabledByDefault: false),
+        // MAIL-001 R-12: on from the start; until a manager connects a mailbox a run only says so.
+        new(K.GmailLetters, "Листування Gmail",
+            "Читає нові листи підключених робочих скриньок Gmail для вкладки «Листування» і поступово завантажує історію за два роки.",
+            TaskSchedule.Interval(15).Value, 15),
         new(K.ActivityLogCleanup, "Очищення журналу дій", "Видаляє записи «Журналу дій», старші за рік.",
             TaskSchedule.DailyAt(TaskSchedule.EveryDay, new TimeOnly(3, 0)), 10),
     ];

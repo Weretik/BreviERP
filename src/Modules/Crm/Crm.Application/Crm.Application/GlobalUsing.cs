@@ -22,3 +22,4 @@ global using Ardalis.Result;
 global using Ardalis.Result.FluentValidation;
 global using BuildingBlocks.Application;
 global using BuildingBlocks.Domain.Results;
+global using BuildingBlocks.Domain.Identifiers.People;

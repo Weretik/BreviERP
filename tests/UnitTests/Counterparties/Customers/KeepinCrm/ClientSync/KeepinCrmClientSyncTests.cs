@@ -1,3 +1,5 @@
+using Counterparties.Domain.Customers.Leads;
+using Counterparties.Domain.Customers.History;
 using Counterparties.Application.Abstractions.Customers.KeepinCrm;
 using Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 using static UnitTests.Counterparties.Customers.KeepinCrm.ClientSync.KeepinCrmClientSyncFixture;
@@ -85,5 +87,27 @@ public sealed class KeepinCrmClientSyncTests
         _ = Assert.ThrowsAsync<KeepinCrmClientsUnavailableException>(() =>
             Sync(store).RunAsync(false, true, CancellationToken.None));
         Assert.That((store.Removed.Count, store.Saves), Is.EqualTo((0, 0)));
+    }
+
+    [Test]
+    public async Task A_card_made_from_a_KeepinCRM_lead_becomes_that_client_instead_of_a_second_card()
+    {
+        // LEAD-003 SC-08: before KeepinCRM makes the lead a client, the card stays in use.
+        var card = Unlinked(5, "Ромашка");
+        card.AcceptLead(ChangeAuthor.Staff(Owner), LeadOrigin.Create(41, 7).Value, "Ромашка", "Ромашка", [], null, Now);
+        var store = new Store([card]);
+
+        var before = await Sync(store, Client("8", "Інша")).RunAsync(false, false, default);
+        Assert.That(card.Active, Is.True);
+        Assert.That(before.Created, Is.EqualTo(1));
+
+        var after = await Sync(store, Client("8", "Інша"), Client("7", "Ромашка")).RunAsync(false, false, default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.Created, Is.Zero);
+            Assert.That(store.Added.Select(x => x.DisplayName), Is.EqualTo(new[] { "Інша" }));
+            Assert.That(KeepinCrmClientIdentity.IdsOf(card), Is.EqualTo(new[] { "7" }));
+        });
     }
 }

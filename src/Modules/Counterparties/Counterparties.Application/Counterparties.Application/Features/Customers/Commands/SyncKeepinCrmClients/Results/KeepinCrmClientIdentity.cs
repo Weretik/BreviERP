@@ -1,6 +1,7 @@
 using System.Globalization;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.ExternalIdentities;
+using Counterparties.Domain.Customers.Leads;
 
 namespace Counterparties.Application.Features.Customers.Commands.SyncKeepinCrmClients.Results;
 
@@ -23,6 +24,10 @@ public static class KeepinCrmClientIdentity
         .OrderBy(x => long.TryParse(x, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : long.MaxValue)
         .ThenBy(x => x, StringComparer.Ordinal)
         .ToArray();
+
+    /// <summary>The card took the lead that KeepinCRM keeps under this id (LEAD-003 R-07).</summary>
+    public static bool IsLead(Customer customer, string keepinCrmId) => customer.ExternalIdentities.Any(x =>
+        x.Source == LeadOrigin.KeepinSource && x.Type == LeadOrigin.Type && x.ExternalId == keepinCrmId);
 
     public static DomainResult<CustomerExternalIdentity> Create(string keepinCrmId) =>
         CustomerExternalIdentity.Create(Source, Type, keepinCrmId);

@@ -18,6 +18,7 @@ src/Modules/Counterparties/
     History/                          CustomerChange line, ChangeAuthor, field diff, Customer.History.cs (CP-002 R-06)
     Notes/                            CustomerNote, Customer.Notes.cs (CP-002 R-03)
     Files/                            CustomerFile, Customer.Files.cs: add, soft delete, limit 500, merge (CP-003)
+    Leads/                            Customer.Leads.cs, LeadOrigin: a card takes a lead once (LEAD-003); an existing responsible stays (D-1)
     LegalEntities/, Aliases/          CustomerLegalEntity, CustomerAlias and their root methods: primary entity, codes, limits, merge (CP-004)
     Sources/                          SourceFingerprint, SourceSyncOutcome, Customer.Sources.cs: KeepinCRM rules (R-01–R-05)
     Profile/                          CustomerProfile, EmployeeCount, CustomerResponsible value objects, Customer.Profile.cs and Customer.Responsible.cs: activity, employees and the responsible manager, their KeepinCRM sync (R-09, R-10)
@@ -30,14 +31,14 @@ src/Modules/Counterparties/
       Queries/GetCustomerLookup/, GetCustomersByKeepinIds/, GetCustomersByTaxIds/, GetCustomerInternalId/, GetActiveCustomer/, GetCustomerLinkKeys/, GetCustomersByNames/   reads for other modules
       Queries/GetCustomerNames/, FindLegalEntity/          «Юридичні особи та назви»; one entity for other modules
       Commands/SaveLegalEntity/, RemoveLegalEntity/, SaveCustomerAlias/, RemoveCustomerAlias/   CP-004
-      Commands/CreateCustomer/, ReviseCustomer/, SaveCustomerContact/, MergeCustomers/, AddCustomerNote/
+      Commands/CreateCustomer/, ReviseCustomer/, SaveCustomerContact/, MergeCustomers/, AcceptLead/, AddCustomerNote/
       Commands/UploadCustomerFile/, DeleteCustomerFile/   CDN first, row second; a refused or failed save removes the CDN object
       Commands/SyncKeepinCrmClients/  KeepinCRM → Brevi client sync: Results/ (run, result, identity and source keys), Source/ (snapshots), Mapping/ (client, contacts, one card)
       Shared/                         Inputs/, Mapping/ (domain to detail), Specs/ (card access for the tabs; ExistingCustomerIdSpec for files)
     Features/Activity/EventHandlers/  CustomerActivity and SupplierActivity for «Журнал дій»
-  Counterparties.Contracts/Counterparties.Contracts/Customers/   ICustomerDirectory and LegalEntities/ICustomerLegalEntityDirectory (other modules), ICustomerUsageSource (port Crm and Shipping implement: the KeepinCRM sync hides a client a КП, an address or a shipment uses instead of deleting it)
+  Counterparties.Contracts/Counterparties.Contracts/Customers/   ICustomerDirectory and LegalEntities/ICustomerLegalEntityDirectory (other modules), Leads/ILeadCustomerIntake (LEAD-003: Crm finds similar cards and gives a lead to one), ICustomerUsageSource (port Crm and Shipping implement: the KeepinCRM sync hides a client a КП, an address or a shipment uses instead of deleting it)
   Counterparties.Infrastructure/Counterparties.Infrastructure/
-    Contracts/Customers/              CustomerDirectory, CustomerLegalEntityDirectory
+    Contracts/Customers/              CustomerDirectory, CustomerLegalEntityDirectory, LeadCustomerIntake
     Persistence/Repositories/Customers/  read repository, write session and root locks, mutation journal (idempotency), KeepinCRM sync store
     Persistence/Repositories/CustomerTimeline/  history and notes read repositories
     Persistence/Repositories/CustomerFiles/     file store (client row lock FOR UPDATE, not deleted files only) and file read repository
@@ -66,6 +67,7 @@ flowchart LR
   Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
   Audit --> PG
   Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
+  Letters[Correspondence] -->|ICustomerEmailDirectory| CQRS
   Others[Production, Accounting, Deals, Telephony, Shipping] -->|ICustomerDirectory| CQRS
   CQRS -->|ICustomerFileStorage| CDN[Brevi CDN via Media ICdnStorage]
 ```

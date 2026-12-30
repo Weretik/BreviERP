@@ -79,6 +79,12 @@ BreviERP PostgreSQL
 │   ├── Calls                          # «Дзвінки»: Binotel calls, matched to clients by phone
 │   ├── InternalLines                  # internal number → manager
 │   └── CallSyncs                      # where «Дзвінки Binotel» stopped
+├── correspondence / CorrespondenceDbContext — 5 tables + outbox + own history
+│   ├── Mailboxes                      # work Gmail of a manager: encrypted token, how far it is read
+│   ├── Letters                        # «Листування»: one row per letter, a person's choice of card
+│   ├── LetterAddresses                # participants; cards are found by the counterparts
+│   ├── LetterAttachments              # list of files (the files stay in Gmail)
+│   └── LetterCopies                   # the letter in each mailbox
 ├── shipping / ShippingDbContext — 4 tables + outbox + own history
 │   ├── AddressBooks                   # «Відправки»: one per client
 │   ├── DeliveryAddresses              # client's delivery addresses, one default
@@ -165,6 +171,7 @@ BreviERP PostgreSQL
 | `warehouse` / Warehouse | [«Склад тканин»: lines, movements, issues](warehouse.md) |
 | `deals` / Deals | [«Угоди» and their lines](deals.md) |
 | `telephony` / Telephony | [Binotel calls, internal numbers, sync state](telephony.md) |
+| `correspondence` / Correspondence | [Mailboxes, letters, their addresses, files and copies](correspondence.md) |
 | `shipping` / Shipping | [Delivery addresses, Nova Poshta waybills, status task state](shipping.md) |
 | `manager_payroll` / ManagerPayroll | [Managers' salary months, payouts, rates](manager-payroll.md) |
 

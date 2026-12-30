@@ -63,7 +63,7 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 - [Embroidery price](crm/embroidery-price.md) — «Ціна вишивки»: live cost and three prices of embroidery or chevrons; settings for Director and Admin; «Збережені», «Додати в КП», «Макет» and the link to production orders.
 - [Manager tasks](crm/manager-tasks.md) — Director and Admin give tasks to managers and track workload; managers move them on the «Мої завдання» kanban; «Оновити з KeepinCRM» brings KeepinCRM tasks into the same list (TSK-002, temporary import, idempotent upsert by task id).
 - [Site requests](crm/site-requests.md) — the site form «Заявка» saves a request (file to the CDN) and the bot posts it to the groups ticked on «Нагадування»; managers take and close requests on «Заявки з сайту».
-- [Leads](crm/leads.md) — one lead aggregate from the AI sheet «Лиды Brevi», KeepinCRM leads and «Додати лід»; the «Ліди» table with owner rules; «Мій день» with own leads and tasks of today or a chosen day, overdue ones apart, and own tasks; calls make «Подзвонити» tasks; statistics and references in «Адміністрування».
+- [Leads](crm/leads.md) — one lead aggregate from the AI sheet «Лиды Brevi», KeepinCRM leads and «Додати лід»; the «Ліди» table with owner rules; «Мій день» with own leads and tasks of today or a chosen day, overdue ones apart, and own tasks; calls make «Подзвонити» tasks; a lead becomes a client card once; statistics and references in «Адміністрування».
 
 ## Deals
 
@@ -72,6 +72,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 ## Telephony
 
 - [Telephony «Дзвінки Binotel»](telephony/binotel-calls.md) — own module and schema `telephony` (TEL-001): Binotel calls from the webhook and the background task (whole history in 24-hour windows), the client card tab «Дзвінки» matched by contact phones, «Слухати» with a fresh recording link, and «Телефонія Binotel» (status, internal numbers → managers). Off without the Binotel secrets.
+
+## Correspondence
+
+- [Correspondence «Листування»](correspondence/letters.md) — own module and schema `correspondence` (MAIL-001): letters of the managers' work Gmail in the client and lead cards by every e-mail of the card, opened with their files; each manager connects their own mailbox and sorts their own «Нерозібрані листи»; the background task «Листування Gmail» reads new letters and two years of history.
 
 ## Shipping
 

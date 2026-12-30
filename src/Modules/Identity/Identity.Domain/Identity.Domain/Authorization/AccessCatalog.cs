@@ -31,6 +31,8 @@ public static class AccessCatalog
     public const string SiteRequests = "site-requests";
     public const string Deals = "deals";
     public const string Calls = "calls";
+    public const string Correspondence = "correspondence";
+    public const string UnsortedLetters = "unsorted-letters";
     public const string Shipments = "shipments";
     public const string ManagerPayroll = "manager-payroll";
     public const string ProductionOrders = "production-orders";
@@ -145,6 +147,15 @@ public static class AccessCatalog
         // TEL-001 R-11: calls of Binotel are read-only; a role saved before the page gets the defaults too.
         new(Calls, Service, "Дзвінки", V, Grant((RoleNames.Admin, V), (RoleNames.Manager, V)), DefaultsForSavedRoles: true,
             Labels: new(View: "Бачить дзвінки клієнта і слухає записи")),
+        // MAIL-001 R-16: letters of a client or lead card are read-only; «Нерозібрані листи» shows everyone only their own
+        // mailbox. A role saved before the pages gets the defaults too.
+        new(Correspondence, Service, "Листування", V, Grant((RoleNames.Admin, V), (RoleNames.Manager, V)),
+            DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить листи в картках клієнтів і лідів, відкриває файли")),
+        new(UnsortedLetters, Service, "Нерозібрані листи", VE, Grant((RoleNames.Admin, VE), (RoleNames.Manager, VE)),
+            DefaultsForSavedRoles: true,
+            Labels: new(View: "Бачить листи своєї скриньки, які не потрапили в картку",
+                Edit: "Підключати свою пошту, додавати листи в картки, приховувати і повертати")),
         // SHP-001 R-08: addresses and Nova Poshta waybills on the client card tab «Відправки»; «Оновити статус» needs
         // View only. A role saved before the page gets the defaults too.
         new(Shipments, Service, "Відправки", All, Grant((RoleNames.Admin, All), (RoleNames.Manager, All)),

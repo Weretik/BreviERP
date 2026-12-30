@@ -33,7 +33,8 @@ public sealed class ResultToHttpResultTests
     {
         var (status, body) = await RunAsync(Result.Success().ToHttpResult());
         var (nullStatus, _) = await RunAsync(Result<string?>.Success(null).ToHttpResult());
-        Assert.That((status, body, nullStatus), Is.EqualTo((204, "", 204)));
+        var (noContent, _) = await RunAsync(Result.NoContent().ToHttpResult());
+        Assert.That((status, body, nullStatus, noContent), Is.EqualTo((204, "", 204, 204)));
     }
 
     [Test]

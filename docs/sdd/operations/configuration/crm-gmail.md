@@ -1,6 +1,6 @@
 # Gmail for КП (CRM-003 R-15)
 
-Each staff member sends КП from their own Gmail. Brevi asks Google only for `openid`, `email` and `gmail.send`: it can send letters and never reads the mailbox. The refresh token is encrypted with ASP.NET Data Protection (keys in PostgreSQL, `identity.DataProtectionKeys`) and stored in `crm.StaffMailboxes`.
+Each staff member sends КП from their own Gmail. Brevi asks Google only for `openid`, `email` and `gmail.send`: it can send letters and never reads the mailbox. Reading letters into the cards is a separate consent of a separate module: [Gmail letters](gmail-letters.md). The refresh token is encrypted with ASP.NET Data Protection (keys in PostgreSQL, `identity.DataProtectionKeys`) and stored in `crm.StaffMailboxes`.
 
 ## Configuration
 

@@ -1,3 +1,4 @@
+using Host.Seed.Jobs.Tasks.ClientCard;
 using Host.Seed.Jobs.Tasks.Keepin;
 using Host.Seed.Jobs.Tasks.Maintenance;
 using Host.Seed.Jobs.Tasks.Office;
@@ -25,7 +26,8 @@ internal static class ScheduledTaskRunners
 
     public static IReadOnlyList<IScheduledTaskRunner> All { get; } =
         [.. Sync, new RemindersTaskRunner(), new ActivityLogCleanupTaskRunner(), new PurchaseRecognitionTaskRunner(),
-            new BinotelCallsTaskRunner(), new NovaPoshtaTrackingTaskRunner()];
+            new BinotelCallsTaskRunner(), new NovaPoshtaTrackingTaskRunner(),
+            new GmailLettersTaskRunner()];
 
     public static IScheduledTaskRunner? Find(string key) => All.FirstOrDefault(runner => runner.Key == key);
 }

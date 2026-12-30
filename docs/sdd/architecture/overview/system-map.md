@@ -18,6 +18,7 @@ The first page to open for "where does this live": every host and every module w
 - Shipping owns «Відправки»: the client's delivery addresses and Nova Poshta waybills with a copy of the address, and their statuses read from Nova Poshta on demand and by an hourly background task.
 - ManagerPayroll owns «Зарплата менеджерів»: the service managers' salary of a month counted from their prepaid deals (Deals), days worked and rates, and the payouts with a frozen copy of what they were counted from; a payout writes its expense to Accounting through the outbox.
 - Telephony owns «Дзвінки»: Binotel calls (webhook and a background task that loads the whole history), internal numbers tied to managers, and the client card tab that matches calls to Counterparties clients by phone.
+- Correspondence owns «Листування»: the managers' work Gmail connected for reading, their letters matched to client and lead cards by e-mail (a background task reads new ones and two years of history), and each manager's own «Нерозібрані листи».
 - Content owns what the public site says: product pages, site categories, articles, redirects, site pages, SEO settings, company facts, and site galleries.
 - Production owns the sewing workshop «Швейний цех»: workers, fabric norms, production orders, work log, timesheet, payroll, reports, and the workshop archive.
 - Warehouse owns the fabric stock «Склад тканин»: stock lines, movements, and issues to order items.

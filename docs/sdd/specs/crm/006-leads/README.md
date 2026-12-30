@@ -1,6 +1,6 @@
 # LEAD-001 — «Ліди»: calling the companies the AI finds
 
-**Status:** stage 1 (backend) implemented 2026-11-08; Admin stages 2–3 in brevi-web; change «Мій день» and «Ліди» split (R-12…R-19) backend implemented 2026-12-09. **Date:** 2026-11-08, changed 2026-12-09. **Module:** Crm («Менеджер сервісу»), schema `crm`. Feature card: [leads](../../../features/crm/leads.md). Contract: [OpenAPI](../../../contracts/openapi.json).
+**Status:** stage 1 (backend) implemented 2026-11-08; Admin stages 2–3 in brevi-web; change «Мій день» and «Ліди» split (R-12…R-19) backend implemented 2026-12-09. **Date:** 2026-11-08, changed 2026-12-09. Conversion to a client: [LEAD-003](../010-lead-to-client/README.md). **Module:** Crm («Менеджер сервісу»), schema `crm`. Feature card: [leads](../../../features/crm/leads.md). Contract: [OpenAPI](../../../contracts/openapi.json).
 
 ## Why
 
