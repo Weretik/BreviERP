@@ -1,9 +1,11 @@
 using BuildingBlocks.Domain.Identifiers.People;
 using ActivityLog.Contracts.Activity;
+using BuildingBlocks.Domain;
 using BuildingBlocks.Domain.Events;
 using Crm.Application.Features.Activity.EventHandlers;
 using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Domain.Leads;
+using Crm.Domain.Leads.Conversion;
 using Crm.Domain.Leads.Enums;
 using Crm.Domain.Leads.ValueObjects;
 
@@ -53,6 +55,17 @@ public sealed class LeadActivityTests
         lead.RecordCall(Anastasia, LeadCallResult.Create("Не взяли", LeadOutcome.Retry, 1, 1), " Перезвонити ", null, Now);
 
         Assert.That(_describer.Describe(Events(lead).Single())!.Summary, Is.EqualTo("Дзвінок: Не взяли; Перезвонити"));
+    }
+
+    [Test]
+    public void A_conversion_names_the_client()
+    {
+        var lead = NewLead();
+
+        lead.Convert(new LeadCustomer(new CustomerId(5), Guid.NewGuid(), "ТОВ Ромашка"), Anastasia, Anastasia,
+            RequestKey.Create(Guid.NewGuid(), new string('a', 64)), Now);
+
+        Assert.That(_describer.Describe(Events(lead).Single())!.Summary, Is.EqualTo("Перетворено на клієнта «ТОВ Ромашка»"));
     }
 
     [Test]

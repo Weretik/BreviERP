@@ -24,5 +24,18 @@ public sealed record CreateLeadInput(
     string? Comment,
     bool TakeForMe);
 
+/// <summary>«Перетворити на клієнта» (LEAD-003). <paramref name="RequestId"/> is new for every attempt; a repeat returns the same lead.</summary>
+/// <param name="CustomerPublicId">The chosen existing card; null makes a new one.</param>
+/// <param name="TaxCode">ЄДРПОУ or ІПН of a new card; also searched among existing ones.</param>
+/// <param name="ResponsibleUserId">Only when the matches answer `needsResponsible`: the manager of the lead and of a card without one.</param>
+/// <param name="ConfirmNew">The similar cards were seen and this is another company.</param>
+public sealed record ConvertLeadInput(
+    Guid RequestId,
+    int Version,
+    Guid? CustomerPublicId,
+    string? TaxCode,
+    int? ResponsibleUserId,
+    bool ConfirmNew);
+
 /// <summary>«Менеджер» of a lead (R-14): <paramref name="OwnerUserId"/> null frees it; <paramref name="Version"/> as loaded.</summary>
 public sealed record AssignLeadOwnerInput(int? OwnerUserId, int Version);
