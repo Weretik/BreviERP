@@ -100,6 +100,14 @@ Letters are personal data. The refresh token is encrypted with Data Protection (
 - **TS-04** E-mail directories: `tests/UnitTests/Counterparties`, `tests/UnitTests/Crm/Leads`.
 - **TS-05** Architecture, access, rate limits, endpoint snapshot, OpenAPI.
 
+## Audit 2026-12-30
+
+- **Domain:** `Letter` and `Mailbox` are the marked roots; addresses, files and copies change only through `Letter`; ids are typed, `EmailAddress`, `LetterKey`, `LetterCard` and `ReadWindow` are `readonly record struct`; factories and rules return results.
+- **Boundaries:** other modules only through `Contracts` (`CorrespondenceDependencyTests`); reads are projections without tracking and do not load the roots; one save per command, races answer 409.
+- **Structure:** no folder over six code files, the largest file is `Letter.cs` (198 lines), no shared dumping folders.
+- **Privacy:** logs hold ids and reasons only; every open of a letter or a file goes through the scope of the card or of the own mailbox.
+- **Found and fixed:** attaching, hiding, returning and disconnecting were saved but answered 500, because the shared result mapping did not know «no content». The mapping and the four endpoints now answer 204, with a test in `ResultToHttpResultTests`. Found in a browser run of the admin against a local server with test letters; the same run confirmed SC-01, SC-02 and the shared address of two clients.
+
 ## Open
 
 - **Not checked with a live mailbox:** the owners connect them after the release. Gmail's answers follow its public documentation.
