@@ -17,5 +17,5 @@ internal static class HideLettersEndpoint
     private static async Task<IResult> HandleAsync(HideLettersRequest request, ClaimsPrincipal user,
         [FromServices] ISender sender, CancellationToken cancellationToken) =>
         (await sender.Send(new HideLettersCommand(request.LetterIds ?? [], StaffClaims.Id(user)), cancellationToken))
-        .ToHttpResult();
+        .ToNoContentHttpResult();
 }

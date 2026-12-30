@@ -19,5 +19,5 @@ internal static class AttachLetterEndpoint
     private static async Task<IResult> HandleAsync(Guid id, AttachLetterRequest request, ClaimsPrincipal user,
         [FromServices] ISender sender, CancellationToken cancellationToken) =>
         (await sender.Send(new AttachLetterCommand(id, new CardTarget(request.CustomerId, request.LeadId),
-            StaffClaims.Id(user)), cancellationToken)).ToHttpResult();
+            StaffClaims.Id(user)), cancellationToken)).ToNoContentHttpResult();
 }

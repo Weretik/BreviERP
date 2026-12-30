@@ -17,5 +17,5 @@ internal static class ReturnLettersEndpoint
     private static async Task<IResult> HandleAsync(ReturnLettersRequest request, ClaimsPrincipal user,
         [FromServices] ISender sender, CancellationToken cancellationToken) =>
         (await sender.Send(new ReturnLettersCommand(request.LetterIds ?? [], StaffClaims.Id(user)), cancellationToken))
-        .ToHttpResult();
+        .ToNoContentHttpResult();
 }

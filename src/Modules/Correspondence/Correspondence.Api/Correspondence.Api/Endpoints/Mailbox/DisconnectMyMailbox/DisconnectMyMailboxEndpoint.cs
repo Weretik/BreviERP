@@ -14,5 +14,5 @@ internal static class DisconnectMyMailboxEndpoint
 
     private static async Task<IResult> HandleAsync(ClaimsPrincipal user, [FromServices] ISender sender,
         CancellationToken cancellationToken) =>
-        (await sender.Send(new DisconnectMailboxCommand(StaffClaims.Id(user)), cancellationToken)).ToHttpResult();
+        (await sender.Send(new DisconnectMailboxCommand(StaffClaims.Id(user)), cancellationToken)).ToNoContentHttpResult();
 }
