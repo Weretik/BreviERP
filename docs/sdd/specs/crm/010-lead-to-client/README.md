@@ -35,6 +35,10 @@ Item 76 of the client's corrections table (2026-12-28, answers 2026-12-29): afte
 | `POST /api/crm/leads/{id}/convert` | `convertCrmLead` | `leads` edit | `requestId` + hash, row lock on the lead | global |
 | `GET /api/crm/leads/by-customer/{customerId}` | `getCrmLeadsByCustomer` | `leads` view | read | global |
 
+## Load, privacy and cost
+
+A manual action, a few a day; the [quality targets](../../../architecture/overview/quality-targets.md) for reads (P95 1 s) and writes (P95 2 s) apply, no value is measured before the release. The matches read all client names, as other name lookups do, so the window waits for a pause in typing. No new personal data: the phones and e-mails of the lead are copied to the client card. The conversion is written to «Журнал дій» and to the history of the card. No new service or paid call.
+
 ## Transaction
 
 Crm and Counterparties have separate DbContexts, so there is no common transaction. Convert locks the lead row, asks Counterparties to accept the lead, then saves the lead. If the last step fails, the card already holds the lead's identity: the next attempt finds that card and finishes with it, so no second card appears. Counterparties also locks the lead identity, and its journal is keyed by `requestId`.
