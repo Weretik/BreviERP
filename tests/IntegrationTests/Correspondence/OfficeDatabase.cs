@@ -113,5 +113,9 @@ internal sealed class OfficeDatabase : IAsyncDisposable
 
         public Task<IReadOnlyList<StaffAccount>> ListActiveAsync(IReadOnlyCollection<string> roles,
             CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StaffAccount>>([Seller]);
+
+        public Task<IReadOnlyList<StaffAccount>> ListByIdsAsync(IReadOnlyCollection<int> userIds,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StaffAccount>>(userIds.Contains(Seller.Id) ? [Seller] : []);
     }
 }
