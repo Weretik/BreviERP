@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shipping.Application.Features.Tracking.Commands.SyncShipmentStatuses;
 
-namespace Host.Seed.Jobs.Tasks.Office;
+namespace Host.Seed.Jobs.Tasks.ClientCard;
 
 /// <summary>
 /// «Статуси Нової пошти» (SHP-001 R-07): asks Nova Poshta about every unfinished shipment sent in the last 60 days, 100

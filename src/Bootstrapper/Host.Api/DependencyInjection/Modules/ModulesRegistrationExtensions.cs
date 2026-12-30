@@ -4,6 +4,7 @@ using BuildingBlocks.Api.Authorization;
 using Ai.Api.DependencyInjection;
 using Catalog.Api.DependencyInjection;
 using Content.Api.DependencyInjection;
+using Correspondence.Api.DependencyInjection;
 using Counterparties.Api.DependencyInjection;
 using Crm.Api.DependencyInjection;
 using Deals.Api.DependencyInjection;
@@ -40,6 +41,7 @@ public static class ModuleRegistrationsExtensions
         services.AddCounterpartiesModule(configuration);
         services.AddDealsModule(configuration);
         services.AddTelephonyModule(configuration);
+        services.AddCorrespondenceModule(configuration);
         services.AddShippingModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
@@ -72,6 +74,7 @@ public static class ModuleRegistrationsExtensions
         app.MapCounterpartiesEndpoints();
         app.MapDealsEndpoints();
         app.MapTelephonyEndpoints();
+        app.MapCorrespondenceEndpoints();
         app.MapShippingEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();

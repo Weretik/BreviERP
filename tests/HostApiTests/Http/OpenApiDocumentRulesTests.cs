@@ -15,7 +15,7 @@ public sealed class OpenApiDocumentRulesTests
     [
         "getFinanceAttachmentContent", "getFinanceExport", "getFinanceReportCsv", "getCrmQuotePdf", "getMediaFileContent",
         "getProductionFileContent", "getProductionItemPassport", "getCounterpartyCustomerFileContent",
-        "crmMailboxGoogleCallback",
+        "crmMailboxGoogleCallback", "getLetterAttachment", "getUnsortedLetterAttachment", "mailboxGoogleCallback",
     ];
 
     [Test]

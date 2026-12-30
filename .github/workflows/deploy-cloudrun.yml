@@ -250,6 +250,18 @@ jobs:
           done
           echo "BINOTEL_SECRETS=${BINOTEL}" >> "$GITHUB_ENV"
 
+      - name: Choose Gmail reading secrets
+        run: |
+          set -euo pipefail
+          # «Листування» (MAIL-001 D7) reads mail with the same Google client that sends КП, under the same switch;
+          # while it is off, «Підключити пошту» explains that reading is not set up.
+          GMAIL=""
+          if [ "$CRM_GMAIL_ENABLED" = "true" ]; then
+            GMAIL=",Correspondence__Gmail__ClientId=${CRM_GMAIL_CLIENT_ID_SECRET}:latest"
+            GMAIL="${GMAIL},Correspondence__Gmail__ClientSecret=${CRM_GMAIL_CLIENT_SECRET_SECRET}:latest"
+          fi
+          echo "GMAIL_READING_SECRETS=${GMAIL}" >> "$GITHUB_ENV"
+
       - name: Find Nova Poshta secret
         run: |
           set -euo pipefail
@@ -308,7 +320,7 @@ jobs:
             --tasks 1 \
             --parallelism 1 \
             --task-timeout 4h \
-            --update-secrets "Reminders__Telegram__BotToken=${TELEGRAM_TOKEN_SECRET}:latest,KeepinCrm__ApiKey=${KEEPIN_API_KEY_SECRET}:latest,AdmToolsStorage__Login=storage-login:latest,AdmToolsStorage__Password=storage-password:latest${SUPPLIER_CABINET_SECRETS}${BINOTEL_SECRETS}${NOVA_POSHTA_SECRETS}" \
+            --update-secrets "Reminders__Telegram__BotToken=${TELEGRAM_TOKEN_SECRET}:latest,KeepinCrm__ApiKey=${KEEPIN_API_KEY_SECRET}:latest,AdmToolsStorage__Login=storage-login:latest,AdmToolsStorage__Password=storage-password:latest${SUPPLIER_CABINET_SECRETS}${BINOTEL_SECRETS}${NOVA_POSHTA_SECRETS}${GMAIL_READING_SECRETS}" \
             --quiet
 
       - name: Run database migrations and seed data
@@ -327,6 +339,7 @@ jobs:
           SECRETS="${SECRETS}${SUPPLIER_CABINET_SECRETS}"
           SECRETS="${SECRETS}${BINOTEL_SECRETS}"
           SECRETS="${SECRETS}${NOVA_POSHTA_SECRETS}"
+          SECRETS="${SECRETS}${GMAIL_READING_SECRETS}"
           if [ "$CRM_GMAIL_ENABLED" = "true" ]; then
             SECRETS="${SECRETS},Crm__Gmail__ClientId=${CRM_GMAIL_CLIENT_ID_SECRET}:latest"
             SECRETS="${SECRETS},Crm__Gmail__ClientSecret=${CRM_GMAIL_CLIENT_SECRET_SECRET}:latest"

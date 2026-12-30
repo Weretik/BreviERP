@@ -1,6 +1,7 @@
 using Counterparties.Infrastructure.DependencyInjection;
 using Crm.Infrastructure.DependencyInjection;
 using Deals.Infrastructure.DependencyInjection;
+using Correspondence.Infrastructure.DependencyInjection;
 using Telephony.Infrastructure.DependencyInjection;
 using Shipping.Infrastructure.DependencyInjection;
 using Accounting.Infrastructure.DependencyInjection;
@@ -46,6 +47,7 @@ public static class SeedHostServicesExtensions
                 typeof(Counterparties.Application.CounterpartiesApplicationAssemblyMarker).Assembly,
                 typeof(Deals.Application.DealsApplicationAssemblyMarker).Assembly,
                 typeof(Telephony.Application.TelephonyApplicationAssemblyMarker).Assembly,
+                typeof(Correspondence.Application.CorrespondenceApplicationAssemblyMarker).Assembly,
                 typeof(Shipping.Application.ShippingApplicationAssemblyMarker).Assembly,
                 typeof(Reference.Application.ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(Reminders.Application.RemindersApplicationAssemblyMarker).Assembly,
@@ -78,6 +80,8 @@ public static class SeedHostServicesExtensions
         services.AddDealsInfrastructure(configuration);
         // «Дзвінки» (TEL-001): migrations, and the task «Дзвінки Binotel» of the background tasks job.
         services.AddTelephonyInfrastructure(configuration);
+        // «Листування» (MAIL-001): migrations, and the task «Листування Gmail» of the background tasks job.
+        services.AddCorrespondenceInfrastructure(configuration);
         services.AddShippingInfrastructure(configuration);
         services.AddRemindersInfrastructure(configuration);
         services.AddSchedulingInfrastructure(configuration);

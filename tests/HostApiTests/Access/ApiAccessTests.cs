@@ -24,6 +24,7 @@ public sealed class ApiAccessTests
         // Cloud Scheduler: the endpoint checks the Google OIDC token itself (SCH-001 R-10).
         "POST internal/scheduler/tick",
         "GET api/crm/mailboxes/google-callback",
+        "GET api/correspondence/mailbox/google-callback",
         "GET api/reference/product-categories/store/{language}",
         "GET api/public/catalog/tree",
         "GET api/public/catalog/products",
