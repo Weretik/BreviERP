@@ -3,10 +3,12 @@ using ActivityLog.Contracts.Activity;
 using BuildingBlocks.Infrastructure.DomainEvents;
 using BuildingBlocks.Infrastructure.Outbox;
 using Crm.Contracts.Embroidery;
+using Crm.Contracts.Leads;
 using Crm.Contracts.Quotes;
 using Crm.Infrastructure.Adapters.Catalog;
 using Crm.Infrastructure.Adapters.Identity;
 using Crm.Infrastructure.Contracts.Embroidery;
+using Crm.Infrastructure.Contracts.Leads;
 using Crm.Infrastructure.Contracts.Quotes;
 using Crm.Infrastructure.Adapters.Media;
 using Media.Contracts.Files;
@@ -110,6 +112,7 @@ public static class CrmInfrastructureExtensions
         // Crm.Contracts for other modules.
         services.AddScoped<IQuoteReader, QuoteDirectory>();
         services.AddScoped<IQuoteCustomerLinks, QuoteCustomerLinks>();
+        services.AddScoped<ILeadEmailDirectory, LeadEmailDirectory>();
         services.AddScoped<IEmbroideryCalculationReader, EmbroideryCalculationReader>();
 
         // Ports that Media declares in its Contracts and Crm implements (ADR-0019).
