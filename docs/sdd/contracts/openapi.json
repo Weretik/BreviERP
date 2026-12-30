@@ -16023,6 +16023,777 @@
         }
       }
     },
+    "/api/correspondence/customers/{customerId}/letters": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "A page of a client's letters, newest first",
+        "description": "Client card tab «Листування» (MAIL-001 R-06), page access:correspondence and access to the client card. Letters of every e-mail of the client's contacts and of the leads that became this client, and letters attached by hand. direction: all (default), incoming or outgoing. hasAddresses and connected explain an empty list.",
+        "operationId": "getCustomerLetters",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardLettersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/leads/{leadId}/letters": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "A page of a lead's letters, newest first",
+        "description": "Lead card tab «Листування» (MAIL-001 R-06), page access:correspondence. Letters of every e-mail written in the lead and letters attached by hand. direction: all (default), incoming or outgoing.",
+        "operationId": "getLeadLetters",
+        "parameters": [
+          {
+            "name": "leadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardLettersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/letters/{id}": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "One letter of a client or lead card",
+        "description": "Opens a letter from the card it is shown in (MAIL-001 R-07): exactly one of customerId and leadId is required, and a letter that card does not show is 404. body is plain text.",
+        "operationId": "getLetter",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "leadId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/letters/{id}/attachments/{partId}": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Download a file of a letter of a client or lead card",
+        "description": "Reads the file from Gmail at this moment (MAIL-001 R-15). Exactly one of customerId and leadId is required. 404 when the card does not show the letter or it is gone from Gmail; 503 when its mailbox is disconnected or Gmail does not answer.",
+        "operationId": "getLetterAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "partId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "leadId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "A page of the own letters that fit no card or several, newest first",
+        "description": "«Нерозібрані листи» (MAIL-001 R-08), page access:unsorted-letters. Only the signed-in person's own mailbox. cards names the cards that fit when there are several. hidden=true lists the hidden letters; search takes words of the subject, name or address.",
+        "operationId": "getUnsortedLetters",
+        "parameters": [
+          {
+            "name": "hidden",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsortedLettersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted/{id}": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "One letter of the own mailbox",
+        "description": "Opens a letter from «Нерозібрані листи» (MAIL-001 R-07); a letter of somebody else's mailbox is 404.",
+        "operationId": "getUnsortedLetter",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted/{id}/attachments/{partId}": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Download a file of a letter of the own mailbox",
+        "description": "Reads the file from Gmail at this moment (MAIL-001 R-15); a letter of somebody else's mailbox is 404; 503 when the mailbox is disconnected or Gmail does not answer.",
+        "operationId": "getUnsortedLetterAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "partId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted/{id}/attach": {
+      "post": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Put a letter into a client or lead card",
+        "description": "MAIL-001 R-09, action edit. Only the owner of a mailbox that has the letter; exactly one of customerId (an active client) and leadId. Repeating the same choice changes nothing.",
+        "operationId": "attachLetter",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted/hide": {
+      "post": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Hide letters that are nobody's",
+        "description": "MAIL-001 R-09, action edit: up to 100 letters of the own mailbox leave «Нерозібрані листи». Nothing is deleted. 409 when one of them is attached to a card.",
+        "operationId": "hideLetters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideLettersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/unsorted/return": {
+      "post": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Return hidden or attached letters",
+        "description": "MAIL-001 R-09, action edit: forgets the person's choice for up to 100 letters of the own mailbox, so they go by their addresses again.",
+        "operationId": "returnLetters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnLettersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/mailbox": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "The own mailbox and how far it is read",
+        "description": "MAIL-001 R-10. address is null when none is connected; configured is false when the server cannot read mail yet; needsReconnect when Google withdrew the consent.",
+        "operationId": "getMyMailbox",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMailboxDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Stop reading the own mailbox",
+        "description": "MAIL-001 R-10, action edit: forgets the token; the letters read before stay. A repeat changes nothing.",
+        "operationId": "disconnectMyMailbox",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/mailbox/connect": {
+      "post": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "«Підключити пошту»: Google's consent page for reading",
+        "description": "MAIL-001 R-11, action edit. The admin opens consentUrl in the same tab; Google returns to the callback, which goes back to «Нерозібрані листи» with gmail=connected or gmail=error&reason=… 409 when the server has no Google client.",
+        "operationId": "connectMyMailbox",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartMailboxConnectResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correspondence/mailbox/google-callback": {
+      "get": {
+        "tags": [
+          "Correspondence"
+        ],
+        "summary": "Google's return from the consent page",
+        "description": "Called by Google through the browser, not by the admin. Saves the mailbox and redirects to «Нерозібрані листи».",
+        "operationId": "mailboxGoogleCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shipping/customers/{customerId}/addresses": {
       "get": {
         "tags": [
@@ -21474,6 +22245,25 @@
           }
         }
       },
+      "AttachLetterRequest": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "AttachSewingPassportRequest": {
         "required": [
           "mediaFileId"
@@ -22152,6 +22942,70 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "CandidateCardDto": {
+        "required": [
+          "customerId",
+          "leadId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "leadId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CardLettersDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasAddresses",
+          "connected"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterRowDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasAddresses": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
           }
         }
       },
@@ -32697,6 +33551,21 @@
           }
         }
       },
+      "HideLettersRequest": {
+        "required": [
+          "letterIds"
+        ],
+        "type": "object",
+        "properties": {
+          "letterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -35533,6 +36402,178 @@
           }
         }
       },
+      "LetterDto": {
+        "required": [
+          "id",
+          "sentAt",
+          "direction",
+          "subject",
+          "body",
+          "from",
+          "to",
+          "cc",
+          "bcc",
+          "files",
+          "managers",
+          "canReturn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterPersonDto"
+            }
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterPersonDto"
+            }
+          },
+          "cc": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterPersonDto"
+            }
+          },
+          "bcc": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterPersonDto"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterFileDto"
+            }
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canReturn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LetterFileDto": {
+        "required": [
+          "partId",
+          "fileName",
+          "contentType",
+          "size",
+          "inline"
+        ],
+        "type": "object",
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inline": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LetterPersonDto": {
+        "required": [
+          "address",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LetterRowDto": {
+        "required": [
+          "id",
+          "sentAt",
+          "direction",
+          "subject",
+          "snippet",
+          "correspondents",
+          "managers",
+          "hasFiles",
+          "attached"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "correspondents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterPersonDto"
+            }
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasFiles": {
+            "type": "boolean"
+          },
+          "attached": {
+            "type": "boolean"
+          }
+        }
+      },
       "MailboxConnectRequest": {
         "required": [
           "returnPath"
@@ -36170,6 +37211,55 @@
             "format": "int32"
           },
           "leadCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MyMailboxDto": {
+        "required": [
+          "configured",
+          "address",
+          "needsReconnect",
+          "historyReachedAt",
+          "historyComplete",
+          "lastRunAt",
+          "lastError"
+        ],
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          },
+          "historyReachedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "historyComplete": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
             "type": [
               "null",
               "string"
@@ -48476,6 +49566,21 @@
           }
         }
       },
+      "ReturnLettersRequest": {
+        "required": [
+          "letterIds"
+        ],
+        "type": "object",
+        "properties": {
+          "letterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "ReverseFabricIssueInput": {
         "required": [
           "orderVersion",
@@ -53108,6 +54213,17 @@
           }
         }
       },
+      "StartMailboxConnectResponse": {
+        "required": [
+          "consentUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "consentUrl": {
+            "type": "string"
+          }
+        }
+      },
       "StockTransferCurrent": {
         "required": [
           "lines",
@@ -54455,6 +55571,53 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "UnsortedLetterDto": {
+        "required": [
+          "letter",
+          "cards"
+        ],
+        "type": "object",
+        "properties": {
+          "letter": {
+            "$ref": "#/components/schemas/LetterRowDto"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateCardDto"
+            }
+          }
+        }
+      },
+      "UnsortedLettersDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnsortedLetterDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -56921,6 +58084,9 @@
     },
     {
       "name": "Telephony"
+    },
+    {
+      "name": "Correspondence"
     },
     {
       "name": "Shipping"

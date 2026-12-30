@@ -16,6 +16,7 @@ public static class ResultToHttpResult
     public static IResult ToHttpResult<T>(this Result<T> result) => result.Status switch
     {
         ResultStatus.Ok => result.Value is null ? Results.NoContent() : Results.Ok(result.Value),
+        ResultStatus.NoContent => Results.NoContent(),
         ResultStatus.NotFound => ApiProblems.NotFound(),
         ResultStatus.Invalid => ApiProblems.Invalid(result.ValidationErrors),
         ResultStatus.Conflict => ApiProblems.Conflict(result.Errors),

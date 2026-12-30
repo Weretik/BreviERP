@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Telephony.Application.Features.Calls.Commands.SyncBinotelCalls;
 
-namespace Host.Seed.Jobs.Tasks.Office;
+namespace Host.Seed.Jobs.Tasks.ClientCard;
 
 /// <summary>
 /// «Дзвінки Binotel» (TEL-001 R-04): steps of 30 windows, each in its own scope with one save, until the history is

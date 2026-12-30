@@ -22,7 +22,7 @@ flowchart TB
     telegram["<b>Telegram</b><br/>[External]<br/>Existing bot and staff group"]
     binotel["<b>Binotel</b><br/>[External]<br/>Client's telephony: calls and recordings"]
     novaposhta["<b>Nova Poshta</b><br/>[External]<br/>Parcel delivery: waybill statuses"]
-    gmail["<b>Gmail</b><br/>[External]<br/>Staff send КП (send-only)"]
+    gmail["<b>Gmail</b><br/>[External]<br/>Staff send КП;<br/>managers' letters are read"]
     openai["<b>OpenAI</b><br/>[External]<br/>Reads invoices"]
     cdn["<b>CDN brevi-media.cdn.express</b><br/>[External, adm.tools]<br/>Photos"]
 
@@ -34,7 +34,7 @@ flowchart TB
     brevi -->|"Imports invoices and leads"| sheets
     brevi -->|"Imports prices"| suppliers
     brevi -->|"Reminders, orders, site requests"| telegram
-    brevi -->|"Sends КП"| gmail
+    brevi -->|"Sends КП; reads letters of connected mailboxes"| gmail
     binotel -->|"Finished calls (webhook)"| brevi
     brevi -->|"Reads call history and recording links"| binotel
     brevi -->|"Reads waybill statuses (API 2.0)"| novaposhta
@@ -102,6 +102,7 @@ flowchart LR
         content["<b>Content</b><br/>site pages, categories, articles, SEO"]
         deals["<b>Deals</b><br/>«Угоди» from KeepinCRM"]
         telephony["<b>Telephony</b><br/>«Дзвінки» from Binotel"]
+        correspondence["<b>Correspondence</b><br/>«Листування»: letters<br/>from managers' Gmail"]
         shipping["<b>Shipping</b><br/>«Відправки»: addresses,<br/>Nova Poshta waybills"]
     end
 
@@ -136,18 +137,20 @@ flowchart LR
     content --> catalog & reference & media
     deals --> counterparties
     telephony --> counterparties & identity
+    correspondence --> counterparties & crm & identity
     shipping --> counterparties
     catalog --> reference & media & counterparties
     reference --> counterparties
     accounting --> counterparties
     identity --> media & activitylog
-    crm & counterparties & production & warehouse & reference & catalog & media -. "activity.recorded (outbox)" .-> activitylog
+    crm & counterparties & production & warehouse & reference & catalog & media & correspondence -. "activity.recorded (outbox)" .-> activitylog
     ext ==>|"ACL Integrations/GoogleSheets"| crm
     crm ==>|"ACL Integrations/Gmail, Pdf"| ext
     ext ==>|"ACL Integrations/KeepinCrm (clients, suppliers)"| counterparties
     ext ==>|"ACL Integrations/KeepinCrm (temporary)"| deals
     ext ==>|"Binotel webhook; ACL Integrations/Binotel"| telephony
     shipping ==>|"ACL Integrations/NovaPoshta"| ext
+    ext ==>|"ACL Integrations/Gmail (letters, read-only)"| correspondence
     ext ==>|"ACL Integrations/KeepinCrm (leads, tasks; temporary)"| crm
     ext ==>|"ACL Integrations/PpeSupplierSites, PpeSupplierFiles"| catalog
     ext ==>|"ACL Integrations/GoogleSheets, Dropbox"| purchasing
@@ -158,7 +161,7 @@ flowchart LR
     sales & make & money & platform --> bb
 ```
 
-This diagram is the context map. A thin arrow from A to B means A's Infrastructure references `B.Contracts` (checked from the `.csproj` files on 2026-12-09); Crm, Production and Warehouse also use `Identity.Contracts` for staff names. The arrows form no cycle ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)): when an upstream module needs something of a downstream one, it declares a port in its own `Contracts` and the downstream module implements it, so the arrow still points downstream. Deals reads clients through `Counterparties.Contracts` `ICustomerDirectory` ([ADR-0022](../decisions/0022-deals-module.md), [ADR-0023](../decisions/0023-counterparties-module.md)); Telephony reads client phones through it and staff through `Identity.Contracts` ([ADR-0025](../decisions/0025-telephony-module.md)). Catalog implements Reference's pricing ports and Media's photo usage, Crm implements Media's photo usage, Production implements Crm's `IQuoteOrderLinks`, Crm implements Counterparties' `ICustomerUsageSource` and Reference its `ISupplierUsageSource` ([ADR-0023](../decisions/0023-counterparties-module.md)), Warehouse implements Production's `IStockFacts`, and Identity implements ActivityLog's `IActivityActorNames` (the names in «Журнал дій»). No module references another module's Application, Domain or Infrastructure, and there are no foreign keys between schemas ([ADR-0001](../decisions/0001-modular-monolith.md), [ADR-0006](../decisions/0006-module-contracts.md)). The exact references are in the [module map](../overview/modules.md). Thick arrows cross the system edge: an anti-corruption layer in the module's `Infrastructure/Integrations/<System>` translates the outside model, (the KeepinCRM readers of Counterparties, Crm and Deals share one page client and one advisory lock in `BuildingBlocks.Infrastructure/KeepinCrm`, so together they stay under KeepinCRM's 100 requests a minute; each keeps its own parser), and messages out go through the outbox, sent by the scheduler tick. The architecture test `Modules_do_not_depend_on_each_other_in_a_cycle` fails on any new cycle.
+This diagram is the context map. A thin arrow from A to B means A's Infrastructure references `B.Contracts` (checked from the `.csproj` files on 2026-12-09); Crm, Production and Warehouse also use `Identity.Contracts` for staff names. The arrows form no cycle ([ADR-0019](../decisions/0019-module-graph-without-cycles.md)): when an upstream module needs something of a downstream one, it declares a port in its own `Contracts` and the downstream module implements it, so the arrow still points downstream. Deals reads clients through `Counterparties.Contracts` `ICustomerDirectory` ([ADR-0022](../decisions/0022-deals-module.md), [ADR-0023](../decisions/0023-counterparties-module.md)); Telephony reads client phones through it and staff through `Identity.Contracts` ([ADR-0025](../decisions/0025-telephony-module.md)); Correspondence finds the card of a letter through `ICustomerEmailDirectory` of `Counterparties.Contracts` and `ILeadEmailDirectory` of `Crm.Contracts` ([ADR-0028](../decisions/0028-correspondence-module.md)). Catalog implements Reference's pricing ports and Media's photo usage, Crm implements Media's photo usage, Production implements Crm's `IQuoteOrderLinks`, Crm implements Counterparties' `ICustomerUsageSource` and Reference its `ISupplierUsageSource` ([ADR-0023](../decisions/0023-counterparties-module.md)), Warehouse implements Production's `IStockFacts`, and Identity implements ActivityLog's `IActivityActorNames` (the names in «Журнал дій»). No module references another module's Application, Domain or Infrastructure, and there are no foreign keys between schemas ([ADR-0001](../decisions/0001-modular-monolith.md), [ADR-0006](../decisions/0006-module-contracts.md)). The exact references are in the [module map](../overview/modules.md). Thick arrows cross the system edge: an anti-corruption layer in the module's `Infrastructure/Integrations/<System>` translates the outside model, (the KeepinCRM readers of Counterparties, Crm and Deals share one page client and one advisory lock in `BuildingBlocks.Infrastructure/KeepinCrm`, so together they stay under KeepinCRM's 100 requests a minute; each keeps its own parser), and messages out go through the outbox, sent by the scheduler tick. The architecture test `Modules_do_not_depend_on_each_other_in_a_cycle` fails on any new cycle.
 
 AI adapters ([ADR-0024](../decisions/0024-ai-adapters-mcp-project-and-model-clients.md)): the outbound side is drawn above (`Ai` calls OpenAI through its `Integrations/OpenAi`, Purchasing reaches it through `Ai.Contracts`). No module has an `Mcp` project yet; the first one adds, in the same change, the AI client (Claude, ChatGPT) as an outside actor that calls `Host.Api` at `/mcp` and the module's `Mcp` component.
 

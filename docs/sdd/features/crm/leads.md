@@ -33,6 +33,8 @@ src/Modules/Crm/
     Shared/Access/                 LeadActor, Ukrainian messages
     Shared/Converting/             LeadResponsible (who is responsible), LeadClientLinks (the card after a merge)
     Shared/Persistence/, Calling/, Mapping/   load/save helpers, card loader, «Подзвонити» task, projections
+    Queries/{GetLeadEmails,GetLeadsByEmails,GetCustomerLeadEmails}/, Shared/Emails/
+                                   e-mails inside a lead's texts for «Листування» (Crm.Contracts ILeadEmailDirectory, MAIL-001)
     Shared/                        LeadResponses, LeadStatsResponses (sync and stats), LeadClientResponses, LeadInputs, LeadClock (Kyiv day)
   Crm.Application/Crm.Application/Features/MyDay/
     Queries/GetMyDay/              «Мій день» read model, MyDayTaskReader (tasks of the day and overdue), MyDayTaskGroup (computed group)

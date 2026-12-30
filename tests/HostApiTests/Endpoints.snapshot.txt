@@ -9,6 +9,7 @@ DELETE api/content/articles/{id:int} | deleteContentArticle | policy:access:cont
 DELETE api/content/categories/{id:int} | deleteSiteCategory | policy:access:content-categories
 DELETE api/content/products/{productId:int} | deleteContentProduct | policy:access:content-products
 DELETE api/content/redirects/{id:int} | deleteSiteRedirect | policy:access:content-redirects
+DELETE api/correspondence/mailbox | disconnectMyMailbox | policy:access:unsorted-letters,action:edit
 DELETE api/counterparties/customers/{customerId:guid}/files/{fileId:guid} | deleteCounterpartyCustomerFile | policy:access:counterparties,action:edit
 DELETE api/counterparties/customers/{customerId:guid}/names/aliases/{aliasId:guid} | deleteCounterpartyCustomerAlias | policy:access:counterparties,action:edit
 DELETE api/counterparties/customers/{customerId:guid}/names/legal-entities/{legalEntityId:guid} | deleteCounterpartyLegalEntity | policy:access:counterparties,action:edit
@@ -91,6 +92,15 @@ GET api/content/seo-overview | getSeoOverview | policy:access:content-seo-overvi
 GET api/content/seo-settings | getSiteSeoSettings | policy:access:content-seo-settings
 GET api/content/site-pages | getSitePages | policy:access:content-site-pages
 GET api/content/works | getSiteWorks | policy:access:content-works
+GET api/correspondence/customers/{customerId:guid}/letters | getCustomerLetters | policy:access:correspondence
+GET api/correspondence/leads/{leadId:long}/letters | getLeadLetters | policy:access:correspondence
+GET api/correspondence/letters/{id:guid} | getLetter | policy:access:correspondence
+GET api/correspondence/letters/{id:guid}/attachments/{partId} | getLetterAttachment | policy:access:correspondence,rate-limit:Upload
+GET api/correspondence/mailbox | getMyMailbox | policy:access:unsorted-letters
+GET api/correspondence/mailbox/google-callback | mailboxGoogleCallback | anonymous,rate-limit:PublicRead
+GET api/correspondence/unsorted | getUnsortedLetters | policy:access:unsorted-letters
+GET api/correspondence/unsorted/{id:guid} | getUnsortedLetter | policy:access:unsorted-letters
+GET api/correspondence/unsorted/{id:guid}/attachments/{partId} | getUnsortedLetterAttachment | policy:access:unsorted-letters,rate-limit:Upload
 GET api/counterparties/customers | getCounterpartyCustomers | policy:access:counterparties
 GET api/counterparties/customers/responsibles | getCounterpartyCustomerResponsibles | policy:access:counterparties
 GET api/counterparties/customers/{customerId:guid} | getCounterpartyCustomer | policy:access:counterparties
@@ -287,6 +297,10 @@ POST api/content/products/old-site-import | importOldSiteProductPages | policy:a
 POST api/content/redirects | createSiteRedirect | policy:access:content-redirects
 POST api/content/redirects/old-site-import | importOldSiteRedirects | policy:access:content-redirects,body-limit:5242880,rate-limit:HeavyOperation
 POST api/content/works/transfer | transferSiteWorks | policy:access:content-works
+POST api/correspondence/mailbox/connect | connectMyMailbox | policy:access:unsorted-letters,action:edit
+POST api/correspondence/unsorted/hide | hideLetters | policy:access:unsorted-letters,action:edit
+POST api/correspondence/unsorted/return | returnLetters | policy:access:unsorted-letters,action:edit
+POST api/correspondence/unsorted/{id:guid}/attach | attachLetter | policy:access:unsorted-letters,action:edit
 POST api/counterparties/customers | createCounterpartyCustomer | policy:access:counterparties
 POST api/counterparties/customers/keepin-sync | syncCounterpartyCustomersFromKeepinCrm | policy:access:counterparties,action:edit,rate-limit:HeavyOperation
 POST api/counterparties/customers/{customerId:guid}/contacts | createCounterpartyCustomerContact | policy:access:counterparties,action:edit

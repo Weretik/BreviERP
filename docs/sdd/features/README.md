@@ -73,6 +73,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 - [Telephony «Дзвінки Binotel»](telephony/binotel-calls.md) — own module and schema `telephony` (TEL-001): Binotel calls from the webhook and the background task (whole history in 24-hour windows), the client card tab «Дзвінки» matched by contact phones, «Слухати» with a fresh recording link, and «Телефонія Binotel» (status, internal numbers → managers). Off without the Binotel secrets.
 
+## Correspondence
+
+- [Correspondence «Листування»](correspondence/letters.md) — own module and schema `correspondence` (MAIL-001): letters of the managers' work Gmail in the client and lead cards by every e-mail of the card, opened with their files; each manager connects their own mailbox and sorts their own «Нерозібрані листи»; the background task «Листування Gmail» reads new letters and two years of history.
+
 ## Shipping
 
 - [Shipping «Відправки»](shipping/customer-shipments.md) — own module and schema `shipping` (SHP-001): the client card tab «Відправки» with the client's delivery addresses (one default) and Nova Poshta waybills (ТТН) that keep a copy of the address, «Оновити статус», the hourly background task «Статуси Нової пошти», and «Адміністрування → Нова пошта». Statuses are off without the Nova Poshta key.

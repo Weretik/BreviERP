@@ -67,6 +67,7 @@ flowchart LR
   Lock --> Audit[CustomerMutationJournal: replay and atomic audit]
   Audit --> PG
   Crm[Crm КП, tasks, embroidery] -->|ICustomerDirectory| CQRS
+  Letters[Correspondence] -->|ICustomerEmailDirectory| CQRS
   Others[Production, Accounting, Deals, Telephony, Shipping] -->|ICustomerDirectory| CQRS
   CQRS -->|ICustomerFileStorage| CDN[Brevi CDN via Media ICdnStorage]
 ```

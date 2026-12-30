@@ -1,0 +1,17 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Microsoft.EntityFrameworkCore;
+global using Mediator;
+global using FluentValidation;
+global using Ardalis.Result;
+global using BuildingBlocks.Application;
+global using BuildingBlocks.Domain.Identifiers.People;
+global using BuildingBlocks.Domain.Results;
+global using Correspondence.Application.Abstractions;
+global using Correspondence.Domain.Letters;
+global using Correspondence.Domain.Letters.Enums;
+global using Correspondence.Domain.Letters.ValueObjects;
+global using Correspondence.Domain.Mailboxes;

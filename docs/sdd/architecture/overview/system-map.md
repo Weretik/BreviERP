@@ -17,6 +17,7 @@ The first page to open for "where does this live": every host and every module w
 - Deals owns «Угоди»: deals with their lines, kept in Brevi after KeepinCRM is switched off; made, edited and deleted in Brevi (DEAL-002, DEAL-003: retro bonus, stage list, responsible employee from Identity) and filled by a temporary KeepinCRM import that links each deal to its Counterparties client and leaves deals changed or deleted in Brevi alone.
 - Shipping owns «Відправки»: the client's delivery addresses and Nova Poshta waybills with a copy of the address, and their statuses read from Nova Poshta on demand and by an hourly background task.
 - Telephony owns «Дзвінки»: Binotel calls (webhook and a background task that loads the whole history), internal numbers tied to managers, and the client card tab that matches calls to Counterparties clients by phone.
+- Correspondence owns «Листування»: the managers' work Gmail connected for reading, their letters matched to client and lead cards by e-mail (a background task reads new ones and two years of history), and each manager's own «Нерозібрані листи».
 - Content owns what the public site says: product pages, site categories, articles, redirects, site pages, SEO settings, company facts, and site galleries.
 - Production owns the sewing workshop «Швейний цех»: workers, fabric norms, production orders, work log, timesheet, payroll, reports, and the workshop archive.
 - Warehouse owns the fabric stock «Склад тканин»: stock lines, movements, and issues to order items.
