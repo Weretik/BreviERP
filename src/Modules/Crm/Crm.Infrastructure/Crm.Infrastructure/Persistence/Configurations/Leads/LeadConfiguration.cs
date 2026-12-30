@@ -18,6 +18,9 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
             t.HasCheckConstraint("CK_Leads_Version", "\"Version\" > 0");
             t.HasCheckConstraint("CK_Leads_SourceId", "\"SourceId\" > 0");
             t.HasCheckConstraint("CK_Leads_Owner", "(\"OwnerUserId\" IS NULL) = (\"OwnerName\" IS NULL)");
+            t.HasCheckConstraint("CK_Leads_Conversion",
+                "num_nonnulls(\"ConvertedCustomerId\", \"ConvertedCustomerPublicId\", \"ConvertedCustomerName\", \"ConvertedAt\", "
+                + "\"ConvertedByUserId\", \"ConvertedByName\", \"ConversionRequestId\", \"ConversionRequestHash\") IN (0, 8)");
         });
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasConversion(x => x.Value, x => new LeadId(x)).ValueGeneratedOnAdd();
@@ -57,6 +60,12 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         b.Property(x => x.LastComment).HasMaxLength(LeadLimits.CommentMaxLength);
         b.Property(x => x.Stage).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Version).IsConcurrencyToken();
+
+        b.Property(x => x.ConvertedCustomerName).HasMaxLength(LeadLimits.CustomerNameMaxLength);
+        b.Property(x => x.ConvertedByName).HasMaxLength(LeadLimits.NameMaxLength);
+        b.Property(x => x.ConversionRequestHash).HasMaxLength(RequestKey.HashLength);
+        b.HasIndex(x => x.ConvertedCustomerPublicId).HasFilter("\"ConvertedCustomerPublicId\" IS NOT NULL");
+        b.HasIndex(x => x.ConversionRequestId).IsUnique().HasFilter("\"ConversionRequestId\" IS NOT NULL");
 
         b.HasIndex(x => new { x.OwnerUserId, x.Stage, x.NextContactAt });
         b.HasIndex(x => new { x.Stage, x.OwnerUserId });

@@ -21,6 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Crm.Application.Features.Embroidery.Shared;
+using Crm.Application.Features.Leads.Shared.Converting;
 using Crm.Application.Features.Leads.Shared.Persistence;
 using Crm.Application.Features.Leads.Shared.Sync;
 using Crm.Application.Features.Quotes.Commands.ImportQuotes;
@@ -37,6 +38,7 @@ using Crm.Application.Features.Quotes.Shared.Sending.Gmail;
 using Crm.Application.Features.SiteRequests.Shared.Notify;
 using Crm.Application.Features.Tasks.Shared.Persistence;
 using Crm.Application.Abstractions.Customers;
+using Crm.Application.Abstractions.Customers.Leads;
 using Counterparties.Contracts.Customers;
 using Crm.Infrastructure.Adapters.Counterparties;
 using Crm.Application.Abstractions.Embroidery;
@@ -79,6 +81,7 @@ public static class CrmInfrastructureExtensions
         services.AddHttpClient<ILeadSheetReader, GoogleLeadSheetReader>(client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<LeadSheetSync>();
         services.AddScoped<LeadKeepinImport>();
+        services.AddScoped<LeadResponsible>();
         services.AddCrmKeepinCrmSync(configuration);
         services.AddScoped<QuoteItemsBuilder>();
         services.AddScoped<QuoteNumbering>();
@@ -108,6 +111,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<IQuoteModelCompositionReader, QuoteModelCompositionReader>();
         services.AddScoped<IQuoteImportLookup, QuoteImportLookup>();
         services.AddScoped<ICrmCustomerReader, CrmCustomerReader>();
+        services.AddScoped<ILeadClients, LeadClients>();
 
         // Crm.Contracts for other modules.
         services.AddScoped<IQuoteReader, QuoteDirectory>();
@@ -120,6 +124,7 @@ public static class CrmInfrastructureExtensions
 
         // Ports that Counterparties declares in its Contracts and Crm implements (ADR-0019).
         services.AddScoped<ICustomerUsageSource, QuoteCustomerUsage>();
+        services.AddScoped<ICustomerUsageSource, LeadCustomerUsage>();
         return services;
     }
 

@@ -23,7 +23,9 @@ public sealed class GetTasksHandler(ITaskStore store, ICrmCustomerReader custome
             // CARD-001 R-04: also the tasks of clients merged into the card (правка 19.12 п.54).
             var ids = (await customers.FindLinkedPublicIdsAsync(customer, cancellationToken))
                 .Select(x => (Guid?)x).ToList();
-            tasks = tasks.Where(x => ids.Contains(x.CustomerPublicId));
+            // LEAD-003 R-09: and the tasks of the leads that became this client; they keep their lead.
+            var leads = store.TaskLeads.Where(x => ids.Contains(x.ConvertedCustomerPublicId));
+            tasks = tasks.Where(x => ids.Contains(x.CustomerPublicId) || leads.Any(l => l.Id == x.LeadId));
         }
         if (query.LeadId is { } lead) tasks = tasks.Where(x => x.LeadId == new LeadId(lead));
         if (query.From is { } from)

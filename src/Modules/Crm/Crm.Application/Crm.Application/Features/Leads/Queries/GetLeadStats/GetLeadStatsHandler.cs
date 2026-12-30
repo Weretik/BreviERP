@@ -24,11 +24,12 @@ public sealed class GetLeadStatsHandler(ILeadStore store, TimeProvider clock)
         var end = LeadClock.StartOf(to.AddDays(1));
 
         var leads = await store.Leads.AsNoTracking()
-            .Select(x => new { x.Stage, x.OwnerUserId, x.OwnerName, x.NextContactAt, x.Category, x.Industry, x.CreatedAt })
+            .Select(x => new { x.Stage, x.OwnerUserId, x.OwnerName, x.NextContactAt, x.Category, x.Industry, x.CreatedAt,
+                x.Id, x.ConvertedAt, x.ConvertedByUserId, x.ConvertedByName })
             .ToListAsync(cancellationToken);
         var calls = await store.LeadCalls.AsNoTracking()
             .Where(x => x.At >= start && x.At < end)
-            .Select(x => new { x.ByUserId, x.ByName, x.ResultName, x.Outcome })
+            .Select(x => new { x.LeadId, x.ByUserId, x.ByName, x.ResultName, x.Outcome })
             .ToListAsync(cancellationToken);
         var states = await store.LeadSyncStates.AsNoTracking()
             .Where(x => x.Id == new LeadSyncStateId(LeadSyncState.GoogleSheet) || x.Id == new LeadSyncStateId(LeadSyncState.KeepinCrm))
@@ -37,9 +38,16 @@ public sealed class GetLeadStatsHandler(ILeadStore store, TimeProvider clock)
         bool Open(LeadStage stage) => stage is not (LeadStage.Client or LeadStage.Closed);
         var open = leads.Where(x => Open(x.Stage)).ToList();
 
+        // LEAD-003 R-10: a lead with the call result and the conversion is one client.
+        var clients = calls.Where(x => x.Outcome == LeadOutcome.Client).Select(x => (x.LeadId, x.ByUserId, x.ByName))
+            .Concat(leads.Where(x => x.ConvertedAt >= start && x.ConvertedAt < end)
+                .Select(x => (LeadId: x.Id, ByUserId: x.ConvertedByUserId!.Value, ByName: x.ConvertedByName!)))
+            .DistinctBy(x => (x.LeadId, x.ByUserId)).ToList();
+
         var people = open.Where(x => x.OwnerUserId is not null)
             .Select(x => (Id: x.OwnerUserId!.Value, Name: x.OwnerName!))
             .Concat(calls.Select(x => (Id: x.ByUserId, Name: x.ByName)))
+            .Concat(clients.Select(x => (Id: x.ByUserId, Name: x.ByName)))
             .GroupBy(x => x.Id)
             .Select(g => new LeadPersonResponse(g.Key.Value, g.Last().Name));
 
@@ -53,7 +61,7 @@ public sealed class GetLeadStatsHandler(ILeadStore store, TimeProvider clock)
                     made.Count,
                     made.Count == 0 ? null : (int)Math.Round(100.0 * made.Count(x => x.Outcome != LeadOutcome.Retry) / made.Count),
                     made.Count(x => x.Outcome == LeadOutcome.Offer),
-                    made.Count(x => x.Outcome == LeadOutcome.Client),
+                    clients.Count(x => x.ByUserId == new UserId(person.UserId)),
                     own.Count(x => x.NextContactAt < now));
             })
             .OrderByDescending(x => x.Calls).ThenBy(x => x.Manager.Name, StringComparer.CurrentCulture)

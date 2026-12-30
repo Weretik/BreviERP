@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crm.Application.Features.Leads.Queries.GetCustomerLeads;
+using Crm.Application.Features.Leads.Queries.GetCustomerLeadEmails;
 using Crm.Application.Features.Leads.Queries.GetLeadEmails;
 using Crm.Application.Features.Leads.Queries.GetLeadsByEmails;
 using Crm.Application.Features.Leads.Shared.Emails;
@@ -22,7 +22,7 @@ internal sealed class LeadEmailDirectory(ISender sender) : ILeadEmailDirectory
 
     public async Task<IReadOnlyList<LeadEmailCard>> FindOfCustomerAsync(IReadOnlyCollection<Guid> customerPublicIds,
         IReadOnlyCollection<string> keepinIds, CancellationToken cancellationToken) =>
-        (await sender.Send(new GetCustomerLeadsQuery(customerPublicIds, keepinIds), cancellationToken)).Select(Card)
+        (await sender.Send(new GetCustomerLeadEmailsQuery(customerPublicIds, keepinIds), cancellationToken)).Select(Card)
         .ToArray();
 
     private static LeadEmailCard Card(LeadEmailRow x) => new(x.Id, x.Company, x.Open, x.CustomerPublicId,

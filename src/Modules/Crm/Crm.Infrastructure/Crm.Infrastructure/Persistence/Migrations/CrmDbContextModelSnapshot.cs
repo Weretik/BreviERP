@@ -216,6 +216,33 @@ namespace Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<string>("ConversionRequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("ConversionRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ConvertedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ConvertedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("ConvertedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("ConvertedCustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ConvertedCustomerName")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("ConvertedCustomerPublicId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -368,6 +395,13 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Category");
 
+                    b.HasIndex("ConversionRequestId")
+                        .IsUnique()
+                        .HasFilter("\"ConversionRequestId\" IS NOT NULL");
+
+                    b.HasIndex("ConvertedCustomerPublicId")
+                        .HasFilter("\"ConvertedCustomerPublicId\" IS NOT NULL");
+
                     b.HasIndex("KeepinCrmClientId")
                         .IsUnique()
                         .HasFilter("\"KeepinCrmClientId\" IS NOT NULL");
@@ -394,6 +428,8 @@ namespace Crm.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Leads", "crm", t =>
                         {
+                            t.HasCheckConstraint("CK_Leads_Conversion", "num_nonnulls(\"ConvertedCustomerId\", \"ConvertedCustomerPublicId\", \"ConvertedCustomerName\", \"ConvertedAt\", \"ConvertedByUserId\", \"ConvertedByName\", \"ConversionRequestId\", \"ConversionRequestHash\") IN (0, 8)");
+
                             t.HasCheckConstraint("CK_Leads_Owner", "(\"OwnerUserId\" IS NULL) = (\"OwnerName\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Leads_SourceId", "\"SourceId\" > 0");

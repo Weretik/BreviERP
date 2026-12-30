@@ -7,6 +7,10 @@ public static class LeadLimits
     public const int LongText = 2000;
     public const int CategoryMaxLength = 10;
     public const int NameMaxLength = 200;
+
+    /// <summary>The display name of a client card.</summary>
+    public const int CustomerNameMaxLength = 300;
+
     public const int CommentMaxLength = 2000;
     public const int ResultNameMaxLength = 60;
     public const int CategoryDescriptionMaxLength = 200;

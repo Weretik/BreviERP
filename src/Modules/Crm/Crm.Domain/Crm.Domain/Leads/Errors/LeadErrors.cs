@@ -22,6 +22,22 @@ public static class LeadErrors
     public static Error TakenBy(string? owner) =>
         Error.Conflict("Crm.Lead.Taken", $"Цей лід уже взяв(ла) {owner ?? "інший менеджер"}.");
 
+    /// <summary>A lead becomes a client once (LEAD-003 R-03).</summary>
+    public static Error AlreadyClient(string? customer) =>
+        Error.Conflict("Crm.Lead.AlreadyClient", $"Цей лід уже став клієнтом «{customer}».");
+
+    public static Error ResponsibleRequired() =>
+        Error.Validation("Crm.Lead.Responsible.Required", "Оберіть відповідального менеджера.", "responsibleUserId");
+
+    /// <summary>A card surely is this company (LEAD-003 R-04): a second one is never made.</summary>
+    public static Error ClientExists(string customer) =>
+        Error.Conflict("Crm.Lead.Client.Exists", $"Клієнт «{customer}» уже є. Виберіть його картку.");
+
+    /// <summary>A card has the same phone, e-mail or name; a new card needs a confirmation (LEAD-003 R-04).</summary>
+    public static Error ClientSimilar(string customer) =>
+        Error.Conflict("Crm.Lead.Client.Similar",
+            $"Знайдено схожого клієнта «{customer}». Виберіть його картку або підтвердьте, що це інша компанія.");
+
     public static Error CompanyRequired() =>
         Error.Validation("Crm.Lead.Company.Required", "Вкажіть назву підприємства.", "company");
 

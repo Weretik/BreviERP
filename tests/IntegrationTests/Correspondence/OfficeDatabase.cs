@@ -5,6 +5,7 @@ using Correspondence.Infrastructure.DependencyInjection;
 using Counterparties.Infrastructure.DependencyInjection;
 using Crm.Infrastructure.DependencyInjection;
 using Host.Api.DependencyInjection.Modules;
+using Identity.Contracts.Staff;
 using Identity.Infrastructure.DependencyInjection;
 using Mediator;
 using Microsoft.Extensions.Configuration;
@@ -17,8 +18,8 @@ using Reference.Infrastructure.DependencyInjection;
 namespace IntegrationTests.Correspondence;
 
 /// <summary>
-/// Leads, clients and letters together on a throwaway PostgreSQL database, wired as the host wires them; only Google is
-/// replaced (MAIL-001).
+/// Leads, clients and letters together on a throwaway PostgreSQL database, wired as the host wires them; only Google
+/// and the staff accounts are replaced (MAIL-001).
 /// </summary>
 internal sealed class OfficeDatabase : IAsyncDisposable
 {
@@ -55,6 +56,7 @@ internal sealed class OfficeDatabase : IAsyncDisposable
         builder.Services.AddMediatorPipeline();
         builder.Services.Replace(ServiceDescriptor.Singleton<IGmailReader>(mail));
         builder.Services.Replace(ServiceDescriptor.Singleton<IGmailConsent>(mail));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IStaffDirectory>(new Office()));
         var host = builder.Build();
         await using var scope = host.Services.CreateAsyncScope();
         foreach (var migrator in scope.ServiceProvider.GetServices<IDatabaseMigrator>())
@@ -95,5 +97,21 @@ internal sealed class OfficeDatabase : IAsyncDisposable
         await db.OpenAsync();
         await using var command = new NpgsqlCommand(sql, db);
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>One manager; no accounts are made in Identity.</summary>
+    private sealed class Office : IStaffDirectory
+    {
+        private static readonly StaffAccount Seller =
+            new(LettersPersistenceTests.Seller, "Анастасія", null, null, false, [StaffRoles.Manager]);
+
+        public Task<StaffAccount?> FindAsync(int userId, CancellationToken cancellationToken) =>
+            Task.FromResult(userId == Seller.Id ? Seller : null);
+
+        public Task<StaffAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
+            Task.FromResult<StaffAccount?>(null);
+
+        public Task<IReadOnlyList<StaffAccount>> ListActiveAsync(IReadOnlyCollection<string> roles,
+            CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StaffAccount>>([Seller]);
     }
 }

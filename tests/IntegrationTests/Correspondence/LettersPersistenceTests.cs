@@ -13,7 +13,9 @@ using Counterparties.Application.Features.Customers.Commands.CreateCustomer;
 using Counterparties.Application.Features.Customers.Commands.MergeCustomers;
 using Counterparties.Application.Features.Customers.Commands.SaveCustomerContact;
 using Counterparties.Application.Features.Customers.Shared.Inputs;
+using Crm.Application.Features.Leads.Commands.ConvertLead;
 using Crm.Application.Features.Leads.Commands.CreateLead;
+using Crm.Application.Features.Leads.Queries.GetLead;
 using Crm.Application.Features.Leads.Shared;
 using Crm.Application.Features.Leads.Shared.Access;
 
@@ -21,12 +23,14 @@ namespace IntegrationTests.Correspondence;
 
 /// <summary>
 /// «Листування» over real leads, clients and PostgreSQL (MAIL-001): the first migration, addresses in the free texts of
-/// a lead and in the contacts of a client, reading twice, merged clients, word search and sorting.
+/// a lead and in the contacts of a client, reading twice, merged clients, a lead that became a client, word search and sorting.
 /// </summary>
 [NonParallelizable]
 public sealed class LettersPersistenceTests
 {
     private const int Manager = 22;
+    /// <summary>The one manager the office knows.</summary>
+    internal const int Seller = 17;
     private static readonly CardReader Admin = new(1, true);
     private static readonly CustomerActor Director = new(1, true);
     private OfficeDatabase _office = null!;
@@ -143,6 +147,28 @@ public sealed class LettersPersistenceTests
         Assert.That((await UnsortedAsync()).Total, Is.Zero);
         Assert.That((await _office.AskAsync(new GetCardLettersQuery(new CardTarget(victim.PublicId, null), Admin))).Status,
             Is.EqualTo(ResultStatus.NotFound));
+    }
+
+    [Test]
+    public async Task Letters_of_a_lead_stay_when_it_becomes_a_client()
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-3);
+        var lead = await LeadAsync("Нова швачка", "first@lead.ua", "Олена, second@lead.ua");
+        var client = await ClientAsync("Швачка");
+        _office.Mail.Letters.AddRange([_office.Mail.Outgoing("1", "first@lead.ua", "Пропозиція", at),
+            _office.Mail.Incoming("2", "second@lead.ua", "Відповідь", at), _office.Mail.Incoming("3", "x@y.ua", "Рукою", at)]);
+        await ConnectAsync();
+        await ReadAsync();
+        await _office.SendAsync(new AttachLetterCommand((await UnsortedAsync()).Items.Single().Letter.Id, new CardTarget(null, lead), Manager));
+
+        var version = (await _office.AskAsync(new GetLeadQuery(new LeadActor(1, true), lead))).Value.Version;
+        var converted = await _office.SendAsync(new ConvertLeadCommand(new LeadActor(Seller, true), lead,
+            new ConvertLeadInput(Guid.NewGuid(), version, client.PublicId, null, Seller, false)));
+        Assert.That(converted.IsSuccess, Is.True, string.Join(",", converted.Errors.Concat(converted.ValidationErrors.Select(x => x.ErrorMessage))));
+
+        Assert.That((await CardAsync(new CardTarget(client.PublicId, null))).Total, Is.EqualTo(3));
+        Assert.That((await CardAsync(new CardTarget(null, lead))).Total, Is.EqualTo(3), "the lead card keeps them too");
+        Assert.That((await UnsortedAsync()).Total, Is.Zero);
     }
 
     [Test]

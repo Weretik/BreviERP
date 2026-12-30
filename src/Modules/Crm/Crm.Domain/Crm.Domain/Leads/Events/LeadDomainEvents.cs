@@ -12,6 +12,9 @@ public sealed record LeadOwnerAssigned(Lead Lead, string Owner, string? FormerOw
 /// <summary>A lead went back to «Вільні» (ACT-001).</summary>
 public sealed record LeadReleased(Lead Lead, string FormerOwner) : IDomainEvent;
 
+/// <summary>A lead became the client <paramref name="Customer"/> (LEAD-003, ACT-001).</summary>
+public sealed record LeadConverted(Lead Lead, string Customer) : IDomainEvent;
+
 /// <summary>A manager recorded a call (ACT-001).</summary>
 public sealed record LeadCallRecorded(Lead Lead, string ResultName, string? Comment, DateTimeOffset? NextContactAt)
     : IDomainEvent;

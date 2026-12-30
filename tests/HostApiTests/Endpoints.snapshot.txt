@@ -118,10 +118,12 @@ GET api/crm/lead-stats | getCrmLeadStats | policy:access:lead-stats
 GET api/crm/lead-stats/call-results | getCrmLeadStatsCallResults | policy:access:lead-stats
 GET api/crm/lead-stats/categories | getCrmLeadCategories | policy:access:lead-stats
 GET api/crm/leads | getCrmLeads | policy:access:leads
+GET api/crm/leads/by-customer/{customerId:guid} | getCrmLeadsByCustomer | policy:access:leads
 GET api/crm/leads/call-results | getCrmLeadCallResults | policy:access:leads
 GET api/crm/leads/managers | getCrmLeadManagers | policy:access:leads
 GET api/crm/leads/my-day | getCrmLeadsMyDay | policy:access:leads
 GET api/crm/leads/{id:long} | getCrmLead | policy:access:leads
+GET api/crm/leads/{id:long}/client-matches | getCrmLeadClientMatches | policy:access:leads
 GET api/crm/mailboxes/google-callback | crmMailboxGoogleCallback | anonymous,rate-limit:PublicRead
 GET api/crm/my-day | getCrmMyDay | policy:access:my-day
 GET api/crm/quote-intro-templates | getCrmQuoteIntroTemplates | policy:access:quotes
@@ -316,6 +318,7 @@ POST api/crm/lead-stats/call-results | createCrmLeadCallResult | policy:access:l
 POST api/crm/lead-stats/sync | syncCrmLeads | policy:access:lead-stats,policy:access:lead-stats:create,rate-limit:HeavyOperation
 POST api/crm/leads | createCrmLead | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/calls | recordCrmLeadCall | policy:access:leads,action:edit
+POST api/crm/leads/{id:long}/convert | convertCrmLead | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/release | releaseCrmLead | policy:access:leads,action:edit
 POST api/crm/leads/{id:long}/take | takeCrmLead | policy:access:leads,action:edit
 POST api/crm/mailboxes/{userId:int}/connect | connectCrmMailbox | policy:access:quotes:view

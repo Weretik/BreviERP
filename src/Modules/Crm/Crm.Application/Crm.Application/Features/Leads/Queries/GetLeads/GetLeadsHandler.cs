@@ -32,13 +32,14 @@ public sealed class GetLeadsHandler(ILeadStore store, TimeProvider clock)
         var counts = await leads.GroupBy(_ => 1).Select(g => new
         {
             All = g.Count(),
-            Mine = g.Count(x => x.OwnerUserId == new UserId(userId)),
+            Mine = g.Count(x => x.OwnerUserId == new UserId(userId) && x.ConvertedCustomerId == null),
             Free = g.Count(x => x.OwnerUserId == null && x.Stage != LeadStage.Client && x.Stage != LeadStage.Closed),
         }).SingleOrDefaultAsync(cancellationToken);
 
         leads = query.Scope switch
         {
-            "Mine" => leads.Where(x => x.OwnerUserId == new UserId(userId)),
+            // A lead that became a client left the manager's queue (LEAD-003 R-08); «Усі» still has it.
+            "Mine" => leads.Where(x => x.OwnerUserId == new UserId(userId) && x.ConvertedCustomerId == null),
             "Free" => leads.Where(x => x.OwnerUserId == null && x.Stage != LeadStage.Client && x.Stage != LeadStage.Closed),
             _ => leads,
         };

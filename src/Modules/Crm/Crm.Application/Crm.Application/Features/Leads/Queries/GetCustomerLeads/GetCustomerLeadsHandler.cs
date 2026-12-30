@@ -1,18 +1,25 @@
+using Crm.Application.Abstractions.Customers;
 using Crm.Application.Abstractions.Leads;
-using Crm.Application.Features.Leads.Shared.Emails;
+using Crm.Application.Features.Leads.Shared;
+using Crm.Application.Features.Leads.Shared.Mapping;
 
 namespace Crm.Application.Features.Leads.Queries.GetCustomerLeads;
 
-public sealed class GetCustomerLeadsHandler(ILeadStore store)
-    : IQueryHandler<GetCustomerLeadsQuery, IReadOnlyList<LeadEmailRow>>
+public sealed class GetCustomerLeadsHandler(ILeadStore store, ICrmCustomerReader customers)
+    : IQueryHandler<GetCustomerLeadsQuery, Result<IReadOnlyList<CustomerLeadResponse>>>
 {
-    public async ValueTask<IReadOnlyList<LeadEmailRow>> Handle(GetCustomerLeadsQuery query,
+    /// <summary>A company has one lead, a merged card a few; the limit only keeps a broken card readable.</summary>
+    private const int Limit = 50;
+
+    public async ValueTask<Result<IReadOnlyList<CustomerLeadResponse>>> Handle(GetCustomerLeadsQuery query,
         CancellationToken cancellationToken)
     {
-        var keepinIds = query.KeepinIds.Select(x => long.TryParse(x, CultureInfo.InvariantCulture, out var id) ? id : 0)
-            .Where(x => x > 0).Select(x => (long?)x).ToList();
-        if (keepinIds.Count == 0) return [];
-        return await store.Leads.AsNoTracking().Where(x => keepinIds.Contains(x.KeepinCrmClientId))
-            .Select(LeadEmailRow.Projection).ToListAsync(cancellationToken);
+        var ids = (await customers.FindLinkedPublicIdsAsync(query.CustomerPublicId, cancellationToken))
+            .Select(x => (Guid?)x).ToList();
+        var leads = await store.Leads.AsNoTracking().Include(x => x.Calls).AsSplitQuery()
+            .Where(x => ids.Contains(x.ConvertedCustomerPublicId))
+            .OrderByDescending(x => x.ConvertedAt).ThenByDescending(x => x.Id).Take(Limit)
+            .ToListAsync(cancellationToken);
+        return Result.Success<IReadOnlyList<CustomerLeadResponse>>(leads.Select(x => x.ToCustomerLead()).ToArray());
     }
 }

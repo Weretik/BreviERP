@@ -8,7 +8,7 @@ public sealed record LeadEmailRow(long Id, string Company, LeadStage Stage, Guid
     long? KeepinCrmClientId, string? Email, string? Contacts, string? WhomToCall)
 {
     public static Expression<Func<Lead, LeadEmailRow>> Projection { get; } = x => new LeadEmailRow(x.Id.Value, x.Company,
-        x.Stage, null, x.KeepinCrmClientId, x.Email, x.Contacts, x.WhomToCall);
+        x.Stage, x.ConvertedCustomerPublicId, x.KeepinCrmClientId, x.Email, x.Contacts, x.WhomToCall);
 
     public bool Open => Stage is not (LeadStage.Client or LeadStage.Closed);
 

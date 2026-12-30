@@ -58,18 +58,25 @@ public sealed class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbCon
 
     Task<int> ISiteRequestStore.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
 
-    public async Task<ILeadSyncScope?> TryBeginSyncAsync(CancellationToken cancellationToken)
+    public async Task<ILeadScope?> TryBeginSyncAsync(CancellationToken cancellationToken)
     {
         var transaction = await Database.BeginTransactionAsync(cancellationToken);
         var locked = await Database
             .SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock({LeadSyncLockKey}) AS \"Value\"")
             .SingleAsync(cancellationToken);
-        if (locked) return new LeadSyncScope(transaction);
+        if (locked) return new LeadScope(transaction);
         await transaction.DisposeAsync();
         return null;
     }
 
-    private sealed class LeadSyncScope(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : ILeadSyncScope
+    public async Task<ILeadScope> HoldAsync(long leadId, CancellationToken cancellationToken)
+    {
+        var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        await Database.ExecuteSqlAsync($"SELECT 1 FROM crm.\"Leads\" WHERE \"Id\" = {leadId} FOR UPDATE", cancellationToken);
+        return new LeadScope(transaction);
+    }
+
+    private sealed class LeadScope(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : ILeadScope
     {
         public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
 
