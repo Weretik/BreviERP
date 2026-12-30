@@ -77,6 +77,10 @@ Pricing data operations (local `Host.Seed` jobs, not HTTP), in run order:
 
 - [Shipping «Відправки»](shipping/customer-shipments.md) — own module and schema `shipping` (SHP-001): the client card tab «Відправки» with the client's delivery addresses (one default) and Nova Poshta waybills (ТТН) that keep a copy of the address, «Оновити статус», the hourly background task «Статуси Нової пошти», and «Адміністрування → Нова пошта». Statuses are off without the Nova Poshta key.
 
+## ManagerPayroll
+
+- [«Зарплата менеджерів»](manager-payroll/manager-payroll.md) — own module and schema `manager_payroll` (MPAY-001): the service managers' salary of a month from their prepaid deals without the retro bonus, a fixed part by days worked, rates from a month on, the deals left out with the reason, «Виплатити» that freezes the month and writes the expense to «Бухгалтерія», and «Скасувати виплату». Only the director by default.
+
 ## Ai
 
 - [AI settings «Налаштування ШІ»](ai/ai-settings.md) — the OpenAI key (encrypted, write-only), fast and strong models with prices, on/off, monthly limit and use, extra rules per request kind; Admin.

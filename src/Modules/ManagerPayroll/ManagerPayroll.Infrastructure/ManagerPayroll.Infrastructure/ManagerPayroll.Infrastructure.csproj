@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\ManagerPayroll.Application\ManagerPayroll.Application\ManagerPayroll.Application.csproj" />
+    <ProjectReference Include="..\..\ManagerPayroll.Domain\ManagerPayroll.Domain\ManagerPayroll.Domain.csproj" />
+    <ProjectReference Include="..\..\ManagerPayroll.Contracts\ManagerPayroll.Contracts\ManagerPayroll.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Deals\Deals.Contracts\Deals.Contracts\Deals.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Accounting\Accounting.Contracts\Accounting.Contracts\Accounting.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Identity\Identity.Contracts\Identity.Contracts\Identity.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnitTests" />
+    <InternalsVisibleTo Include="IntegrationTests" />
+  </ItemGroup>
+
+</Project>

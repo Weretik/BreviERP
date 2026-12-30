@@ -9,6 +9,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Accounting.Infrastructure.Integrations.BankStatementFiles;
 using Accounting.Infrastructure.Integrations.FileStorage;
 using BuildingBlocks.Infrastructure.Database;
+using Accounting.Contracts.Expenses;
+using Accounting.Infrastructure.Contracts.Expenses;
 
 namespace Accounting.Infrastructure.DependencyInjection;
 
@@ -26,6 +28,7 @@ public static class AccountingInfrastructureExtensions
 
         // Contracts other modules use (ADR-0006).
         services.AddScoped<IFinancePaymentReader, FinancePaymentReader>();
+        services.AddScoped<IFinanceExpenseBook, FinanceExpenseBook>();
         services.AddSingleton<IBankStatementFileReader, BankStatementFileReader>();
 
         var files = configuration.GetSection(AccountingFilesOptions.Section).Get<AccountingFilesOptions>() ?? new();

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Api\BuildingBlocks.Api.csproj" />
+    <ProjectReference Include="..\..\ManagerPayroll.Application\ManagerPayroll.Application\ManagerPayroll.Application.csproj" />
+    <ProjectReference Include="..\..\ManagerPayroll.Infrastructure\ManagerPayroll.Infrastructure\ManagerPayroll.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

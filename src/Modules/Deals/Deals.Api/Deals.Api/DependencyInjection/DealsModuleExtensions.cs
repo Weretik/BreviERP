@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Validation;
 using Deals.Api.Endpoints.Deals;
+using Deals.Api.Endpoints.Sales;
 using Deals.Application;
 using Deals.Infrastructure.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -17,5 +18,6 @@ public static class DealsModuleExtensions
         return services;
     }
 
-    public static IEndpointRouteBuilder MapDealsEndpoints(this IEndpointRouteBuilder app) => app.MapDealEndpoints();
+    public static IEndpointRouteBuilder MapDealsEndpoints(this IEndpointRouteBuilder app) =>
+        app.MapDealEndpoints().MapSalesEndpoints();
 }

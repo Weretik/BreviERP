@@ -16,5 +16,5 @@ internal sealed class DealStaffLookup(IStaffDirectory staff) : IDealStaffLookup
             ? Member(account)
             : null;
 
-    private static DealStaffMember Member(StaffAccount account) => new(account.Id, account.DisplayName);
+    private static DealStaffMember Member(StaffAccount account) => new(account.Id, account.DisplayName, account.IsInAnyRole(StaffRoles.Manager));
 }

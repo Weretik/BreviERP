@@ -1,3 +1,5 @@
+using Deals.Application.Features.Deals.Shared;
+
 namespace Deals.Application.Features.Deals.Commands.Shared;
 
 /// <summary>
@@ -6,6 +8,13 @@ namespace Deals.Application.Features.Deals.Commands.Shared;
 /// </summary>
 public static class DealDraft
 {
+    /// <summary>
+    /// The opening date when the form sends none (DEAL-004 R-02): the prepayment day when it is marked for the first time,
+    /// else the saved date, else now.
+    /// </summary>
+    public static DateTimeOffset DefaultOpenedAt(DealInput input, Deal? deal, DateTimeOffset now) =>
+        input.PrepaidOn is { } prepaidOn && deal?.PrepaidOn is null ? DealPeriod.StartOf(prepaidOn) : deal?.OpenedAt ?? now;
+
     public static DomainResult<(DealDetails Details, IReadOnlyList<DealLineContent> Lines)> Build(DealInput input,
         DealCustomer customer, DealResponsible responsible, DateTimeOffset openedAt)
     {

@@ -12,5 +12,7 @@ public interface IDealStaffLookup
     Task<DealStaffMember?> FindActiveAsync(int userId, CancellationToken cancellationToken);
 }
 
-/// <summary>An employee a deal can be given to: the staff account id and the name shown.</summary>
-public sealed record DealStaffMember(int Id, string Name);
+/// <summary>
+/// An employee a deal can be given to: the staff account id, the name shown and whether it is a manager (DEAL-004 R-06).
+/// </summary>
+public sealed record DealStaffMember(int Id, string Name, bool IsManager = false);

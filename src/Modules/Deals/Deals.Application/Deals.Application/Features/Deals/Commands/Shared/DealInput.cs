@@ -5,7 +5,8 @@ namespace Deals.Application.Features.Deals.Commands.Shared;
 /// <paramref name="Total"/> counts only for a deal without lines; with lines the sum is theirs (DEAL-002 D3). No
 /// <paramref name="OpenedAt"/> means now (new) or the saved date (edit). <paramref name="ResponsibleUserId"/> is a Brevi
 /// employee (DEAL-003 D3); <paramref name="StageName"/> comes from «Етапи угод» (D2).
-/// <paramref name="LegalEntityId"/> is the client's legal entity the deal is with (CP-004 R-05).
+/// <paramref name="PrepaidOn"/> is «Дата передоплати» (DEAL-004); marked for the first time without an
+/// <paramref name="OpenedAt"/>, it is also the opening day. <paramref name="LegalEntityId"/> is the client's legal entity the deal is with (CP-004 R-05).
 /// </summary>
 public sealed record DealInput(
     string Title,
@@ -21,7 +22,8 @@ public sealed record DealInput(
     DateTimeOffset? OpenedAt,
     DateTimeOffset? ClosedAt,
     IReadOnlyList<DealLineInput> Lines,
-    Guid? LegalEntityId = null);
+    Guid? LegalEntityId = null,
+    DateOnly? PrepaidOn = null);
 
 /// <summary>A line typed in Brevi: its sum is quantity × price.</summary>
 public sealed record DealLineInput(string Title, string? Sku, decimal Quantity, decimal Price);

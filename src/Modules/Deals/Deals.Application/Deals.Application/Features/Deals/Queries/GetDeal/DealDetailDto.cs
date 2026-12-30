@@ -7,6 +7,7 @@ namespace Deals.Application.Features.Deals.Queries.GetDeal;
 /// <param name="ResponsibleUserId">The Brevi employee responsible; null for a KeepinCRM name that matched no one.</param>
 /// <param name="RetroBonus">Retro bonus in the deal's currency (DEAL-003 D1).</param>
 /// <param name="SalaryBase">The sum the manager's salary is counted from: <paramref name="Total"/> without the retro bonus.</param>
+/// <param name="PrepaidOn">«Дата передоплати» (DEAL-004); null when no prepayment is marked, so the deal is not a sale yet.</param>
 /// <param name="Version">Send it back with «Редагувати»; a stale one answers 409 (DEAL-002 R-03).</param>
 /// <param name="ChangedInBrevi">An imported deal changed in Brevi: KeepinCRM no longer refreshes it (DEAL-002 D4).</param>
 /// <param name="LegalEntityName">The client's legal entity the deal is with, as saved with the deal; null when not chosen (CP-004).</param>
@@ -36,4 +37,5 @@ public sealed record DealDetailDto(
     DateTimeOffset UpdatedAt,
     int Version,
     bool ChangedInBrevi,
-    IReadOnlyList<DealLineDto> Lines);
+    IReadOnlyList<DealLineDto> Lines,
+    DateOnly? PrepaidOn = null);

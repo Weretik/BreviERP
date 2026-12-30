@@ -24,4 +24,5 @@ public sealed record DealSummaryDto(
     string? Result,
     DateTimeOffset OpenedAt,
     DateTimeOffset? ClosedAt,
-    long? KeepinCrmAgreementId);
+    long? KeepinCrmAgreementId,
+    DateOnly? PrepaidOn = null);

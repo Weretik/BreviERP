@@ -31,6 +31,7 @@ Keep accepted decisions that change long-term boundaries, contracts, or approach
 | [0024](0024-ai-adapters-mcp-project-and-model-clients.md) | AI adapters have fixed places: MCP tools in an optional `<Module>.Mcp` project, model clients in Infrastructure behind a port; remote MCP clients sign in through OAuth 2.1 over ordinary sessions | Accepted |
 | [0026](0026-personal-access-tokens-for-the-cli.md) | Personal access tokens are a second sign-in scheme, for the admin CLI only | Accepted |
 | [0027](0027-shipping-module.md) | «Відправки» are a module of their own; Nova Poshta statuses are read by a background task, no broker | Accepted |
+| [0029](0029-manager-payroll-module.md) | «Зарплата менеджерів» is a module of its own; the expense of a payout goes through the outbox | Accepted |
 
 For a new decision, create `NNNN-short-name.md` and record:
 
@@ -48,7 +49,7 @@ Every backend keeps an accepted ADR for each area below. A full architecture aud
 
 | Area | ADR here |
 | --- | --- |
-| Architecture style and module boundaries, data ownership (schema per module) | 0001; new modules: 0022 (Deals), 0023 (Counterparties), 0025 (Telephony), 0027 (Shipping) |
+| Architecture style and module boundaries, data ownership (schema per module) | 0001; new modules: 0022 (Deals), 0023 (Counterparties), 0025 (Telephony), 0027 (Shipping), 0029 (ManagerPayroll) |
 | Communication between modules | 0006 (supersedes 0002), 0019, 0020 (ids referenced across modules) |
 | Use-case shape (CQRS, mediator, endpoints) | 0007 |
 | Errors and validation | 0008 |

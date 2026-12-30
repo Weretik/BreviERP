@@ -1,5 +1,6 @@
+using Deals.Domain.Sales;
 using Deals.Application.Abstractions.Counterparties;
-using Deals.Application.Features.Deals.Queries.Shared;
+using Deals.Application.Features.Deals.Shared;
 
 namespace Deals.Application.Features.Deals.Queries.GetCustomerDealTotals;
 
@@ -10,15 +11,12 @@ namespace Deals.Application.Features.Deals.Queries.GetCustomerDealTotals;
 public sealed class GetCustomerDealTotalsHandler(IDealsDbContext db, IDealCustomerLookup customers)
     : IQueryHandler<GetCustomerDealTotalsQuery, Result<CustomerDealTotalsDto>>
 {
-    public const string Currency = "UAH";
-    public const string Failed = "failed";
-
     public async ValueTask<Result<CustomerDealTotalsDto>> Handle(GetCustomerDealTotalsQuery query,
         CancellationToken cancellationToken)
     {
         var rows = (await DealCustomerFilter.OfAsync(db.Deals.AsNoTracking(), customers, query.CustomerId,
                 cancellationToken))
-            .Where(x => x.Total.Currency == Currency && x.Result != Failed);
+            .Where(x => x.Total.Currency == DealSaleRule.Currency && x.Result != DealSaleRule.Failed);
         var start = query.From is { } from ? DealPeriod.StartOf(from) : DateTimeOffset.MinValue;
         var sums = await rows.GroupBy(x => x.OpenedAt >= start)
             .Select(g => new { Counted = g.Key, Count = g.Count(), Amount = g.Sum(x => x.Total.Amount) })

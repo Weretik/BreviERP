@@ -16,6 +16,7 @@ using Reminders.Api.DependencyInjection;
 using Scheduling.Api.DependencyInjection;
 using Telephony.Api.DependencyInjection;
 using Shipping.Api.DependencyInjection;
+using ManagerPayroll.Api.DependencyInjection;
 using Warehouse.Api.DependencyInjection;
 
 
@@ -41,6 +42,7 @@ public static class ModuleRegistrationsExtensions
         services.AddDealsModule(configuration);
         services.AddTelephonyModule(configuration);
         services.AddShippingModule(configuration);
+        services.AddManagerPayrollModule(configuration);
         services.AddRemindersModule(configuration);
         services.AddSchedulingModule(configuration);
         services.AddMediaModule(configuration);
@@ -73,6 +75,7 @@ public static class ModuleRegistrationsExtensions
         app.MapDealsEndpoints();
         app.MapTelephonyEndpoints();
         app.MapShippingEndpoints();
+        app.MapManagerPayrollEndpoints();
         app.MapCatalogEndpoints();
         app.MapContentEndpoints();
 
