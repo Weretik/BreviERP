@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Correspondence.Domain\Correspondence.Domain\Correspondence.Domain.csproj" />
+    <ProjectReference Include="..\..\Correspondence.Contracts\Correspondence.Contracts\Correspondence.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\ActivityLog\ActivityLog.Contracts\ActivityLog.Contracts\ActivityLog.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

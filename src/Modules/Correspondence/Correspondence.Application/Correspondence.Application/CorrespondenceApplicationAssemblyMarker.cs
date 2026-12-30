@@ -1,0 +1,3 @@
+namespace Correspondence.Application;
+
+public sealed class CorrespondenceApplicationAssemblyMarker;
