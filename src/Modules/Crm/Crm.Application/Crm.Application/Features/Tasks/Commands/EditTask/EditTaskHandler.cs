@@ -24,7 +24,7 @@ public sealed class EditTaskHandler(ITaskStore store, ITaskStaffReader staff, IC
 
         var by = await staff.PersonAsync(command.Actor, cancellationToken);
         if (by is null) return Result.Forbidden(TaskMessages.ActorUnknown);
-        var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken);
+        var draft = await staff.ResolveAsync(customers, command.Input, cancellationToken, task);
         if (!draft.IsSuccess) return draft.Map(_ => default(TaskDetailResponse)!);
 
         var lead = await store.FindLeadAsync(command.Input.LeadId, cancellationToken);

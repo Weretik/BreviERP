@@ -196,6 +196,34 @@ public sealed class ManagerTaskPersistenceTests : CrmDatabaseFixture
     }
 
     [Test]
+    public async Task EditKeepsAnAssigneeWhoIsNotAManagerButNeverGivesTheTaskToOne()
+    {
+        TaskDetailResponse own;
+        await using (var db = Context())
+            own = (await new CreateOwnTaskHandler(db, _staff, _customers, _clock).Handle(new CreateOwnTaskCommand(1,
+                new CreateOwnTaskInput("Подзвонити", _clock.Now.AddHours(5), null)), default)).Value;
+
+        await using (var db = Context())
+        {
+            var edited = await new EditTaskHandler(db, _staff, _customers, _clock).Handle(new EditTaskCommand(Director,
+                own.Id, Input(1, own.Version, "Подзвонити: уточнити тираж", 29)), default);
+            Assert.That(edited.IsSuccess, Is.True, string.Join(",", edited.ValidationErrors.Select(x => x.ErrorMessage)));
+            Assert.That((edited.Value.Id, edited.Value.Title, edited.Value.DueAt),
+                Is.EqualTo((own.Id, "Подзвонити: уточнити тираж", _clock.Now.AddHours(29))));
+            Assert.That(edited.Value.Assignee, Is.EqualTo(own.Assignee));
+            Assert.That(edited.Value.History.Select(x => x.Kind), Does.Not.Contain("Reassigned"));
+        }
+
+        var olhas = await Create(Input(17));
+        await using (var db = Context())
+        {
+            var toDirector = await new EditTaskHandler(db, _staff, _customers, _clock)
+                .Handle(new EditTaskCommand(Director, olhas.Id, Input(1, olhas.Version)), default);
+            Assert.That(toDirector.Status, Is.EqualTo(ResultStatus.Invalid));
+        }
+    }
+
+    [Test]
     public async Task StepsUrgencyAndDelete()
     {
         var task = await Create(Input(steps: [new("Крок", false)]));

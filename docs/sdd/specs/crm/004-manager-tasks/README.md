@@ -15,7 +15,7 @@ Tasks are work of the «Менеджер сервісу» block and may point to
 - **R-01:** Director and Admin (the Director also holds Admin) see all tasks. A Manager sees only tasks given to them; a foreign task is «not found».
 - **R-02:** Only Director and Admin create, edit, give to another manager, mark urgent and delete tasks.
 - **R-03:** A task has: what to do (required, up to 200), description (up to 4000), manager (required), due date and time (required), «Терміново» yes/no, an optional active Crm client, and up to 30 steps (up to 300 each). The number «ЗД-0142» is the id with a prefix.
-- **R-04:** A task can be given only to an active (not blocked) user with the Manager role.
+- **R-04:** A task can be given only to an active (not blocked) user with the Manager role. An edit that leaves the assignee as it is always keeps them, also a director with an own task or a manager blocked since (правка 74, 2026-12-30).
 - **R-05:** Status is what the manager did: `New`, `InProgress` or `Done`. «Прострочено» and «Терміново» are not statuses.
 - **R-06:** Lane (kanban column): `Done` when done; otherwise `Overdue` when the due time has passed; otherwise `Urgent` when marked urgent; otherwise `Active` («У роботі»). An urgent task past its due time is overdue (owner's question 2026-11-04, proposed default). The board shows every open task and the tasks done in the chosen period (`period`: «Цей тиждень» from Monday in Kyiv by default, «Минулий тиждень», 30, 90 or 365 days, or all), newest added first in every column (client corrections round 2, items 10 and 11, 2026-11-08).
 - **R-07:** The manager (or Director/Admin) changes the status. `Done` stores the completion time; leaving `Done` clears it. Setting the same status changes nothing.
