@@ -20,4 +20,5 @@ public static class CustomerChangeActions
     public const string AliasAdded = "AliasAdded";
     public const string AliasChanged = "AliasChanged";
     public const string AliasRemoved = "AliasRemoved";
+    public const string LeadAccepted = "LeadAccepted";
 }

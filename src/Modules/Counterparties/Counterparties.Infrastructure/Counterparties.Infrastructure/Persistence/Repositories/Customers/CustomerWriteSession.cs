@@ -1,6 +1,7 @@
 using Counterparties.Infrastructure.Persistence;
 using Counterparties.Domain.Customers;
 using Counterparties.Domain.Customers.Contacts;
+using Counterparties.Domain.Customers.Leads;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -29,14 +30,29 @@ internal sealed class CustomerWriteSession(CounterpartiesDbContext db) : ICustom
 
     public async Task<string?> FindTaxCodeHolderAsync(string taxCode, Guid exceptPublicId, CancellationToken cancellationToken)
     {
-        var key = BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes($"counterparties:tax-code:{taxCode}")));
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+        await LockAsync($"counterparties:tax-code:{taxCode}", cancellationToken);
         return await db.Customers.AsNoTracking()
             .Where(x => x.MergedIntoId == null && x.PublicId != exceptPublicId && x.LegalEntities.Any(e => e.TaxCode == taxCode))
             .OrderBy(x => x.Id).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<Customer?> FindLeadHolderAsync(string leadId, CancellationToken cancellationToken)
+    {
+        await LockAsync($"counterparties:lead:{leadId}", cancellationToken);
+        var holder = await db.Customers.AsNoTracking()
+            .Where(x => x.ExternalIdentities.Any(i => i.Source == LeadOrigin.Source && i.Type == LeadOrigin.Type && i.ExternalId == leadId))
+            .Select(x => (Guid?)x.PublicId).SingleOrDefaultAsync(cancellationToken);
+        return holder is { } publicId ? await LoadAsync(publicId, cancellationToken) : null;
+    }
+
     public void Add(Customer customer) => db.Customers.Add(customer);
+
+    /// <summary>Holds <paramref name="name"/> until the transaction ends.</summary>
+    private async Task LockAsync(string name, CancellationToken cancellationToken)
+    {
+        var key = BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+    }
 
     public async Task FlushAsync(CancellationToken cancellationToken)
     {
