@@ -92,6 +92,8 @@ This is an index of project decisions and delivery; the [implemented feature map
 | Deals | [001 «Угоди»: deals kept in Brevi, filled from KeepinCRM](deals/001-deals-from-keepincrm/README.md) | backend implemented 2026-12-09 |
 | Deals | [002 «Угоди»: create and edit deals in Brevi](deals/002-deal-create-edit/README.md) | implemented 2026-12-13 |
 | Deals | [003 «Угоди»: retro bonus, stage list, responsible employee, delete](deals/003-deal-retro-bonus-stages-staff-delete/README.md) | implemented 2026-12-14 |
+| Deals | [004 Prepayment day and «Продажі за місяць»](deals/004-deal-prepayment-month-sales/README.md) | implemented 2026-12-30 |
+| ManagerPayroll | [001 «Зарплата менеджерів»](manager-payroll/001-manager-payroll/README.md) | implemented 2026-12-30 |
 | Scheduling | [001 «Фонові задачі»: one scheduler, schedules in the database](scheduling/001-background-tasks/README.md) | in progress 2026-11-14 |
 | Identity | [001 Cookie sign-in like Kedr](identity/001-cookie-sign-in/README.md) | implemented 2026-11-03; not deployed |
 | Identity | [002 «Права доступу» (ACC-001)](identity/002-access-rights/README.md) | implemented 2026-11-08 |

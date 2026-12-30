@@ -34,6 +34,7 @@ public static class AccessCatalog
     public const string Correspondence = "correspondence";
     public const string UnsortedLetters = "unsorted-letters";
     public const string Shipments = "shipments";
+    public const string ManagerPayroll = "manager-payroll";
     public const string ProductionOrders = "production-orders";
     public const string FabricStock = "fabric-stock";
     public const string FabricPlanFact = "fabric-plan-fact";
@@ -162,6 +163,11 @@ public static class AccessCatalog
             Labels: new(View: "Бачить адреси і відправки клієнта, оновлює статус ТТН",
                 Create: "Додавати адреси і ТТН", Edit: "Змінювати адреси і ТТН, вибирати основну адресу",
                 Delete: "Видаляти адреси і ТТН")),
+        // MPAY-001 R-11: the managers' salary; only the director by default (owner 2026-12-28), so no role gets it until
+        // someone hands it out.
+        new(ManagerPayroll, Service, "Зарплата менеджерів", All, Grant(),
+            Labels: new(View: "Бачить зарплату менеджерів", Create: "Відмічати виплати", Edit: "Змінювати дні і ставки",
+                Delete: "Скасовувати виплати")),
 
         new(ProductionOrders, Workshop, "Виробничі завдання", All,
             Grant((RoleNames.Admin, All), (RoleNames.Manager, All), (RoleNames.WorkshopChief, All)),

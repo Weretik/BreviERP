@@ -15238,7 +15238,7 @@
           "Deals"
         ],
         "summary": "Create a deal",
-        "description": "Page access:deals, action create. A deal of an active client of «Клієнти» (customerId required; 404 when there is no such active client). Lines are priced quantity × price; with lines the deal's total is their sum, without lines the typed total. No openedAt means now. `requestId` is new for every form: a repeat returns the first deal (200), the same id with other data answers 409. DEAL-003: responsibleUserId is an active Manager or Admin (404 otherwise), stageName one of «Етапи угод» (400 otherwise), retroBonus from 0 to the total (400 otherwise).",
+        "description": "Page access:deals, action create. A deal of an active client of «Клієнти» (customerId required; 404 when there is no such active client). Lines are priced quantity × price; with lines the deal's total is their sum, without lines the typed total. No openedAt means now. `requestId` is new for every form: a repeat returns the first deal (200), the same id with other data answers 409. DEAL-003: responsibleUserId is an active Manager or Admin (404 otherwise), stageName one of «Етапи угод» (400 otherwise), retroBonus from 0 to the total (400 otherwise). DEAL-004: prepaidOn is the prepayment day, not after today; without openedAt it is also the opening day.",
         "operationId": "createDeal",
         "requestBody": {
           "content": {
@@ -15383,7 +15383,7 @@
           "Deals"
         ],
         "summary": "Edit a deal",
-        "description": "Page access:deals, action edit. Replaces every field and the lines; sums as on create. A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client cannot lose it; an imported deal whose client was never found may stay unlinked. The first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it. DEAL-003: a newly chosen responsibleUserId must be an active Manager or Admin (the same one stays even if blocked; none keeps an imported name never linked); a new stageName must be one of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total.",
+        "description": "Page access:deals, action edit. Replaces every field and the lines; sums as on create. A stale version answers 409 «Угоду вже змінив хтось інший…»; nothing different writes nothing. A newly chosen client must be active (404 otherwise); a deal linked to a client cannot lose it; an imported deal whose client was never found may stay unlinked. The first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it. DEAL-003: a newly chosen responsibleUserId must be an active Manager or Admin (the same one stays even if blocked; none keeps an imported name never linked); a new stageName must be one of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total. DEAL-004: prepaidOn (null clears it) is not after today; marked for the first time without openedAt, it also becomes the opening day.",
         "operationId": "editDeal",
         "parameters": [
           {
@@ -15652,6 +15652,48 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deals/sales": {
+      "get": {
+        "tags": [
+          "Deals"
+        ],
+        "summary": "Sales of a month by manager",
+        "description": "Page access:deals. month is yyyy-MM. A sale is a deal with a prepayment day, not failed, in UAH; it belongs to the Kyiv month of its opening date and counts with its sum without the retro bonus. Answers the managers' figures and the sales of the month and the twelve months of its year. Every manager's sales are shown to everyone with the page.",
+        "operationId": "getMonthSales",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthSalesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17418,6 +17460,314 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ShippingStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/rates": {
+      "get": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Managers' rates with the month each starts in",
+        "description": "Page access:manager-payroll. Newest first; an empty list means the default 4 % and 2000 UAH.",
+        "operationId": "getManagerPayrollRates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagerPayrollRatesDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Set the managers' rates from a month on",
+        "description": "Page access:manager-payroll, action Edit. The rates are the same for every manager and apply from the month until later ones; paid salaries keep theirs. The same rates again change nothing.",
+        "operationId": "setManagerPayrollRates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetManagerPayrollRatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/payouts/{id}": {
+      "delete": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Cancel a paid salary",
+        "description": "Page access:manager-payroll, action Delete. The month of the manager is counted live again and the expense in «Бухгалтерія» is voided. An already cancelled payout answers 204.",
+        "operationId": "cancelManagerPayout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/{month}/payouts": {
+      "post": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Mark a manager's salary of a month as paid",
+        "description": "Page access:manager-payroll, action Create. Freezes the salary with its deals and writes one expense in «Бухгалтерія». A repeat with the same requestId changes nothing; 409 when the manager is paid already, the sum changed or the requestId came with other data.",
+        "operationId": "createManagerPayout",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateManagerPayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/payout-options": {
+      "get": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Accounts and expense categories for a payout",
+        "description": "Page access:manager-payroll, action Create. Active UAH accounts and expense categories of «Бухгалтерія» the expense of a paid salary may use.",
+        "operationId": "getManagerPayoutOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutChoices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/{month}": {
+      "get": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Managers' salary of a month with the deals it is counted from",
+        "description": "Page access:manager-payroll. month is yyyy-MM. The commission is a percent of each sale of the month (a deal with a prepayment, by its opening date) without the retro bonus, the fixed part follows the days worked. A paid manager is shown as paid. leftOut lists the other deals of the month with the reason.",
+        "operationId": "getManagerPayrollMonth",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerPayrollMonthDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manager-payroll/{month}/days": {
+      "put": {
+        "tags": [
+          "ManagerPayroll"
+        ],
+        "summary": "Set the working days of a month and the days managers worked",
+        "description": "Page access:manager-payroll, action Edit. The fixed part is paid by days worked of working days. 409 for a manager already paid for the month. The same days again change nothing.",
+        "operationId": "setManagerPayrollDays",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetManagerPayrollDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -24175,6 +24525,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "prepaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -24576,6 +24933,43 @@
           },
           "takeForMe": {
             "type": "boolean"
+          }
+        }
+      },
+      "CreateManagerPayoutRequest": {
+        "required": [
+          "requestId",
+          "userId",
+          "accountId",
+          "categoryId",
+          "paidOn",
+          "expectedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedAmount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -26475,7 +26869,8 @@
           "updatedAt",
           "version",
           "changedInBrevi",
-          "lines"
+          "lines",
+          "prepaidOn"
         ],
         "type": "object",
         "properties": {
@@ -26615,6 +27010,13 @@
             "items": {
               "$ref": "#/components/schemas/DealLineDto"
             }
+          },
+          "prepaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -26748,6 +27150,66 @@
           }
         }
       },
+      "DealSaleDto": {
+        "required": [
+          "id",
+          "openedOn",
+          "title",
+          "customerId",
+          "customerName",
+          "responsibleUserId",
+          "responsibleName",
+          "stageName",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "responsibleName": {
+            "type": "string"
+          },
+          "stageName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "DealsPageDto": {
         "required": [
           "items",
@@ -26817,7 +27279,8 @@
           "result",
           "openedAt",
           "closedAt",
-          "keepinCrmAgreementId"
+          "keepinCrmAgreementId",
+          "prepaidOn"
         ],
         "type": "object",
         "properties": {
@@ -26917,6 +27380,13 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "prepaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -27120,6 +27590,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "prepaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -36063,6 +36540,68 @@
           "LegacyArchive"
         ]
       },
+      "LeftOutDealDto": {
+        "required": [
+          "dealId",
+          "title",
+          "customerName",
+          "managerName",
+          "openedOn",
+          "prepaidOn",
+          "base",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "managerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "prepaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/LeftOutReason"
+          }
+        }
+      },
+      "LeftOutReason": {
+        "enum": [
+          "NoPrepayment",
+          "Failed",
+          "Currency",
+          "NoManager",
+          "AlreadyPaid",
+          "AfterPayout"
+        ]
+      },
       "LegacyArchivedQuotesResponse": {
         "required": [
           "count"
@@ -36596,6 +37135,186 @@
           }
         }
       },
+      "ManagerPayrollMonthDto": {
+        "required": [
+          "month",
+          "workDays",
+          "commissionPercent",
+          "fixedAmount",
+          "accrued",
+          "paid",
+          "toPay",
+          "managers",
+          "leftOut"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "workDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "accrued": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "toPay": {
+            "type": "number",
+            "format": "double"
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagerSalaryDto"
+            }
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeftOutDealDto"
+            }
+          }
+        }
+      },
+      "ManagerPayrollRatesDto": {
+        "required": [
+          "fromMonth",
+          "commissionPercent",
+          "fixedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "fromMonth": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ManagerSalaryDto": {
+        "required": [
+          "userId",
+          "name",
+          "workDays",
+          "workedDays",
+          "commissionPercent",
+          "fixedAmount",
+          "salesTotal",
+          "retroBonusTotal",
+          "base",
+          "commission",
+          "fixedPart",
+          "accrued",
+          "payout",
+          "deals"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "salesTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "retroBonusTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "commission": {
+            "type": "number",
+            "format": "double"
+          },
+          "fixedPart": {
+            "type": "number",
+            "format": "double"
+          },
+          "accrued": {
+            "type": "number",
+            "format": "double"
+          },
+          "payout": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SalaryPayoutDto"
+              }
+            ]
+          },
+          "deals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryDealDto"
+            }
+          }
+        }
+      },
+      "ManagerWorkedDaysRequest": {
+        "required": [
+          "userId",
+          "workedDays"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "MarkTaskStepRequest": {
         "required": [
           "version",
@@ -37002,6 +37721,53 @@
           },
           "unit": {
             "type": "string"
+          }
+        }
+      },
+      "MonthSalesDto": {
+        "required": [
+          "month",
+          "total",
+          "count",
+          "withoutPrepayment",
+          "managers",
+          "months",
+          "deals"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withoutPrepayment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesManagerDto"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesMonthDto"
+            }
+          },
+          "deals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealSaleDto"
+            }
           }
         }
       },
@@ -38174,6 +38940,83 @@
             ]
           }
         }
+      },
+      "PayoutAccountDto": {
+        "required": [
+          "id",
+          "name",
+          "openingDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "PayoutCategoryDto": {
+        "required": [
+          "id",
+          "name",
+          "parentName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PayoutChoices": {
+        "required": [
+          "earliestDate",
+          "accounts",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "earliestDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutAccountDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutCategoryDto"
+            }
+          }
+        }
+      },
+      "PayoutExpenseState": {
+        "enum": [
+          "Pending",
+          "Recorded",
+          "Voided"
+        ]
       },
       "PayrollAdjustmentResponse": {
         "required": [
@@ -49674,6 +50517,176 @@
           }
         }
       },
+      "SalaryDealDto": {
+        "required": [
+          "dealId",
+          "title",
+          "customerName",
+          "openedOn",
+          "prepaidOn",
+          "total",
+          "retroBonus",
+          "base",
+          "accrual"
+        ],
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "prepaidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "retroBonus": {
+            "type": "number",
+            "format": "double"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "accrual": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SalaryPayoutDto": {
+        "required": [
+          "id",
+          "paidOn",
+          "paidAt",
+          "paidBy",
+          "amount",
+          "expense"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidBy": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "expense": {
+            "$ref": "#/components/schemas/PayoutExpenseState"
+          }
+        }
+      },
+      "SalesManagerDto": {
+        "required": [
+          "userId",
+          "name",
+          "total",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SalesMonthDto": {
+        "required": [
+          "month",
+          "total",
+          "count",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPartDto"
+            }
+          }
+        }
+      },
+      "SalesPartDto": {
+        "required": [
+          "userId",
+          "total",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SaveContentArticleRequest": {
         "required": [
           "revision",
@@ -51019,6 +52032,46 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SetManagerPayrollDaysRequest": {
+        "required": [
+          "workDays",
+          "managers"
+        ],
+        "type": "object",
+        "properties": {
+          "workDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagerWorkedDaysRequest"
+            }
+          }
+        }
+      },
+      "SetManagerPayrollRatesRequest": {
+        "required": [
+          "fromMonth",
+          "commissionPercent",
+          "fixedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "fromMonth": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -58090,6 +59143,9 @@
     },
     {
       "name": "Shipping"
+    },
+    {
+      "name": "ManagerPayroll"
     },
     {
       "name": "ProductOverview"

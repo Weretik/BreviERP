@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using Deals.Application.Abstractions;
 using Deals.Domain.Deals;
 using Deals.Domain.Deals.KeepinCrm;

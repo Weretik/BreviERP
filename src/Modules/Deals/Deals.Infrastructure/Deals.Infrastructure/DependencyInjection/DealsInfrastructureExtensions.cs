@@ -13,6 +13,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Deals.Contracts.Sales;
+using Deals.Infrastructure.Contracts.Sales;
+
 namespace Deals.Infrastructure.DependencyInjection;
 
 public static class DealsInfrastructureExtensions
@@ -30,6 +33,7 @@ public static class DealsInfrastructureExtensions
         services.AddScoped<IDealCustomerLookup, DealCustomerLookup>();
         services.AddScoped<IDealStaffLookup, DealStaffLookup>();
         services.AddScoped<ICustomerDealTotals, CustomerDealTotalsReader>(); // port of Accounting (ADR-0019)
+        services.AddScoped<IDealSalesReader, DealSalesReader>(); // contract for the managers' salary
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddDealsKeepinCrmImport(configuration);

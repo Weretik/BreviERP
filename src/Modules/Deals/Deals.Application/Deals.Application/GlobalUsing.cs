@@ -8,6 +8,7 @@ global using Mediator;
 global using FluentValidation;
 global using Ardalis.Result;
 global using BuildingBlocks.Application;
+global using BuildingBlocks.Domain.Identifiers.Orders;
 global using BuildingBlocks.Domain.Results;
 global using Deals.Application.Abstractions;
 global using Deals.Domain.Deals;

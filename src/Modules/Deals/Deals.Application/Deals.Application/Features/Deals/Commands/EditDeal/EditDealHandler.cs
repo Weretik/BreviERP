@@ -3,6 +3,7 @@ using Deals.Application.Abstractions.Counterparties;
 using Deals.Application.Abstractions.Identity;
 using Deals.Application.Features.Deals.Commands.Shared;
 using Deals.Application.Features.Deals.Queries.GetDeal;
+using Deals.Application.Features.Deals.Shared;
 
 namespace Deals.Application.Features.Deals.Commands.EditDeal;
 
@@ -30,12 +31,15 @@ public sealed class EditDealHandler(IDealRepository deals, IDealsDbContext db, I
         if (responsible.IsFailure) return responsible.Error!.ToResult<DealDetailDto>();
 
         var now = time.GetUtcNow();
-        var draft = DealDraft.Build(command.Input, client.Value, responsible.Value, deal.OpenedAt);
+        var draft = DealDraft.Build(command.Input, client.Value, responsible.Value,
+            DealDraft.DefaultOpenedAt(command.Input, deal, now));
         if (draft.IsFailure) return draft.Error!.ToResult<DealDetailDto>();
         var edited = deal.Edit(draft.Value.Details, draft.Value.Lines, now);
         if (edited.IsFailure) return edited.Error!.ToResult<DealDetailDto>();
+        var prepaid = deal.MarkPrepaid(command.Input.PrepaidOn, DealPeriod.DayOf(now), now);
+        if (prepaid.IsFailure) return prepaid.Error!.ToResult<DealDetailDto>();
 
-        if (edited.Value)
+        if (edited.Value || prepaid.Value)
         {
             try
             {

@@ -16,7 +16,8 @@ internal static class CreateDealEndpoint
                              "total. No openedAt means now. `requestId` is new for every form: a repeat returns the " +
                              "first deal (200), the same id with other data answers 409. DEAL-003: responsibleUserId is an " +
                              "active Manager or Admin (404 otherwise), stageName one of «Етапи угод» (400 otherwise), " +
-                             "retroBonus from 0 to the total (400 otherwise).")
+                             "retroBonus from 0 to the total (400 otherwise). DEAL-004: prepaidOn is the prepayment day, not " +
+                             "after today; without openedAt it is also the opening day.")
             .Produces<DealDetailDto>(StatusCodes.Status201Created)
             .Produces<DealDetailDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)

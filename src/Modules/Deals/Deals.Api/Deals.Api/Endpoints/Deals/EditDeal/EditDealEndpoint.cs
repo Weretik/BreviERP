@@ -17,7 +17,9 @@ internal static class EditDealEndpoint
                              "first change of an imported deal stops «Оновити з KeepinCRM» from overwriting it. DEAL-003: " +
                              "a newly chosen responsibleUserId must be an active Manager or Admin (the same one stays " +
                              "even if blocked; none keeps an imported name never linked); a new stageName must be one " +
-                             "of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total.")
+                             "of «Етапи угод», the deal's own stage may stay; retroBonus from 0 to the total. DEAL-004: " +
+                             "prepaidOn (null clears it) is not after today; marked for the first time without " +
+                             "openedAt, it also becomes the opening day.")
             .Produces<DealDetailDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

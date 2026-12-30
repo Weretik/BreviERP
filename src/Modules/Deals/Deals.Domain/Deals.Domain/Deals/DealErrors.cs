@@ -45,6 +45,9 @@ public static class DealErrors
     public static Error ClosedBeforeOpened { get; } = Error.Validation("Deals.Deal.ClosedAt.BeforeOpened",
         "Дата закриття угоди не може бути раніше дати відкриття.", "closedAt");
 
+    public static Error PrepaidInFuture { get; } = Error.Validation("Deals.Deal.PrepaidOn.InFuture",
+        "Дата передоплати не може бути в майбутньому.", "prepaidOn");
+
     public static Error Stale { get; } =
         Error.Conflict("Deals.Deal.Stale", "Угоду вже змінив хтось інший. Оновіть сторінку.");
 

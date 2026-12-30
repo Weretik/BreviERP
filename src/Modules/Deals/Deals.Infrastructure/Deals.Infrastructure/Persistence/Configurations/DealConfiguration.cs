@@ -47,6 +47,9 @@ public sealed class DealConfiguration : IEntityTypeConfiguration<Deal>
         builder.HasIndex(x => new { x.StageName, x.OpenedAt }).IsDescending(false, true);
         builder.HasIndex(x => new { x.CustomerPublicId, x.OpenedAt }).IsDescending(false, true);
         builder.HasIndex(x => x.ResponsibleUserId);
+        // DEAL-004: the sales of a year read only prepaid deals.
+        builder.HasIndex(x => x.OpenedAt).HasDatabaseName("IX_Deals_OpenedAt_Prepaid")
+            .HasFilter("\"PrepaidOn\" IS NOT NULL");
         // Database rules 2.1: every word of the search on the trigram-indexed title, client and legal entity.
         builder.HasSearchText(nameof(Deal.Title), nameof(Deal.CustomerName), nameof(Deal.LegalEntityName),
             nameof(Deal.LegalEntityTaxCode));

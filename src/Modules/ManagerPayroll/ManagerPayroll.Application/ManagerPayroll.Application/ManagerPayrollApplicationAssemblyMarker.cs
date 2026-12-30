@@ -1,0 +1,3 @@
+namespace ManagerPayroll.Application;
+
+public sealed class ManagerPayrollApplicationAssemblyMarker;

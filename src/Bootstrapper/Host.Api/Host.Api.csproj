@@ -86,6 +86,9 @@
       <ProjectReference Include="..\..\Modules\Shipping\Shipping.Api\Shipping.Api\Shipping.Api.csproj" />
       <ProjectReference Include="..\..\Modules\Shipping\Shipping.Application\Shipping.Application\Shipping.Application.csproj" />
       <ProjectReference Include="..\..\Modules\Shipping\Shipping.Infrastructure\Shipping.Infrastructure\Shipping.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Modules\ManagerPayroll\ManagerPayroll.Api\ManagerPayroll.Api\ManagerPayroll.Api.csproj" />
+      <ProjectReference Include="..\..\Modules\ManagerPayroll\ManagerPayroll.Application\ManagerPayroll.Application\ManagerPayroll.Application.csproj" />
+      <ProjectReference Include="..\..\Modules\ManagerPayroll\ManagerPayroll.Infrastructure\ManagerPayroll.Infrastructure\ManagerPayroll.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

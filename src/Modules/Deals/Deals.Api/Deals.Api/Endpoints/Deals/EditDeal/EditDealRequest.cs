@@ -18,8 +18,9 @@ public sealed record EditDealRequest(
     DateTimeOffset? OpenedAt,
     DateTimeOffset? ClosedAt,
     IReadOnlyList<DealLineInput> Lines,
-    Guid? LegalEntityId = null)
+    Guid? LegalEntityId = null,
+    DateOnly? PrepaidOn = null)
 {
     public DealInput ToInput() => new(Title, CustomerId, ResponsibleUserId, FunnelName, StageName, Total, Currency,
-        RetroBonus, Comment, Result, OpenedAt, ClosedAt, Lines, LegalEntityId);
+        RetroBonus, Comment, Result, OpenedAt, ClosedAt, Lines, LegalEntityId, PrepaidOn);
 }

@@ -4,6 +4,7 @@ using Deals.Infrastructure.DependencyInjection;
 using Correspondence.Infrastructure.DependencyInjection;
 using Telephony.Infrastructure.DependencyInjection;
 using Shipping.Infrastructure.DependencyInjection;
+using ManagerPayroll.Infrastructure.DependencyInjection;
 using Accounting.Infrastructure.DependencyInjection;
 using Catalog.Infrastructure.DependencyInjection;
 using Identity.Infrastructure.DependencyInjection;
@@ -49,6 +50,7 @@ public static class SeedHostServicesExtensions
                 typeof(Telephony.Application.TelephonyApplicationAssemblyMarker).Assembly,
                 typeof(Correspondence.Application.CorrespondenceApplicationAssemblyMarker).Assembly,
                 typeof(Shipping.Application.ShippingApplicationAssemblyMarker).Assembly,
+                typeof(ManagerPayroll.Application.ManagerPayrollApplicationAssemblyMarker).Assembly,
                 typeof(Reference.Application.ReferenceApplicationAssemblyMarker).Assembly,
                 typeof(Reminders.Application.RemindersApplicationAssemblyMarker).Assembly,
                 typeof(Scheduling.Application.SchedulingApplicationAssemblyMarker).Assembly,
@@ -83,6 +85,7 @@ public static class SeedHostServicesExtensions
         // «Листування» (MAIL-001): migrations, and the task «Листування Gmail» of the background tasks job.
         services.AddCorrespondenceInfrastructure(configuration);
         services.AddShippingInfrastructure(configuration);
+        services.AddManagerPayrollInfrastructure(configuration);
         services.AddRemindersInfrastructure(configuration);
         services.AddSchedulingInfrastructure(configuration);
         services.AddMediaInfrastructure(configuration);

@@ -19,6 +19,7 @@ public sealed class DealsContractTests
     [TestCase("deleteDeal", "DELETE", "delete")]
     [TestCase("getDealLinks", "GET", null)]
     [TestCase("saveDealStages", "PUT", "edit")]
+    [TestCase("getMonthSales", "GET", null)]
     public void Operation_needs_the_deals_page(string operation, string method, string? action)
     {
         var endpoint = MappedEndpoints.Named(app => app.MapDealsEndpoints(), operation);

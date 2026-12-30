@@ -48,7 +48,7 @@ Layers: Accounting.Api, Accounting.Application, Accounting.Contracts, Accounting
 
 Aggregates (root → children): `AuditEntry`; `BankStatement` → `BankStatementLine`; `FinanceAccount`; `FinanceAttachment`; `FinanceCategory`; `FinanceCounterparty`; `FinanceTransaction`; `FinanceTransfer`.
 
-Uses the `Contracts` of: Counterparties. `Accounting.Contracts` offers: `IFinancePaymentReader`; it declares the port `Receivables/ICustomerDealTotals`, implemented by Deals ([REC-001](../../specs/accounting/002-customer-receivables-start/README.md)).
+Uses the `Contracts` of: Counterparties. `Accounting.Contracts` offers: `IFinancePaymentReader`, `Expenses/IFinanceExpenseBook` (one expense per request id of another module, used by ManagerPayroll); it declares the port `Receivables/ICustomerDealTotals`, implemented by Deals ([REC-001](../../specs/accounting/002-customer-receivables-start/README.md)).
 
 Owns «Бухгалтерія» in schema `accounting` with its own migration history: accounts and cash desks, income and expense categories and one change log (stage 1); operations, transfers, counterparties, attachments, bank import and reports follow by stage. Admin APIs live under `/api/accounting` for the Director only. Counterparties clients and suppliers are referenced by id without a database link ([ACC-001](../../specs/accounting/001-finance/README.md)).
 
@@ -78,7 +78,7 @@ Layers: Deals.Api, Deals.Application, Deals.Contracts, Deals.Domain, Deals.Infra
 
 Aggregates (root → children): `Deal` → `DealLine`; `DealStage`.
 
-Uses the `Contracts` of: Identity (`IStaffDirectory`, the active Managers and Admins a deal may be given to, adapter `Infrastructure/Adapters/Identity`); Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; `ICustomerLegalEntityDirectory.FindAsync` for its legal entity; adapters `Infrastructure/Adapters/Counterparties`). Accounting (implements its port `Receivables/ICustomerDealTotals`: the deal sums of a client's «Взаєморозрахунки», adapter `Infrastructure/Adapters/Accounting`, [REC-001](../../specs/accounting/002-customer-receivables-start/README.md)). `Deals.Contracts` offers the port `Links/IDealLinkCounter`: a module that links records to a deal implements it, and «Видалити» warns about them ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)); none implements it yet.
+Uses the `Contracts` of: Identity (`IStaffDirectory`, the active Managers and Admins a deal may be given to, adapter `Infrastructure/Adapters/Identity`); Counterparties (`ICustomerDirectory.FindByKeepinIdsAsync`, one batch per import, to link a deal to its client; `ICustomerDirectory.FindActiveAsync` for the client a new or edited deal picks; `ICustomerLegalEntityDirectory.FindAsync` for its legal entity; adapters `Infrastructure/Adapters/Counterparties`). Accounting (implements its port `Receivables/ICustomerDealTotals`: the deal sums of a client's «Взаєморозрахунки», adapter `Infrastructure/Adapters/Accounting`, [REC-001](../../specs/accounting/002-customer-receivables-start/README.md)). `Deals.Contracts` offers `Sales/IDealSalesReader` (the deals of a month by the rule of «Продажі за місяць», used by ManagerPayroll, [DEAL-004](../../specs/deals/004-deal-prepayment-month-sales/README.md)) and the port `Links/IDealLinkCounter`: a module that links records to a deal implements it, and «Видалити» warns about them ([DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md)); none implements it yet.
 
 Owns «Угоди» in schema `deals`: what was sold or discussed with a client, its stage, funnel, responsible, total, result and lines, kept in Brevi after KeepinCRM is switched off. Made, edited and deleted in Brevi ([DEAL-002](../../specs/deals/002-deal-create-edit/README.md), [DEAL-003](../../specs/deals/003-deal-retro-bonus-stages-staff-delete/README.md): retro bonus, «Етапи угод», responsible employee, delete); also filled by the temporary import `POST /api/deals/keepincrm-import` (anti-corruption layer `Infrastructure/Integrations/KeepinCrm`, removable with the import). Admin APIs live under `/api/deals`, page `access:deals` ([DEAL-001](../../specs/deals/001-deals-from-keepincrm/README.md), [ADR-0022](../decisions/0022-deals-module.md)).
 
@@ -111,6 +111,16 @@ Aggregates (root → children): `AddressBook` → `DeliveryAddress`; `Shipment`;
 Uses the `Contracts` of: Counterparties (`ICustomerDirectory.FindInternalIdAsync` and `FindActiveAsync`, the client of the card tab; `FindLinkKeysAsync`, merged cards; `ICustomerLegalEntityDirectory.FindAsync`, the receiving legal entity; adapter `Infrastructure/Adapters/Counterparties`), ActivityLog (`IActivityDescriber` of addresses and shipments). Implements the Counterparties port `ICustomerUsageSource` (clients with addresses or shipments). `Shipping.Contracts` offers nothing yet.
 
 Owns «Відправки» in schema `shipping`: the client's delivery addresses (one default), Nova Poshta waybills with a copy of the address and their status, the last run of the background task «Статуси Нової пошти», and its outbox. Nova Poshta API 2.0 (read only) behind `Infrastructure/Integrations/NovaPoshta`; statuses are off without the secret `nova-poshta-api-key`. Admin APIs live under `/api/shipping`, pages `access:shipments` and `access:nova-poshta-settings` ([SHP-001](../../specs/shipping/001-customer-shipments/README.md), [ADR-0027](../decisions/0027-shipping-module.md)).
+
+## ManagerPayroll
+
+Layers: ManagerPayroll.Api, ManagerPayroll.Application, ManagerPayroll.Contracts, ManagerPayroll.Domain, ManagerPayroll.Infrastructure.
+
+Aggregates (root → children): `PayrollMonth` → `ManagerSalary` → `SalaryPayout` → `PayoutDeal`; `PayrollRate`.
+
+Uses the `Contracts` of: Deals (`IDealSalesReader`, the deals of a month and why one does not count), Identity (`IStaffDirectory`, employees with the role Manager), Accounting (`IFinanceExpenseBook`, the expense of a payout) from `Infrastructure/Adapters`, ActivityLog (`IActivityDescriber` of payouts, days and rates). `ManagerPayroll.Contracts` offers nothing yet.
+
+Owns «Зарплата менеджерів» in schema `manager_payroll`: working days and days worked of a month, rates from a month on, payouts with a frozen copy of the deals, and its outbox, which writes or voids the expense in «Бухгалтерія». An unpaid salary is counted on read and stored nowhere. Admin APIs live under `/api/manager-payroll`, page `access:manager-payroll`, given to no role by default ([MPAY-001](../../specs/manager-payroll/001-manager-payroll/README.md), [ADR-0029](../decisions/0029-manager-payroll-module.md)). The workshop payroll stays in Production.
 
 ## Media
 

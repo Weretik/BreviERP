@@ -1,6 +1,6 @@
-namespace Deals.Application.Features.Deals.Queries.Shared;
+namespace Deals.Application.Features.Deals.Shared;
 
-/// <summary>The opened-date filter of «Угоди» follows the Kyiv calendar day, both days included.</summary>
+/// <summary>«Угоди» follow the Kyiv calendar: the opened-date filter, the prepayment day and the months of sales.</summary>
 internal static class DealPeriod
 {
     private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
@@ -11,4 +11,8 @@ internal static class DealPeriod
         var local = kyivDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         return new DateTimeOffset(local, Kyiv.GetUtcOffset(local)).ToUniversalTime();
     }
+
+    /// <summary>The Kyiv calendar day of an instant.</summary>
+    public static DateOnly DayOf(DateTimeOffset instant) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Kyiv).DateTime);
 }

@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Identifiers.Orders;
 using Deals.Domain.Deals;
 using Microsoft.EntityFrameworkCore;
 using static UnitTests.Deals.Application.DealsTestHarness;

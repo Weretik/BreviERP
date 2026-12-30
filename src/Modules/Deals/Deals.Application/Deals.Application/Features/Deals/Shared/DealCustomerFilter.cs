@@ -1,6 +1,6 @@
 using Deals.Application.Abstractions.Counterparties;
 
-namespace Deals.Application.Features.Deals.Queries.Shared;
+namespace Deals.Application.Features.Deals.Shared;
 
 /// <summary>
 /// The deals of a client card (CARD-001 R-04): of the client and of clients merged into it, and KeepinCRM deals whose

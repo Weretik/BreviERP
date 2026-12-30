@@ -22,6 +22,7 @@ DELETE api/crm/quotes/legacy-archive | purgeCrmLegacyArchivedQuotes | policy:acc
 DELETE api/crm/quotes/{id:long} | deleteCrmQuote | policy:access:quotes,policy:access:quotes:delete
 DELETE api/crm/tasks/{id:long} | deleteCrmTask | policy:access:manager-tasks
 DELETE api/deals/{id:guid} | deleteDeal | policy:access:deals,action:delete
+DELETE api/manager-payroll/payouts/{id:guid} | cancelManagerPayout | policy:access:manager-payroll,action:delete
 DELETE api/media/files/{id:int} | deleteMediaFile | policy:access:media
 DELETE api/media/folders/{id:int} | deleteMediaFolder | policy:access:media
 DELETE api/production/fabric-norms/{modelCode} | deleteFabricNorm | policy:access:fabric-norms
@@ -149,8 +150,12 @@ GET api/crm/tasks/overview | getCrmTaskOverview | policy:access:tasks
 GET api/crm/tasks/{id:long} | getCrmTask | policy:access:tasks
 GET api/deals | getDeals | policy:access:deals
 GET api/deals/options | getDealOptions | policy:access:deals
+GET api/deals/sales | getMonthSales | policy:access:deals
 GET api/deals/{id:guid} | getDeal | policy:access:deals
 GET api/deals/{id:guid}/links | getDealLinks | policy:access:deals
+GET api/manager-payroll/payout-options | getManagerPayoutOptions | policy:access:manager-payroll,action:create
+GET api/manager-payroll/rates | getManagerPayrollRates | policy:access:manager-payroll
+GET api/manager-payroll/{month} | getManagerPayrollMonth | policy:access:manager-payroll
 GET api/media/files | searchMediaFiles | policy:access:media|model-passports
 GET api/media/files/{id:int} | getMediaFile | policy:access:media|model-passports
 GET api/media/files/{id:int}/content | getMediaFileContent | policy:access:media|model-passports,rate-limit:Upload
@@ -338,6 +343,7 @@ POST api/crm/tasks | createCrmTask | policy:access:manager-tasks
 POST api/crm/tasks/keepincrm-import | importManagerTasksFromKeepinCrm | policy:access:manager-tasks,action:edit,rate-limit:HeavyOperation
 POST api/deals | createDeal | policy:access:deals,action:create
 POST api/deals/keepincrm-import | importDealsFromKeepinCrm | policy:access:deals,action:edit,rate-limit:HeavyOperation
+POST api/manager-payroll/{month}/payouts | createManagerPayout | policy:access:manager-payroll,action:create
 POST api/media/files | uploadMediaFile | policy:access:media,body-limit:33554432,form-limit:33554432,rate-limit:Upload
 POST api/media/files/move | moveMediaFiles | policy:access:media,action:edit
 POST api/media/folders | createMediaFolder | policy:access:media
@@ -487,6 +493,8 @@ PUT api/crm/tasks/{id:long}/steps/{stepId:long} | markCrmTaskStep | policy:acces
 PUT api/crm/tasks/{id:long}/urgent | setCrmTaskUrgent | policy:access:manager-tasks
 PUT api/deals/stages | saveDealStages | policy:access:deals,action:edit
 PUT api/deals/{id:guid} | editDeal | policy:access:deals,action:edit
+PUT api/manager-payroll/rates | setManagerPayrollRates | policy:access:manager-payroll,action:edit
+PUT api/manager-payroll/{month}/days | setManagerPayrollDays | policy:access:manager-payroll,action:edit
 PUT api/media/files/{id:int} | updateMediaFile | policy:access:media
 PUT api/media/folders/{id:int} | updateMediaFolder | policy:access:media
 PUT api/production/fabric-norms/{modelCode} | saveFabricNorm | policy:access:fabric-norms

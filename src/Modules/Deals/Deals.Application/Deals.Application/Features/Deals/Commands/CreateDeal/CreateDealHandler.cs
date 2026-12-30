@@ -4,6 +4,7 @@ using Deals.Application.Abstractions.Counterparties;
 using Deals.Application.Abstractions.Identity;
 using Deals.Application.Features.Deals.Commands.Shared;
 using Deals.Application.Features.Deals.Queries.GetDeal;
+using Deals.Application.Features.Deals.Shared;
 
 namespace Deals.Application.Features.Deals.Commands.CreateDeal;
 
@@ -30,10 +31,13 @@ public sealed class CreateDealHandler(IDealRepository deals, IDealsDbContext db,
         if (responsible.IsFailure) return responsible.Error!.ToResult<DealDetailDto>();
 
         var now = time.GetUtcNow();
-        var draft = DealDraft.Build(command.Input, client.Value, responsible.Value, now);
+        var draft = DealDraft.Build(command.Input, client.Value, responsible.Value,
+            DealDraft.DefaultOpenedAt(command.Input, null, now));
         if (draft.IsFailure) return draft.Error!.ToResult<DealDetailDto>();
         var created = Deal.Create(draft.Value.Details, draft.Value.Lines, request, now);
         if (created.IsFailure) return created.Error!.ToResult<DealDetailDto>();
+        var prepaid = created.Value.MarkPrepaid(command.Input.PrepaidOn, DealPeriod.DayOf(now), now);
+        if (prepaid.IsFailure) return prepaid.Error!.ToResult<DealDetailDto>();
 
         deals.Add(created.Value);
         try

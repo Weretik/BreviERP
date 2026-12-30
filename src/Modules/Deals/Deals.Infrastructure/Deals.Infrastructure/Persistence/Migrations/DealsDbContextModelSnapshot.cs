@@ -76,6 +76,9 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("PrepaidOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("RequestHash")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -142,6 +145,10 @@ namespace Deals.Infrastructure.Persistence.Migrations
                     b.HasIndex("KeepinCrmAgreementId")
                         .IsUnique()
                         .HasFilter("\"KeepinCrmAgreementId\" IS NOT NULL");
+
+                    b.HasIndex("OpenedAt")
+                        .HasDatabaseName("IX_Deals_OpenedAt_Prepaid")
+                        .HasFilter("\"PrepaidOn\" IS NOT NULL");
 
                     b.HasIndex("RequestId")
                         .IsUnique()
