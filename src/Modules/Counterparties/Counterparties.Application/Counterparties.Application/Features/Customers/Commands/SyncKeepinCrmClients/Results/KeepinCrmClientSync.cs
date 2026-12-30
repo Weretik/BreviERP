@@ -50,7 +50,8 @@ public sealed class KeepinCrmClientSync(
         {
             if (!linked.TryGetValue(snapshot.KeepinCrmId, out var customer))
             {
-                var fresh = NewCustomer(snapshot);
+                var fromLead = customers.FirstOrDefault(x => KeepinCrmClientIdentity.IsLead(x, snapshot.KeepinCrmId));
+                var fresh = fromLead is null ? NewCustomer(snapshot) : Link(fromLead, snapshot.KeepinCrmId);
                 if (fresh.IsFailure)
                 {
                     Skip(snapshot.KeepinCrmId, fresh.Error!);
@@ -58,8 +59,13 @@ public sealed class KeepinCrmClientSync(
                 }
 
                 customer = fresh.Value;
-                store.Add(customer);
-                created.Add(customer);
+                if (fromLead is null)
+                {
+                    store.Add(customer);
+                    created.Add(customer);
+                }
+
+                unlinked.Remove(customer);
                 linked[snapshot.KeepinCrmId] = customer;
             }
 
@@ -151,10 +157,15 @@ public sealed class KeepinCrmClientSync(
     {
         var target = KeepinCrmClientTarget.From(snapshot);
         var created = Customer.Create(target.Kind, target.Name, null, null, settings.Owner, ChangeAuthor.KeepinCrm);
-        if (created.IsFailure) return created;
-        var identity = KeepinCrmClientIdentity.Create(snapshot.KeepinCrmId);
+        return created.IsFailure ? created : Link(created.Value, snapshot.KeepinCrmId);
+    }
+
+    /// <summary>The card becomes this KeepinCRM client: a new card, or the one its lead was turned into (LEAD-003 R-07).</summary>
+    private static DomainResult<Customer> Link(Customer customer, string keepinCrmId)
+    {
+        var identity = KeepinCrmClientIdentity.Create(keepinCrmId);
         if (identity.IsFailure) return identity.Error!;
-        var added = created.Value.AddExternalIdentity(identity.Value);
-        return added.IsFailure ? added.Error! : created;
+        var added = customer.AddExternalIdentity(identity.Value);
+        return added.IsFailure ? added.Error! : customer;
     }
 }

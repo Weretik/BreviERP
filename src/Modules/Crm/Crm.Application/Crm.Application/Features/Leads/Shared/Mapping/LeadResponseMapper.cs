@@ -31,7 +31,8 @@ internal static class LeadResponseMapper
             x.LastComment,
             x.Contacts,
             x.Email,
-            x.WhomToCall));
+            x.WhomToCall,
+            x.ConvertedCustomerId != null));
 
     public static LeadDetailResponse ToDetail(this Lead lead, string? categoryDescription, long? openTaskId,
         DateTimeOffset now) =>
@@ -68,16 +69,33 @@ internal static class LeadResponseMapper
             lead.NextContactAt < now,
             lead.CallCount,
             openTaskId,
-            lead.Calls.OrderByDescending(x => x.At).ThenByDescending(x => x.Id)
-                .Select(x => new LeadCallResponse(x.Id, new LeadPersonResponse(x.ByUserId.Value, x.ByName), x.At, x.ResultId.Value,
-                    x.ResultName, x.Outcome.ToString(), x.Comment, x.NextContactAt))
-                .ToArray(),
+            lead.ToCalls(),
             lead.Version,
             lead.Source.ToString(),
             lead.KeepinCrmClientId,
             lead.Note,
             lead.LastOutcome?.ToString(),
-            lead.LastComment);
+            lead.LastComment,
+            lead.ToClientLink());
+
+    /// <summary>A converted lead in the client card (LEAD-003 R-09).</summary>
+    public static CustomerLeadResponse ToCustomerLead(this Lead lead) =>
+        new(lead.Id.Value, lead.Company, lead.Source.ToString(),
+            lead.OwnerUserId is { } owner ? new LeadPersonResponse(owner.Value, lead.OwnerName!) : null,
+            lead.ConvertedAt!.Value, new LeadPersonResponse(lead.ConvertedByUserId!.Value.Value, lead.ConvertedByName!),
+            lead.Note, lead.ToCalls());
+
+    private static LeadClientLinkResponse? ToClientLink(this Lead lead) => lead.IsConverted
+        ? new LeadClientLinkResponse(lead.ConvertedCustomerPublicId!.Value, lead.ConvertedCustomerName!,
+            lead.ConvertedAt!.Value, new LeadPersonResponse(lead.ConvertedByUserId!.Value.Value, lead.ConvertedByName!))
+        : null;
+
+    /// <summary>Newest first.</summary>
+    private static LeadCallResponse[] ToCalls(this Lead lead) =>
+        lead.Calls.OrderByDescending(x => x.At).ThenByDescending(x => x.Id)
+            .Select(x => new LeadCallResponse(x.Id, new LeadPersonResponse(x.ByUserId.Value, x.ByName), x.At, x.ResultId.Value,
+                x.ResultName, x.Outcome.ToString(), x.Comment, x.NextContactAt))
+            .ToArray();
 
     public static LeadCallResultResponse ToResponse(this LeadCallResult x) =>
         new(x.Id.Value, x.Name, x.Outcome.ToString(), x.RetryDays, x.IsActive, x.Position);

@@ -1,6 +1,9 @@
 using Crm.Api.Access;
 using Crm.Api.Endpoints.Leads.AssignCrmLeadOwner;
+using Crm.Api.Endpoints.Leads.ConvertCrmLead;
 using Crm.Api.Endpoints.Leads.CreateCrmLead;
+using Crm.Api.Endpoints.Leads.GetCrmLeadClientMatches;
+using Crm.Api.Endpoints.Leads.GetCrmLeadsByCustomer;
 using Crm.Api.Endpoints.Leads.GetCrmLeadManagers;
 using Crm.Api.Endpoints.Leads.GetCrmLead;
 using Crm.Api.Endpoints.Leads.GetCrmLeadCallResults;
@@ -32,6 +35,9 @@ internal static class LeadsEndpoints
         RecordCrmLeadCallEndpoint.Map(group);
         CreateCrmLeadEndpoint.Map(group);
         AssignCrmLeadOwnerEndpoint.Map(group);
+        GetCrmLeadClientMatchesEndpoint.Map(group);
+        ConvertCrmLeadEndpoint.Map(group);
+        GetCrmLeadsByCustomerEndpoint.Map(group);
         return app;
     }
 }

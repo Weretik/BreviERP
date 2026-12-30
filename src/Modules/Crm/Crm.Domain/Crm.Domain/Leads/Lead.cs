@@ -134,6 +134,7 @@ public sealed partial class Lead : DomainEventSource, IAggregateRoot
     /// </summary>
     public DomainResult AssignOwner(LeadPerson? owner, LeadPerson by, bool byAdmin, DateTimeOffset now)
     {
+        if (IsConverted) return LeadErrors.AlreadyClient(ConvertedCustomerName);
         if (owner is null)
         {
             if (OwnerUserId is null) return DomainResult.Success();

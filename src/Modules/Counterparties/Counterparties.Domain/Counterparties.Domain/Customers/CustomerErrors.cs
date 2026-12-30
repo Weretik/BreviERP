@@ -30,6 +30,17 @@ public static class CustomerErrors
         Error.Validation("crm.customer_responsible_not_found",
             "Оберіть відповідального менеджера зі списку активних співробітників.", "responsibleUserId");
 
+    public static Error LeadInvalid() =>
+        Error.Validation("crm.customer_lead_invalid", "Лід не знайдено. Оновіть сторінку.");
+
+    public static Error LeadCardInactive() =>
+        Error.Conflict("crm.customer_lead_card_inactive",
+            "Картка клієнта не використовується. Позначте її активною або виберіть іншу.");
+
+    /// <summary>One lead belongs to one card (LEAD-003 R-03).</summary>
+    public static Error LeadTaken(string customer) =>
+        Error.Conflict("crm.customer_lead_taken", $"Цей лід уже пов'язаний із клієнтом «{customer}». Виберіть його картку.");
+
     public static Error ContactNotFound() =>
         Error.NotFound("crm.contact_not_found", "Контакт не знайдено. Оновіть сторінку.");
 

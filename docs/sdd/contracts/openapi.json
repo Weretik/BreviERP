@@ -11326,6 +11326,127 @@
         }
       }
     },
+    "/api/crm/leads/{id}/client-matches": {
+      "get": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Get client cards similar to a CRM lead",
+        "description": "Requires access:leads (view). Client cards that may already be the lead's company, by ЄДРПОУ (`taxCode`), KeepinCRM, phone, e-mail and name, the surest first; merged cards are not listed. Also what the card will take from the lead and whether a responsible manager must be chosen. Nothing is changed.",
+        "operationId": "getCrmLeadClientMatches",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "taxCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadClientMatchesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/leads/{id}/convert": {
+      "post": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Convert CRM lead to a client",
+        "description": "Requires access:leads (edit). Turns any lead into a client once: on the card `customerPublicId`, or on a new card when it is null. 409 when a card is surely this company and a new one was asked, when similar cards were found without `confirmNew`, when the lead is already a client, or when `version` is stale. A card that has a responsible keeps it; `responsibleUserId` is required when the lead has no manager. A repeat with the same `requestId` returns the same lead; other data under it is 409.",
+        "operationId": "convertCrmLead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertLeadInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/leads/by-customer/{customerId}": {
+      "get": {
+        "tags": [
+          "Leads"
+        ],
+        "summary": "Get CRM leads that became a client",
+        "description": "Requires access:leads (view). The leads converted to this client, or to a client merged into it, with the note and the calls; the last converted first.",
+        "operationId": "getCrmLeadsByCustomer",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerLeadResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/crm/mailboxes/{userId}/connect": {
       "post": {
         "tags": [
@@ -22861,6 +22982,50 @@
           }
         }
       },
+      "ConvertLeadInput": {
+        "required": [
+          "requestId",
+          "version",
+          "customerPublicId",
+          "taxCode",
+          "responsibleUserId",
+          "confirmNew"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerPublicId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleUserId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "confirmNew": {
+            "type": "boolean"
+          }
+        }
+      },
       "CopyProductionOrderInput": {
         "required": [
           "requestId"
@@ -24912,6 +25077,60 @@
                 "$ref": "#/components/schemas/CustomerResponsibleInput"
               }
             ]
+          }
+        }
+      },
+      "CustomerLeadResponse": {
+        "required": [
+          "id",
+          "company",
+          "source",
+          "owner",
+          "convertedAt",
+          "convertedBy",
+          "note",
+          "calls"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "company": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "owner": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LeadPersonResponse"
+              }
+            ]
+          },
+          "convertedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "convertedBy": {
+            "$ref": "#/components/schemas/LeadPersonResponse"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeadCallResponse"
+            }
           }
         }
       },
@@ -33954,6 +34173,108 @@
           }
         }
       },
+      "LeadClientLinkResponse": {
+        "required": [
+          "customerPublicId",
+          "name",
+          "at",
+          "by"
+        ],
+        "type": "object",
+        "properties": {
+          "customerPublicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "$ref": "#/components/schemas/LeadPersonResponse"
+          }
+        }
+      },
+      "LeadClientMatchesResponse": {
+        "required": [
+          "items",
+          "needsResponsible",
+          "phones",
+          "emails"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeadClientMatchResponse"
+            }
+          },
+          "needsResponsible": {
+            "type": "boolean"
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LeadClientMatchResponse": {
+        "required": [
+          "customerPublicId",
+          "name",
+          "taxCode",
+          "responsibleName",
+          "active",
+          "isSame",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "customerPublicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isSame": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "LeadCountResponse": {
         "required": [
           "name",
@@ -34011,7 +34332,8 @@
           "keepinCrmClientId",
           "note",
           "lastOutcome",
-          "lastComment"
+          "lastComment",
+          "client"
         ],
         "type": "object",
         "properties": {
@@ -34244,6 +34566,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "client": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LeadClientLinkResponse"
+              }
             ]
           }
         }
@@ -34609,7 +34941,8 @@
           "lastComment",
           "contacts",
           "email",
-          "whomToCall"
+          "whomToCall",
+          "isConverted"
         ],
         "type": "object",
         "properties": {
@@ -34737,6 +35070,9 @@
               "null",
               "string"
             ]
+          },
+          "isConverted": {
+            "type": "boolean"
           }
         }
       },

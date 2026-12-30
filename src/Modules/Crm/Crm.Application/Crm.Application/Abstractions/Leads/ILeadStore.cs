@@ -18,13 +18,20 @@ public interface ILeadStore
     /// Opens a transaction holding the leads sync lock; null when another sync holds it (R-03). Disposing without
     /// commit rolls back.
     /// </summary>
-    Task<ILeadSyncScope?> TryBeginSyncAsync(CancellationToken cancellationToken);
+    Task<ILeadScope?> TryBeginSyncAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens a transaction that holds this lead's row, so a second conversion waits for the first (LEAD-003 R-03).
+    /// Disposing without commit rolls back.
+    /// </summary>
+    Task<ILeadScope> HoldAsync(long leadId, CancellationToken cancellationToken);
 
     /// <summary>Saves; a stale <see cref="Lead.Version"/> throws <see cref="DbUpdateConcurrencyException"/>.</summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-public interface ILeadSyncScope : IAsyncDisposable
+/// <summary>A transaction of the leads store.</summary>
+public interface ILeadScope : IAsyncDisposable
 {
     Task CommitAsync(CancellationToken cancellationToken);
 }
