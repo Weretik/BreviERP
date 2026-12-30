@@ -86,7 +86,7 @@ Tables in [the database map](../../../architecture/data-model/shipping.md).
 | Infrastructure | `Persistence/`, `Integrations/NovaPoshta/` (client, parser, options, settings), `Adapters/Counterparties/` (`CustomerLookup`, `ShippingCustomerUsage`) | schema, R-06, D1 |
 | Api | `Endpoints/{Addresses,Shipments,Settings}/`, `Access/ShippingAccess.cs` | HTTP, R-08 |
 | Identity | `AccessCatalog`: `shipments`, `nova-poshta-settings` | R-08 |
-| Scheduling, Host.Seed | `ScheduledTaskCatalog` `nova-poshta-tracking`, `Jobs/Tasks/Office/NovaPoshtaTrackingTaskRunner` | R-07 |
+| Scheduling, Host.Seed | `ScheduledTaskCatalog` `nova-poshta-tracking`, `Jobs/Tasks/ClientCard/NovaPoshtaTrackingTaskRunner` | R-07 |
 | Deploy | `deploy-cloudrun.yml` step «Find Nova Poshta secret» | D3 |
 
 ## Tasks and evidence
